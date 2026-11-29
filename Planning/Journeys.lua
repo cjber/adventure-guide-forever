@@ -919,13 +919,14 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 	if #steps == 0 then
 		return nil
 	end
-	-- The entrance waits for every chain and pickup (docs/design.md §2.21): gathering the reachable quests comes
-	-- before going in, and a hand-in outside comes first too. It says how much is left behind when it is not last.
-	local entranceStep
-	for index, step in ipairs(steps) do
-		if step.key == "entrance:" .. best then
-			entranceStep = table.remove(steps, index)
-			break
+	-- The visit into the dungeon waits for every chain and pickup (docs/design.md §2.21): gathering the reachable quests
+	-- comes before going in, and a hand-in outside comes first too, so the work done inside (the entrance, or a
+	-- carried quest's objectives, which the client places at the door) closes the card. It says how much is left behind
+	-- when it is not last.
+	local lastSteps = {}
+	for index = #steps, 1, -1 do
+		if steps[index].kind == "dungeon" then
+			table.insert(lastSteps, 1, table.remove(steps, index))
 		end
 	end
 	-- The steps that open another of the dungeon's quests lead the card, then the rest (#574): a hand-in or objective
@@ -966,8 +967,13 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 		table.insert(OpensStep(step) and opening or other, step)
 	end
 	Flush()
-	if entranceStep then
-		ordered[#ordered + 1] = entranceStep
+	-- The entrance, which says how much is left behind, stays the last of them.
+	for _, wantEntrance in ipairs({ false, true }) do
+		for _, step in ipairs(lastSteps) do
+			if (step.entrance ~= nil) == wantEntrance then
+				ordered[#ordered + 1] = step
+			end
+		end
 	end
 	steps = ordered
 	-- Each chain is a labelled group on the steps that hold its quests; a single quest keeps no label.
