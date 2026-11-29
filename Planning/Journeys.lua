@@ -877,6 +877,7 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 	table.sort(unplaced)
 	-- How many of the instance's own quests the player still has to collect once the card's chains are walked.
 	local leftBehind = 0
+	local engaged = Model.Engaged(data, log)[best]
 	for id, quest in pairs(data.quests) do
 		if
 			quest.dungeon == best
@@ -884,7 +885,7 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 			and not completed[id]
 			and not log[id]
 			and not Dropped(id)
-			and not Hard(quest, player)
+			and (engaged or not Hard(quest, player))
 			and Model.CouldTake(quest, player)
 		then
 			leftBehind = leftBehind + 1
@@ -1032,7 +1033,7 @@ end
 ---@param eligible integer[]
 ---@return integer[]
 local function WithInstances(data, player, completed, log, index, eligible, prefs)
-	local pool = {}
+	local pool, engaged = {}, Model.Engaged(data, log)
 	local eligibleIndex, dungeonIndex = 1, 1
 	local dungeons = prefs.showOutgrown and nil or index.dungeonsByLevel[player.level]
 	if not dungeons then
@@ -1062,7 +1063,7 @@ local function WithInstances(data, player, completed, log, index, eligible, pref
 			or (
 				quest.dungeon
 				and not Dropped(id)
-				and not Hard(quest, player)
+				and (engaged[quest.dungeon] or not Hard(quest, player))
 				and Eligible(data, player, completed, log, id, index.groups)
 			)
 		then

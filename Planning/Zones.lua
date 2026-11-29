@@ -142,13 +142,14 @@ local function Choices(data, player, completed, log, index, prefs, far)
 		table.sort(candidateIDs)
 	end
 	local chosenDungeon = tonumber((prefs.journey or ""):match("^dungeon:(%d+)$"))
+	local engaged = Model.Engaged(data, log)
 	for _, id in ipairs(candidateIDs) do
 		local quest = data.quests[id]
 		local instance = quest.dungeon ~= nil
 		-- The card's kind first, then the quest's own rule, which every build reads again.
 		if
 			((instance and (prefs.dungeons or quest.dungeon == chosenDungeon)) or (not instance and prefs.quests))
-			and Model.Choosable(data, player, completed, log, id, pinned, prefs.showOutgrown, index.groups)
+			and Model.Choosable(data, player, completed, log, id, pinned, prefs.showOutgrown, index.groups, engaged)
 		then
 			eligible[#eligible + 1] = id
 			ranked[#ranked + 1] = id
