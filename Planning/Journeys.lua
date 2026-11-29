@@ -922,10 +922,27 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 	-- The visit into the dungeon waits for every chain and pickup (docs/design.md §2.21): gathering the reachable quests
 	-- comes before going in, and a hand-in outside comes first too, so the work done inside (the entrance, or a
 	-- carried quest's objectives, which the client places at the door) closes the card. It says how much is left behind
-	-- when it is not last.
+	-- when it is not last. Only the target instance's own work closes it: a prerequisite objective in another instance
+	-- that unlocks this chain (Menethil's Gift in Stratholme, for Scholomance) keeps its place among the pickups.
+	local function InsideTarget(step)
+		if step.entrance ~= nil then
+			return true
+		end
+		if step.kind ~= "dungeon" then
+			return false
+		end
+		local ids = step.quests or NONE
+		for _, id in ipairs(ids) do
+			local quest = data.quests[id]
+			if not (quest and quest.dungeon == best) then
+				return false
+			end
+		end
+		return #ids > 0
+	end
 	local lastSteps = {}
 	for index = #steps, 1, -1 do
-		if steps[index].kind == "dungeon" then
+		if InsideTarget(steps[index]) then
 			table.insert(lastSteps, 1, table.remove(steps, index))
 		end
 	end

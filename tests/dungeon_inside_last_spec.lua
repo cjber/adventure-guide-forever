@@ -75,4 +75,63 @@ for _, fixture in ipairs(characters.list) do
 		assert(not Inside(card), Inside(card))
 	end
 end
+
+-- A prerequisite objective in another instance keeps its place: Menethil's Gift (Stratholme) unlocks The Lich, Ras
+-- Frostwhisper, so on the Scholomance card it stays among the pickups, ahead of the pickups it has always preceded;
+-- the target's own work closes the card.
+local gift = {
+	id = 5463,
+	title = data.quests[5463].title,
+	level = 60,
+	complete = false,
+	poi = { map = 1423, x = 0.435, y = 0.186 },
+}
+local scholomance = {
+	name = "stratholme_prerequisite",
+	level = 60,
+	side = 1,
+	raceBit = 1,
+	classBit = 8,
+	map = 1423,
+	x = 0.80,
+	y = 0.57,
+	completed = { zones = { 1429, 1438, 1439, 1431, 1436, 1437, 1440, 1442, 1444 } },
+	log = { gift },
+	prefs = { dungeons = true },
+	inputs = {
+		dungeonEntrances = {
+			[289] = { map = 1422, x = 0.69, y = 0.74 },
+			[329] = { map = 1423, x = 0.435, y = 0.186 },
+		},
+	},
+}
+local card
+for _, c in ipairs(Cards(scholomance)) do
+	if c.key == "dungeon:289" then
+		card = c
+	end
+end
+assert(card, "the Scholomance card is offered")
+local function Index(key_match)
+	for index, step in ipairs(card.steps) do
+		if key_match(step) then
+			return index
+		end
+	end
+end
+local giftAt = Index(function(step)
+	for _, id in ipairs(Model.Objectives(step)) do
+		if id == 5463 then
+			return true
+		end
+	end
+end)
+local lastPickup
+for index, step in ipairs(card.steps) do
+	if step.kind ~= "dungeon" and step.entrance == nil then
+		lastPickup = index
+	end
+end
+assert(giftAt, "Menethil's Gift is on the Scholomance card")
+assert(lastPickup and giftAt < lastPickup, "Menethil's Gift stays ahead of the pickups, not after every one")
 print(("dungeon_inside_last_spec: ok (%d cards)"):format(cards))
