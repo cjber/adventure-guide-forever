@@ -10,6 +10,12 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.12.23] - 2026-11-29
+
+### Fixed
+
+- **A dungeon journey queues its pickups before the visit.** The quests you finish inside the instance now come after the pickups outside, with the entrance last.
+
 ## [1.12.22] - 2026-11-29
 
 ### Fixed
