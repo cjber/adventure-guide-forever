@@ -10,6 +10,12 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.12.22] - 2026-11-29
+
+### Fixed
+
+- **A dungeon journey picks up the dungeon's other quests before you go in.** Once you hold a quest for an instance, its remaining quests are no longer held back by your level ceiling, so Corruption of Earth and Seed is offered at Nijel's Point before Maraudon instead of only after the run has levelled you.
+
 ## [1.12.21] - 2026-11-29
 
 <!-- forever-core-sync -->
