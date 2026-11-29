@@ -1014,6 +1014,24 @@ function Model.AboveCeiling(level, player)
 end
 local AboveCeiling = Model.AboveCeiling
 
+-- The instances the log already holds a quest of (a dropped one or a raid's does not count). A dungeon quest's level is
+-- the instance's, set for a group inside it, so once the player is committed to going in the level ceiling no longer
+-- holds back the instance's other quests: their pickups come before the entrance, not after the run has levelled the
+-- player past the ceiling.
+---@param data AGFData
+---@param log table<integer, AGFLogQuest>
+---@return table<integer, boolean>
+function Model.Engaged(data, log)
+	local engaged = {}
+	for id in pairs(log) do
+		local quest = data.quests[id]
+		if quest and quest.dungeon and not quest.raid and not Dropped(id) then
+			engaged[quest.dungeon] = true
+		end
+	end
+	return engaged
+end
+
 -- Pickup recommendations respect the chosen level ceiling; accepted quests keep their log steps.
 ---@param quest AGFQuest
 ---@param player AGFPlayer
@@ -1046,14 +1064,15 @@ end
 ---@param pinned table<integer, boolean>
 ---@param showOutgrown? boolean
 ---@param groups table<integer, integer[]>
+---@param engaged? table<integer, boolean> Model.Engaged(data, log): its instances' quests ignore the ceiling
 ---@return boolean
-function Model.Choosable(data, player, completed, log, id, pinned, showOutgrown, groups)
+function Model.Choosable(data, player, completed, log, id, pinned, showOutgrown, groups, engaged)
 	local quest = data.quests[id]
 	-- The completion first: Eligible would say no to most for it, at more cost.
 	return not completed[id]
 		and not Dropped(id)
 		and (showOutgrown or pinned[id] or not Model.IsGray(quest.level, player.level))
-		and not Hard(quest, player)
+		and ((engaged and quest.dungeon and engaged[quest.dungeon]) or not Hard(quest, player))
 		and (SimpleOpen(quest, player, completed, log, id) or Eligible(data, player, completed, log, id, groups))
 end
 
