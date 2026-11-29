@@ -446,9 +446,10 @@
 ---@field ForCharacter fun(quest: AGFQuest, player: AGFPlayer): boolean its side, race and class fit the character, whatever the data says of its start
 ---@field CouldTake fun(quest: AGFQuest, player: AGFPlayer): boolean the player could ever take it: the side, race and class fit, and the data places its start
 ---@field Shortlisted fun(quest: AGFQuest, player: AGFPlayer, showOutgrown?: boolean): boolean the static half of the zone choices' offer rule: its level and colour fit, and the player could ever take it
----@field Choosable fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, id: integer, pinned: table<integer, boolean>, showOutgrown?: boolean, groups: table<integer, integer[]>): boolean the other half of that rule for one build: not done or ruled out, not past the level ceiling, and open now
+---@field Choosable fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, id: integer, pinned: table<integer, boolean>, showOutgrown?: boolean, groups: table<integer, integer[]>, engaged?: table<integer, boolean>): boolean the other half of that rule for one build: not done or ruled out, not past the level ceiling, and open now
 ---@field Hub fun(data: AGFData, place: {map: integer, x: number, y: number}): string? the town `place` stands in, as "map:area"
 ---@field ChainStart fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, questID: integer): integer? a locked quest's earliest prerequisite open now and not orange or red
+---@field Engaged fun(data: AGFData, log: table<integer, AGFLogQuest>): table<integer, boolean> the instances the log holds a quest of: their other quests ignore the level ceiling
 ---@field Hard fun(quest: AGFQuest, player: AGFPlayer): boolean above the chosen quest level ceiling
 ---@field AboveCeiling fun(level: integer, player: AGFPlayer): boolean `level` is past the player's quest level ceiling (maxQuestLevelOffset)
 ---@field OwnedShape fun(owned: table<integer, boolean>?): string the carried library books as one comparable string
