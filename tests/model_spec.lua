@@ -1825,6 +1825,9 @@ end
 -- QuestieDB v1.1.2 adds Defending the Dead (96259) -> The Broodmother (96261), with a proven total, and clears
 -- Bruised Pride and Lion Hides (95494) and Vrang's Game (95507) of their `next`, which leaves The Hermit Tanner
 -- (95495) a head shown as a chapter only.
+-- QuestieDB v1.1.7 gives The Legashi Threat (86746) a `next` (86747): a head with a proven total. Its Step One: Rock
+-- (95183) chain gains a multi-`pre` second chapter, and The Goblin Trader (93976) and A Fur Trade (94925) now meet at a
+-- `preAny` (95288), so those three lose their total and are shown as a chapter only.
 local quests, named, heads = ns.Data.quests, {}, {}
 for _, q in pairs(quests) do
 	if q.next then
@@ -1882,9 +1885,9 @@ do
 			end
 		end
 	end
-	equal(#heads, 1048, "walk: chain heads in the data")
-	equal(totals, 849, "walk: heads whose total the data proves")
-	equal(textOnly, 199, "walk: heads shown as a chapter only")
+	equal(#heads, 1049, "walk: chain heads in the data")
+	equal(totals, 847, "walk: heads whose total the data proves")
+	equal(textOnly, 202, "walk: heads shown as a chapter only")
 	equal(#heads - totals - textOnly, 0, "walk: heads whose next dangles at once")
 end
 
