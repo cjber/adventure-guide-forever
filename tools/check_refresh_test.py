@@ -24,10 +24,10 @@ PLACE = {"map": 1429, "x": 0.4817, "y": 0.4294, "z": 83}
 
 
 class CompareTest(unittest.TestCase):
-    def compare(self, old, new, old_books=None, new_books=None):
+    def compare(self, old, new, old_books=None, new_books=None, fdb=None, maps=None):
         old = {k: quest(**v) for k, v in old.items()}
         new = {k: quest(**v) for k, v in new.items()}
-        return check_refresh.compare(old, old_books or {}, new, new_books or {})
+        return check_refresh.compare(old, old_books or {}, new, new_books or {}, fdb, maps)
 
     def test_both_places_lost_is_a_regression(self):
         regressions, _ = self.compare(
@@ -170,6 +170,33 @@ class CompareTest(unittest.TestCase):
             {6: {"side": 2, "preAny": [18, 19]}, **quests},
         )
         self.assertEqual(regressions, [(6, 'quest 6 "Bounty on Garrick Padfoot": dropped preAny 20')])
+
+    def test_a_required_quest_forever_db_lists_as_an_any_of_link_moves_into_preany(self):
+        fdb = {"prereqs": {6: [{"pre": 18, "mode": "any"}]}}
+        regressions, reports = self.compare(
+            {6: {"pre": [18], "finish": PLACE}}, {6: {"preAny": [18, 20], "finish": PLACE}}, fdb=fdb
+        )
+        self.assertEqual(regressions, [])
+        self.assertTrue(any("moved pre 18 into preAny" in line for line in reports))
+
+    def test_a_place_forever_db_puts_outside_the_old_map_is_a_report(self):
+        # The old place stood on map 1429, whose rectangle spans x 0..100 and y 0..100; forever-db has the giver
+        # at 4409, -3470 on the same continent, so the old place was a stand-in.
+        maps = {1429: (1, 50.0, 50.0, 100.0, 100.0)}
+        spawn = {"map": 1, "x": 4409, "y": -3470}
+        fdb = {"starts": {6: [("npc", 9)]}, "ends": {}, "spawns": {("npc", 9): [spawn]}}
+        regressions, reports = self.compare({6: {"start": PLACE}}, {6: {}}, fdb=fdb, maps=maps)
+        self.assertEqual(regressions, [])
+        self.assertTrue(
+            any("lost its start on map 1429: forever-db has the giver on map 1 at 4409, -3470" in x for x in reports)
+        )
+
+    def test_a_place_forever_db_keeps_inside_the_old_map_is_a_regression(self):
+        maps = {1429: (1, 50.0, 50.0, 100.0, 100.0)}
+        fdb = {"starts": {6: [("npc", 9)]}, "ends": {}, "spawns": {("npc", 9): [{"map": 1, "x": 60, "y": 40}]}}
+        regressions, _ = self.compare({6: {"start": PLACE}}, {6: {}}, fdb=fdb, maps=maps)
+        self.assertEqual(len(regressions), 1)
+        self.assertIn("lost every place", regressions[0][1])
 
     def test_a_lost_breadcrumb_is_a_regression(self):
         regressions, _ = self.compare({6: {"breadcrumb": 484, "finish": PLACE}}, {6: {"finish": PLACE}})
