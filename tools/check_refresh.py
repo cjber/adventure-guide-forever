@@ -9,6 +9,10 @@ Prerequisites are compared for the corpus character: one available alternative i
 with no available alternatives still prevents eligibility. On a quest that character can take, changes to Horde-only
 alternatives are reported without failing. A quest Horde-only in both corpora keeps every alternative.
 
+A lost place is only reported when forever-db puts that giver outside the map the old corpus placed it on (the new
+QuestieDB dropped a stand-in spawn), and a required quest that becomes an any-of link is only reported when
+forever-db lists it as one.
+
 Reports include gains, moved places, changed quest fields, added or removed quests and books, and how many quests
 still lack XP after fills. Every regression prints the quest's forever-db evidence. The zip supplied by --fdb or
 fetched using tools/fdb_pin.py is verified against FDB_SHA256 before it is read.
@@ -18,6 +22,7 @@ import argparse
 import hashlib
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -156,6 +161,50 @@ def evidence(fdb, quest_id):
     return "; ".join(parts) or "no forever-db record"
 
 
+MAP_ROW = re.compile(
+    r"\[(\d+)\] = \{ name = \"[^\"]*\", continent = (\d+), "
+    r"cx = (-?[\d.]+), cy = (-?[\d.]+), sx = ([\d.]+), sy = ([\d.]+) \}"
+)
+
+
+def read_geometry_maps(path=ROOT / "Data" / "Geometry.lua"):
+    """Each map's world rectangle from Data/Geometry.lua: {map id: (continent, cx, cy, sx, sy)}."""
+    return {
+        int(row[0]): (int(row[1]), *(float(value) for value in row[2:]))
+        for row in MAP_ROW.findall(path.read_text(encoding="utf-8"))
+    }
+
+
+def fdb_any_of(fdb, quest_id, link):
+    """Whether forever-db lists `link` among `quest_id`'s any-of prerequisites: the evidence that a required quest
+    the new QuestieDB made one of several alternatives is the database's own reading."""
+    return bool(fdb) and any(
+        entry.get("pre") == link and entry.get("mode") == "any" and not entry.get("breadcrumb")
+        for entry in fdb["prereqs"].get(quest_id) or ()
+    )
+
+
+def left_place(fdb, maps, quest_id, role, old_place):
+    """Where forever-db puts the quest's `role` ("start" or "end") givers when none of them stands on the map the old
+    corpus placed it on, or None. The old place was then a stand-in the new QuestieDB no longer repeats, so the loss
+    is the correction and not a regression; a giver whose spawn forever-db lacks, or one inside the old map, says
+    nothing and the loss stays a regression."""
+    old = maps.get(old_place["map"])
+    spawns = [
+        point
+        for kind, place_id in fdb[f"{role}s"].get(quest_id) or ()
+        for point in fdb["spawns"].get((kind, place_id)) or ()
+    ]
+    if not old or not spawns:
+        return None
+    continent, cx, cy, sx, sy = old
+    for point in spawns:
+        if point["map"] == continent and abs(point["x"] - cx) <= sx / 2 and abs(point["y"] - cy) <= sy / 2:
+            return None
+    first = spawns[0]
+    return f"map {first['map']} at {first['x']}, {first['y']}"
+
+
 def coverage(quests):
     """What the composed corpus still leaves without an XP. The corpus composes Data/XPFills.lua, so a quest
     forever-db answers and the provider does not is already filled; what remains is the quests with no XP at
@@ -185,9 +234,10 @@ def prerequisites(quest, quests, horde_quest):
     return required, alternatives, horde_only
 
 
-def compare(old_quests, old_books, new_quests, new_books):
+def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
     """The refresh's regressions, which fail it, and its other changes, which are only reported: a regression is a
-    (quest id, line) pair, so its forever-db evidence can be printed once per quest."""
+    (quest id, line) pair, so its forever-db evidence can be printed once per quest. With `fdb` and `maps`, a lost
+    place forever-db puts outside the old place's map is a report."""
     regressions, reports = [], []
 
     def regression(quest_id, label, text):
@@ -199,11 +249,24 @@ def compare(old_quests, old_books, new_quests, new_books):
     for quest_id in sorted(set(old_quests) & set(new_quests)):
         was, now = old_quests[quest_id], new_quests[quest_id]
         label = f'quest {quest_id} "{now.get("title")}"'
-        if ("start" in was or "finish" in was) and not ("start" in now or "finish" in now):
+        lost = [place for place in ("start", "finish") if place in was and place not in now]
+        corrected = {}
+        for place in lost:
+            where = (
+                fdb and maps and left_place(fdb, maps, quest_id, "end" if place == "finish" else "start", was[place])
+            )
+            if where:
+                corrected[place] = where
+        if ("start" in was or "finish" in was) and not ("start" in now or "finish" in now) and not corrected:
             regression(quest_id, label, "lost every place it had (start and finish are both gone)")
         else:
             for place in ("start", "finish"):
-                if place in was and place not in now:
+                if place in corrected:
+                    report(
+                        label,
+                        f"lost its {place} on map {was[place]['map']}: forever-db has the giver on {corrected[place]}",
+                    )
+                elif place in was and place not in now:
                     regression(quest_id, label, f"dropped its {place}")
                 elif place in now and place not in was:
                     report(label, f"gained a {place}")
@@ -216,9 +279,13 @@ def compare(old_quests, old_books, new_quests, new_books):
         # An any-of nobody could meet may give way to a new required quest, never to nothing.
         if had_any == set() and has_any is None and not has_pre - had_pre:
             regression(quest_id, label, "dropped its unsatisfiable preAny requirement")
+        has_any_links = has_any or set()
         for field, had, has in (("pre", had_pre, has_pre), ("preAny", had_any or set(), has_any or set())):
             for link in sorted(had - has):
-                regression(quest_id, label, f"dropped {field} {link}")
+                if field == "pre" and link in has_any_links and fdb_any_of(fdb, quest_id, link):
+                    report(label, f"moved pre {link} into preAny")
+                else:
+                    regression(quest_id, label, f"dropped {field} {link}")
             for link in sorted(has - had):
                 report(label, f"gained {field} {link}")
         for link in sorted(had_horde.difference(now.get("preAny") or ())):
@@ -294,7 +361,7 @@ def main():
     fdb = read_fdb(fetch_fdb(options.fdb))
     old_quests, old_books = dump(options.old.resolve())
     new_quests, new_books = dump(options.new.resolve())
-    regressions, reports = compare(old_quests, old_books, new_quests, new_books)
+    regressions, reports = compare(old_quests, old_books, new_quests, new_books, fdb, read_geometry_maps())
     fills = coverage(new_quests)
     if not regressions and not reports:
         print(f"no catalogue changes ({len(new_quests)} quests, {len(new_books)} books)")
