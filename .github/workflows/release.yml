@@ -177,6 +177,24 @@ jobs:
           # The packager reads the version from the tag on the checked-out commit. The full-history checkout
           # already holds a tag that existed before this run, so only a new one is created here.
           git rev-parse -q --verify "refs/tags/$RELEASE_TAG" > /dev/null || git tag "$RELEASE_TAG" "$RELEASE_COMMIT"
+      # The packager picks the GitHub release tag from the tags on the commit, not from this run, and any tag can
+      # outrank this one in its sort (an annotated tag beats a lightweight one), so a commit that carries another tag
+      # could have the checked ZIP built and attached under that one instead. Both a manual release and a tag push
+      # pass through here.
+      - name: Refuse a commit with another tag
+        env:
+          RELEASE_TAG: ${{ steps.target.outputs.tag }}
+          RELEASE_COMMIT: ${{ steps.target.outputs.commit }}
+        run: |
+          if [ "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")" != "$RELEASE_COMMIT" ]; then
+            echo "::error::$RELEASE_TAG does not name $RELEASE_COMMIT in this checkout."
+            exit 1
+          fi
+          other=$(git tag --points-at "$RELEASE_COMMIT" | grep -vxF "$RELEASE_TAG" | tr '\n' ' ' || true)
+          if [ -n "$other" ]; then
+            echo "::error::$RELEASE_COMMIT already carries $other; release a commit with no other tag."
+            exit 1
+          fi
       # The packager fills @project-version@ with the tag, v and all; write the bare version first.
       - name: Write the bare version into the TOC
         run: python3 -m tools.forever_tools.toc_version
@@ -207,7 +225,28 @@ jobs:
           persist-credentials: false
       - name: Embed ForeverCore
         run: python3 -m tools.forever_tools.embed --core forever-core
-      - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+      - name: Build the release ZIP
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+        with:
+          args: -d
+      - name: Check packaged ForeverCore
+        id: validated
         env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m tools.forever_tools.core_archive --release-dir .release --latest
+      - name: Verify the release ZIP checksum
+        env:
+          ARCHIVE: ${{ steps.validated.outputs.archive }}
+          ARCHIVE_SHA256: ${{ steps.validated.outputs.sha256 }}
+        run: printf '%s  %s\n' "$ARCHIVE_SHA256" "$ARCHIVE" | sha256sum --check --status
+      - name: Upload the validated ZIP
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+        with:
+          args: -c -z
+        env:
+          archive: ${{ steps.validated.outputs.archive }}
+          archive_name: ${{ steps.validated.outputs.archive_name }}
+          archive_label: ${{ steps.target.outputs.tag }}-forever
+          archive_version: ${{ steps.target.outputs.tag }}
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
