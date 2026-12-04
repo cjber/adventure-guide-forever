@@ -1755,6 +1755,8 @@ equal(count > 3000, true, "full dataset loaded")
 -- F15: quests filed under a dungeon or raid carry its instance Map.ID, and every such instance is named. QuestieDB
 -- v1.1.0 adds 11, across eight instances from Blackfathom Deeps to The Hall of Thanes, and v1.1.4 five more, from
 -- Gnomeregan to Razorfen Downs; no raid.
+-- QuestieDB v1.1.10 flags 15 each in Alcaz Prison and Krol'dok Stronghold, 11 in Blackmaw Hold, eight in
+-- The Drowned City, and Libram of Binding (98685) in Dire Maul.
 do
 	local flagged, raids = 0, 0
 	for _, q in pairs(ns.Data.quests) do
@@ -1763,7 +1765,7 @@ do
 			assert(ns.Data.instances[q.dungeon].name ~= "", q.title)
 		end
 	end
-	equal(flagged, 612, "dungeon and raid quests flagged")
+	equal(flagged, 662, "dungeon and raid quests flagged")
 	equal(raids, 283, "raid quests flagged")
 end
 -- Raid quests filed outdoors (typed Raid) are on no card, nor is a raid's quest given outdoors under its instance:
@@ -1828,6 +1830,8 @@ end
 -- QuestieDB v1.1.7 gives The Legashi Threat (86746) a `next` (86747): a head with a proven total. Its Step One: Rock
 -- (95183) chain gains a multi-`pre` second chapter, and The Goblin Trader (93976) and A Fur Trade (94925) now meet at a
 -- `preAny` (95288), so those three lose their total and are shown as a chapter only.
+-- v1.1.10 adds complete chains from 84135, 86814, 95737, 95772 and 96335. The four Buying Friendship heads
+-- (93226, 93227, 94872 and 94873) link to 92811 or 92812 and are gated by `preAny`.
 local quests, named, heads = ns.Data.quests, {}, {}
 for _, q in pairs(quests) do
 	if q.next then
@@ -1885,9 +1889,9 @@ do
 			end
 		end
 	end
-	equal(#heads, 1049, "walk: chain heads in the data")
-	equal(totals, 847, "walk: heads whose total the data proves")
-	equal(textOnly, 202, "walk: heads shown as a chapter only")
+	equal(#heads, 1058, "walk: chain heads in the data")
+	equal(totals, 852, "walk: heads whose total the data proves")
+	equal(textOnly, 206, "walk: heads shown as a chapter only")
 	equal(#heads - totals - textOnly, 0, "walk: heads whose next dangles at once")
 end
 
