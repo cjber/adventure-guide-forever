@@ -513,6 +513,7 @@ do
 	h.flush()
 	equal(h.spf.NavigateRoute, 1, "follow: quests the route already held, now taken, send nothing")
 	local held = h.ns.Route().steps[1].key
+	local order, handedX = Keys(), h.spfRoute.stops[1].x
 	Moved(h, 1413, 0.626, 0.498)
 	local head = h.ns.Route().steps[1]
 	equal(head.key, held, "follow: a later area the player stands in does not take step 1")
@@ -522,16 +523,18 @@ do
 		area = area or (step.key == "area:895:4" and step or nil)
 	end
 	equal(area ~= nil, true, "follow: the area they stand in keeps its place after the held step")
-	equal(h.spf.NavigateRoute, 2, "follow: the route's later stops settle once")
+	equal(Keys(), order, "follow: walking into a later area keeps the order after the held step (#1015)")
+	equal(h.spf.NavigateRoute, 1, "follow: an unchanged route sends nothing")
 	local onward = h.ns.Route().steps
 	equal(#h.spfRoute.stops, #onward, "follow: proximity keeps every stop")
-	equal(h.spfRoute.stops[1].x, onward[1].x, "follow: the held step retains its destination")
+	-- The town's arrow moved to its giver nearest the player; that alone is not resent (docs/design.md §2.10).
+	equal(h.spfRoute.stops[1].x, handedX, "follow: the held step keeps the stop handed")
 	equal(h.ns.Guidance.Owns(), true, "follow: guidance holds, so Stop still shows")
 	Moved(h, 1413, 0.626, 0.499)
-	equal(h.spf.NavigateRoute, 2, "follow: nothing again while the player is in it")
+	equal(h.spf.NavigateRoute, 1, "follow: nothing again while the player is in it")
 	h.SetCombat(true)
 	Moved(h, 1413, 0.5223, 0.3101)
-	equal(h.spf.NavigateRoute, 2, "follow: nothing in combat")
+	equal(h.spf.NavigateRoute, 1, "follow: nothing in combat")
 	h.SetCombat(false)
 	h.flush()
 	equal(h.ns.Route().steps[1].key, held, "follow: the held step survives the full build after combat")
@@ -540,16 +543,16 @@ do
 	equal(#h.spfRoute.stops, #h.ns.Route().steps, "follow: town proximity keeps later stops")
 	h.onTaxi = true
 	Moved(h, 1413, 0.46, 0.79)
-	equal(h.spf.NavigateRoute, 2, "follow: nothing in the air")
+	equal(h.spf.NavigateRoute, 1, "follow: nothing in the air")
 	h.onTaxi = false
 	Moved(h, nil, nil, nil)
-	equal(h.spf.NavigateRoute, 2, "follow: nothing off the map")
+	equal(h.spf.NavigateRoute, 1, "follow: nothing off the map")
 	Moved(h, 1413, 0.5223, 0.3101)
 	Moved(h, 1413, 0.5224, 0.3101)
-	equal(h.spf.NavigateRoute, 2, "follow: near the town, its complete route remains active")
+	equal(h.spf.NavigateRoute, 1, "follow: near the town, its complete route remains active")
 	-- North of the town, so the held step's point stays the one handed.
 	Moved(h, 1413, 0.58, 0.2)
-	equal(h.spf.NavigateRoute, 2, "follow: out of the town, the held step still holds")
+	equal(h.spf.NavigateRoute, 1, "follow: out of the town, the held step still holds")
 	equal(#h.spfRoute.stops, #h.ns.Route().steps, "follow: every step")
 	-- Shortest Path moves on stop by stop until it heads for the Crossroads, then the player reaches it.
 	for _, step in ipairs(h.ns.Route().steps) do
@@ -559,11 +562,11 @@ do
 		h.spfAdvance()
 	end
 	Moved(h, 1413, 0.5223, 0.3101)
-	equal(h.spf.NavigateRoute, 2, "follow: the held step holds through the retarget")
+	equal(h.spf.NavigateRoute, 1, "follow: the held step holds through the retarget")
 	h.spfOther()
 	Moved(h, 1413, 0.46, 0.79)
 	Moved(h, 1413, 0.5223, 0.3101)
-	equal(h.spf.NavigateRoute, 2, "follow: another journey replaced ours: nothing")
+	equal(h.spf.NavigateRoute, 1, "follow: another journey replaced ours: nothing")
 	clean(h, "follow")
 
 	-- The "you're here" head (design §4.2): checked every 2 s only while the player moves. Walking into a later area

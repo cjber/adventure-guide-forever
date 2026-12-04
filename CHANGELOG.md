@@ -10,6 +10,12 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.12.26] - 2026-12-04
+
+### Fixed
+
+- **The guide keeps the right stops after your current step.** Walking into another quest area no longer moves it ahead of stops you were due to visit first (#1015).
+
 ## [1.12.25] - 2026-12-04
 
 ### Fixed
