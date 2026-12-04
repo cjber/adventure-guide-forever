@@ -54,12 +54,13 @@ end
 -- The step the tracker holds (docs/design.md §4.2, ns.Guidance.CurrentStep's key): a re-plan keeps it at the head and
 -- only reorders the stops after it, so walking to train in a city, or any other rebuild, never swaps the story's
 -- current step for another quest from the log. A finished or skipped step is no longer in the route, so the hold ends
--- with it. The order check refuses a move that would put work before its pickup or a hand-in before its objectives.
+-- with it, and reaching another continent (`arrived`) releases it. The order check refuses a move that would put work
+-- before its pickup or a hand-in before its objectives.
 ---@param route AGFRoute
 ---@param input AGFShownInput
 local function Hold(route, input)
 	local held = input.held
-	if not held then
+	if not held or route.arrived then
 		return
 	end
 	local at
@@ -71,11 +72,6 @@ local function Hold(route, input)
 	end
 	-- A step whose bag item runs out leads with its reason shown, ahead of the held one.
 	if not (at and at > 1) or route.steps[1].hurry then
-		return
-	end
-	-- Sailing or hearthing to another continent releases the old head. Unknown positions and trips within
-	-- the same continent keep it, including a detour to train.
-	if ns.Planner.Travel.Oversea(input.data, input.player, route.steps[at]) then
 		return
 	end
 	local moved = { route.steps[at] }

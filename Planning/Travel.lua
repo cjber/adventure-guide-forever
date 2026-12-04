@@ -127,6 +127,12 @@ local function Oversea(data, a, b)
 	return aKnown and bKnown and here ~= there
 end
 
+-- The continent the data places `place` on; nil when it cannot say (an unknown position, an instance).
+local function Continent(data, place)
+	local _, _, continent, known = Point(data, place)
+	return known and continent or nil
+end
+
 -- The cost between two stops: an area is entered at its ring, so both radii come off.
 local function Gap(a, ra, b, rb)
 	return math.max(0, Cost(a, b) - ra - rb)
@@ -134,6 +140,7 @@ end
 
 ns.Planner.Travel = {
 	CLOSE = CLOSE,
+	Continent = Continent,
 	Cost = Cost,
 	CostTo = CostTo,
 	Distance = Distance,

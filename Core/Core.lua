@@ -328,6 +328,9 @@ local function LoadCharDB()
 	if loaded.left ~= nil and type(loaded.left) ~= "number" then
 		loaded.left = nil
 	end
+	if type(loaded.continent) ~= "number" and type(loaded.continent) ~= "string" then
+		loaded.continent = nil
+	end
 	local waypoint = loaded.waypoint
 	if
 		waypoint ~= nil
@@ -964,6 +967,8 @@ local function CommitRoute(shown, full, world)
 	-- (Plan.lua reads them back).
 	local prefs = ns.Prefs()
 	prefs.lead, prefs.left = full.lead, full.left
+	-- Keep the last planned continent with the held step so a /reload can detect an arrival.
+	prefs.continent = full.continent
 	-- The step the tracker shows now, kept with the character so the first build after a /reload holds it too
 	-- (docs/design.md §4.2). Cleared by ns.Skip, a journey change and Guidance's Stop.
 	prefs.heldStep = HeldKey(cachedRoute)

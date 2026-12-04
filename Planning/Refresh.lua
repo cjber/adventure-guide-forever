@@ -351,7 +351,7 @@ function Model.Refresh(data, player, completed, log, prefs, last, mapName, input
 	end
 	local route = Route(journeys, prefs)
 	route.stranded, route.orders, route.lead = last.stranded, last.orders, last.lead
-	route.left = last.left
+	route.left, route.continent = last.left, last.continent
 	FinishRoute(data, player, completed, log, route, last, prefs)
 	return route
 end

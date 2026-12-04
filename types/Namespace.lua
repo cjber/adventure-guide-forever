@@ -221,6 +221,7 @@
 ---@field skipped table<string, boolean> step keys skipped this session
 ---@field last? {key: string, reason: string} step 1 at the last rebuild, for the next login's resume line
 ---@field heldStep? string the step the tracker showed at the last build, held again by the first build after a /reload
+---@field continent? integer|string the last continent the plan knew, used to detect an arrival after a /reload
 ---@field lead? integer the map of the zone the story led with, which the next build keeps while it still has useful work
 ---@field left? integer the map of the zone the story left, which waits behind every other zone the next build offers
 ---@field waypoint? {map: integer, x: number, y: number} the native waypoint the last Go set, while it may still be ours
@@ -416,6 +417,8 @@
 ---@field lead? integer the map of the zone the story led with, which the next build keeps while it still has useful work
 ---@field left? integer the map of the zone the story left, which waits behind every other zone the next build offers
 ---@field here? string the key of the area the player stood in (step 1's `here`), which the next build lets go only past HERE_MARGIN
+---@field continent? integer|string the continent the player was on, the last known one where the data cannot say
+---@field arrived? boolean this full build found the player on another continent than the last: it holds no step
 
 -- A card's committed order (docs/design.md §4.3): its steps' identities in order (Routing.lua Idents), and the quests
 -- its route picks up, which keep their slots in the log on the next build.
@@ -1871,6 +1874,7 @@
 ---@class AGFPlannerTravel
 ---@field CLOSE number
 ---@field UNKNOWN number
+---@field Continent fun(data: AGFData, place: AGFLocation|AGFPlayer): integer|string|nil
 ---@field Cost fun(a?: AGFPosition, b?: AGFPosition): number
 ---@field CostTo fun(a: AGFPosition?, bx: number?, by: number, bContinent: integer|string, bKnown: boolean): number
 ---@field Distance fun(a: AGFLocation?, b: AGFLocation): number

@@ -3082,13 +3082,14 @@ do
 	clean(h, "guide")
 
 	-- Past the cap with quests and dungeons off, dungeon cards and their alternative preparation chains still show.
+	-- QuestieDB v1.1.10 adds Blackmaw Hold's card, led here by Blackmaw Magic (97198) in Mulgore.
 	local capped = harness.load({ planned = true, player = { level = 70 } })
 	capped.ns.Prefs().quests = false
 	capped.ns.Invalidate()
 	capped.ns.OpenPanel()
 	capped.flush()
-	equal(#capped.ns.Route().journeys, 12, "guide: at the cap, the library, four dungeons and seven chains remain")
-	equal(Says(capped, "Dire Maul"), 1, "guide: the closest suitable dungeon card, toggle off")
+	equal(#capped.ns.Route().journeys, 13, "guide: at the cap, the library, five dungeons and seven chains remain")
+	equal(Says(capped, "Blackmaw Hold"), 1, "guide: the closest suitable dungeon card, toggle off")
 	local continueHeader = capped.Find(function(frame)
 		return frame:IsVisible() and frame.key == "continue" and frame.Name ~= nil
 	end)[1]

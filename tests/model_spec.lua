@@ -1516,6 +1516,29 @@ equal(
 	"area:31:0",
 	"nearest: the closer objective, not the farther hand-in"
 )
+
+-- The old hold must let a nearby hand-in go ahead of the objective area at the landing.
+do
+	local world, arrivalPrefs = Field(), prefs()
+	world.maps[9] = Map(1, 0, 0, "Far Shore")
+	world.continents[1] = tiers.continents[1]
+	world.quests[31] = quest()
+	world.quests[31].need, world.quests[31].obj = { [0] = 5 }, { { 0, 550, 500, 60 } }
+	arrivalPrefs.journey, arrivalPrefs.optimisedRoute = "carry", false
+	local sailor = { level = 18, maxLevel = 60, side = 2, raceBit = 2, classBit = 64, map = 9, x = 0.5, y = 0.5 }
+	local arrivalLog = {
+		[30] = { id = 30, title = "Old shore", complete = true, level = 18, map = 9, x = 0.5, y = 0.5 },
+		[31] = { id = 31, title = "Work at the landing", complete = false, level = 18 },
+		[32] = { id = 32, title = "Ready at the landing", complete = true, level = 18, map = 1, x = 0.52, y = 0.5 },
+	}
+	local last = Model.Plan(world, sailor, {}, arrivalLog, arrivalPrefs)
+	local held = last.steps[1].key
+	equal(held, "turnin:30", "arrival: the old shore's hand-in was held")
+	sailor.map = 1
+	local landed = Model.Plan(world, sailor, {}, arrivalLog, arrivalPrefs, nil, nil, last, { held = held })
+	equal(landed.steps[1].key, "turnin:32", "arrival: the nearby hand-in takes the lead")
+end
+
 local red = Field()
 red.quests[1], red.quests[2], red.quests[3] = quest(0.32, 0.5), quest(0.45, 0.5), quest(0.15, 0.5)
 red.quests[1].level = 23
@@ -1755,6 +1778,8 @@ equal(count > 3000, true, "full dataset loaded")
 -- F15: quests filed under a dungeon or raid carry its instance Map.ID, and every such instance is named. QuestieDB
 -- v1.1.0 adds 11, across eight instances from Blackfathom Deeps to The Hall of Thanes, and v1.1.4 five more, from
 -- Gnomeregan to Razorfen Downs; no raid.
+-- QuestieDB v1.1.10 flags 15 each in Alcaz Prison and Krol'dok Stronghold, 11 in Blackmaw Hold, eight in
+-- The Drowned City, and Libram of Binding (98685) in Dire Maul.
 do
 	local flagged, raids = 0, 0
 	for _, q in pairs(ns.Data.quests) do
@@ -1763,7 +1788,7 @@ do
 			assert(ns.Data.instances[q.dungeon].name ~= "", q.title)
 		end
 	end
-	equal(flagged, 612, "dungeon and raid quests flagged")
+	equal(flagged, 662, "dungeon and raid quests flagged")
 	equal(raids, 283, "raid quests flagged")
 end
 -- Raid quests filed outdoors (typed Raid) are on no card, nor is a raid's quest given outdoors under its instance:
@@ -1828,6 +1853,8 @@ end
 -- QuestieDB v1.1.7 gives The Legashi Threat (86746) a `next` (86747): a head with a proven total. Its Step One: Rock
 -- (95183) chain gains a multi-`pre` second chapter, and The Goblin Trader (93976) and A Fur Trade (94925) now meet at a
 -- `preAny` (95288), so those three lose their total and are shown as a chapter only.
+-- v1.1.10 adds complete chains from 84135, 86814, 95737, 95772 and 96335. The four Buying Friendship heads
+-- (93226, 93227, 94872 and 94873) link to 92811 or 92812 and are gated by `preAny`.
 local quests, named, heads = ns.Data.quests, {}, {}
 for _, q in pairs(quests) do
 	if q.next then
@@ -1885,9 +1912,9 @@ do
 			end
 		end
 	end
-	equal(#heads, 1049, "walk: chain heads in the data")
-	equal(totals, 847, "walk: heads whose total the data proves")
-	equal(textOnly, 202, "walk: heads shown as a chapter only")
+	equal(#heads, 1058, "walk: chain heads in the data")
+	equal(totals, 852, "walk: heads whose total the data proves")
+	equal(textOnly, 206, "walk: heads shown as a chapter only")
 	equal(#heads - totals - textOnly, 0, "walk: heads whose next dangles at once")
 end
 
