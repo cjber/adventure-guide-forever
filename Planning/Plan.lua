@@ -8,6 +8,7 @@ local Model = ns.Model
 local State = ns.Planner.State
 local NONE = {}
 local FinishRoute = ns.Planner.Decoration.FinishRoute
+local Continent = ns.Planner.Travel.Continent
 
 -- Follow the chosen journey, otherwise accepted quests or the first available journey.
 -- A default suggestion does not count as a player choice or start guidance.
@@ -34,7 +35,11 @@ function Model.Plan(data, player, completed, log, prefs, mapName, instanceName, 
 	State.skippedSeen, State.committedOrders, State.planDocks, State.heldHere, State.camps, State.held =
 		{}, {}, { data = data }, last and last.here, prefs.camps, inputs and inputs.held or nil
 	local forget = inputs and inputs.forget or NONE
-	for key, order in pairs(last and last.orders or NONE) do
+	-- The committed orders were made for the continent the player was on: on reaching another one, this build orders
+	-- from where they landed (docs/design.md §4.2). An unknown place keeps the last known continent.
+	local was, here = last and last.continent, Continent(data, player)
+	local arrived = was ~= nil and here ~= nil and here ~= was
+	for key, order in pairs(not arrived and last and last.orders or NONE) do
 		State.committedOrders[key] = not forget[key] and order or nil
 	end
 	local lead = last and last.lead or prefs.lead
@@ -56,6 +61,7 @@ function Model.Plan(data, player, completed, log, prefs, mapName, instanceName, 
 	local story = journeys[1]
 	route.lead = story and story.kind == "story" and story.zone or nil
 	route.left = lead and lead ~= route.lead and lead or left
+	route.continent, route.arrived = here or was, arrived or nil
 	route.skipped, State.skippedSeen, route.stranded = State.skippedSeen, nil, stranded or nil
 	route.orders, State.committedOrders, State.planDocks, State.heldHere, State.camps, State.held =
 		State.committedOrders, nil, nil, nil, nil, nil

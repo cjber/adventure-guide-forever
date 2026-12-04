@@ -301,7 +301,9 @@ follow the shared family voice.
   Standing in the area step 1 leads to is "you're here":
   its in-progress quest is selected, its travel line and numbered pin go, and the route stays on it until its
   objectives are done (a merged visit takes only the objectives the player can work on now).
-- **4.3 Committed order.** Preserve the chosen sequence and visit identities across rebuilds.
+- **4.3 Committed order.** Preserve the chosen sequence and visit identities across rebuilds. Reaching another
+  continent lets go of the committed orders with the held step (§4.2): the first full build there orders from where the
+  player landed, and until then a stop on another continent holds like any other.
 - **4.4 Count ticks.** A burst of quest-log events that leaves the log's shape alone (the same quests, complete and
   failed flags, live-timer deadlines and objective done flags; `Model.LogShape`) and moves no source item (§4.2) in or
   out of the bags only moved counts: the last route is

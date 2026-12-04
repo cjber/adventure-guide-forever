@@ -50,6 +50,7 @@ ns.Credits = {
 		{ name = "pimpim0077", what = "Tracker no longer sticks on loading" },
 		{ name = "andrew_2133", what = "Riverglades quests are destinations" },
 		{ name = "xh43k", what = "Stop hides the tracker's adventure section" },
+		{ name = "BulletProof187", what = "The nearest stop leads after crossing the sea" },
 	},
 	inspired = {
 		{ name = "Polestar by Fitz", what = "Ideas for many features" },

@@ -96,6 +96,7 @@ Credit for the reports and requests behind the addon.
 | pimpim0077 | Tracker no longer sticks on loading | Discord; #892 |
 | andrew_2133 | Riverglades quests are destinations | Discord; #946 |
 | xh43k | Stop hides the tracker's adventure section | Discord; #959 |
+| BulletProof187 | The nearest stop leads after crossing the sea | GitHub; cjber/shortest-path-forever#1493 |
 
 ## Inspired by
 

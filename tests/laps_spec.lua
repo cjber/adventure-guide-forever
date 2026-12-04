@@ -194,8 +194,9 @@ end
 
 -- Stability (docs/design.md §4.2) on the chosen card: a rebuild with nothing changed gives the same route; one
 -- after the player walked to a later step, or took up a quest the route does not hold, keeps step 1 unless the player
--- stands where another leads; and each such route still walks in order.
-local stable = { same = 0, walked = 0, added = 0, fronted = 0 }
+-- stands where another leads; and each such route still walks in order. A later step on another continent is an
+-- arrival instead: the committed order has no say there.
+local stable = { same = 0, walked = 0, added = 0, fronted = 0, arrived = 0 }
 local function Stability(where, player, completed, log, held, prefs)
 	local first = Model.Plan(data, player, completed, log, prefs)
 	local key = first.journey
@@ -218,9 +219,14 @@ local function Stability(where, player, completed, log, held, prefs)
 	end
 	local walked = Model.Plan(data, moved, completed, log, prefs, nil, nil, again)
 	if walked.journey == key and walked.steps[1] then
-		local fronted = Standing(moved, walked, log)
-		check(walked.steps[1].key == head or fronted, where .. ": walked to " .. to.key .. ", step 1 holds")
-		stable.walked, stable.fronted = stable.walked + 1, stable.fronted + (fronted and 1 or 0)
+		if data.maps[to.map].continent ~= data.maps[player.map].continent then
+			check(walked.arrived, where .. ": walked to " .. to.key .. " across the sea, arrived")
+			stable.arrived = stable.arrived + 1
+		else
+			local fronted = Standing(moved, walked, log)
+			check(walked.steps[1].key == head or fronted, where .. ": walked to " .. to.key .. ", step 1 holds")
+			stable.walked, stable.fronted = stable.walked + 1, stable.fronted + (fronted and 1 or 0)
+		end
 		Walk(where .. " walked", walked.steps, moved, completed, log, held)
 	end
 	-- A quest of the zone the route holds nowhere, taken up while the log has room for it and every pickup on the
@@ -451,10 +457,11 @@ for index = 1, math.min(10, #failures) do
 end
 print(("laps_spec: %d checks, %d failed; %d plans in %.1f s"):format(checks, #failures, plans, os.clock() - started))
 print(
-	("laps_spec: stability: %d first rebuilds the same, %d walked (%d led by where they stand), %d taken up"):format(
+	("laps_spec: stability: %d same, %d walked (%d led by where they stand), %d arrived, %d taken up"):format(
 		stable.same,
 		stable.walked,
 		stable.fronted,
+		stable.arrived,
 		stable.added
 	)
 )
