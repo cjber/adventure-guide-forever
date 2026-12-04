@@ -10,6 +10,12 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.12.25] - 2026-12-04
+
+### Fixed
+
+- **The route starts from where you land after crossing the sea.** The stop you are sailing for stays your next step while you are still on the way, and once you arrive on another continent the nearest stop leads, in both route modes, thanks to BulletProof187 for the report (#1013).
+
 ## [1.12.24] - 2026-12-03
 
 <!-- forever-core-sync -->
