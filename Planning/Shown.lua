@@ -51,11 +51,10 @@ local function Reorder(route, input)
 	end
 end
 
--- The step the tracker holds (docs/design.md §4.2, ns.Guidance.CurrentStep's key): a re-plan keeps it at the head and
--- only reorders the stops after it, so walking to train in a city, or any other rebuild, never swaps the story's
--- current step for another quest from the log. A finished or skipped step is no longer in the route, so the hold ends
--- with it, and reaching another continent (`arrived`) releases it. The order check refuses a move that would put work
--- before its pickup or a hand-in before its objectives.
+-- Move the tracker's held step to the head after planning or a combat refresh (docs/design.md §4.2).
+-- The planner uses the key to suppress promotions based on where the player stands. The final visit keys are
+-- available after visits merge. Reaching another continent (`arrived`) releases the hold, and the order check
+-- preserves quest dependencies and log capacity.
 ---@param route AGFRoute
 ---@param input AGFShownInput
 local function Hold(route, input)
@@ -128,6 +127,7 @@ function Shown.Build(input)
 		)
 	else
 		inputs.forget, forget = forget, {}
+		inputs.held = input.held
 		full = Model.Plan(
 			input.data,
 			input.player,
