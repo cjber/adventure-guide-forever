@@ -32,13 +32,13 @@ end
 ---@param last? AGFRoute the route before, whose committed orders (`orders`) this one keeps to
 ---@param inputs? AGFPlanInputs what the player's order and skips ask of this build; none of them when nil
 function Model.Plan(data, player, completed, log, prefs, mapName, instanceName, last, inputs)
-	State.skippedSeen, State.committedOrders, State.planDocks, State.heldHere, State.camps, State.held =
-		{}, {}, { data = data }, last and last.here, prefs.camps, inputs and inputs.held or nil
-	local forget = inputs and inputs.forget or NONE
-	-- The committed orders were made for the continent the player was on: on reaching another one, this build orders
-	-- from where they landed (docs/design.md §4.2). An unknown place keeps the last known continent.
-	local was, here = last and last.continent, Continent(data, player)
+	-- The committed orders and the held step were made for the continent the player was on: on reaching another one,
+	-- this build orders from where they landed (docs/design.md §4.3). An unknown place keeps the last known continent.
+	local was, here = last and last.continent or prefs.continent, Continent(data, player)
 	local arrived = was ~= nil and here ~= nil and here ~= was
+	State.skippedSeen, State.committedOrders, State.planDocks, State.heldHere, State.camps, State.held =
+		{}, {}, { data = data }, last and last.here, prefs.camps, not arrived and inputs and inputs.held or nil
+	local forget = inputs and inputs.forget or NONE
 	for key, order in pairs(not arrived and last and last.orders or NONE) do
 		State.committedOrders[key] = not forget[key] and order or nil
 	end

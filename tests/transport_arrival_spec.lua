@@ -22,12 +22,20 @@ local function Recombobulation()
 	return { id = 412, title = "Operation Recombobulation", level = 10, complete = false }
 end
 
-local function Load(optimised, log)
+local function Load(optimised, log, saved, map, x, y)
 	local h = harness.load({
 		spf = "v1",
 		db = { autoStart = false, optimisedRoute = optimised },
-		charDB = { journey = "carry" },
-		player = { level = 19, faction = "Alliance", raceID = 3, classID = 3, map = 1426, x = 0.248, y = 0.428 },
+		charDB = saved or { journey = "carry" },
+		player = {
+			level = 19,
+			faction = "Alliance",
+			raceID = 3,
+			classID = 3,
+			map = map or 1426,
+			x = x or 0.248,
+			y = y or 0.428,
+		},
 		log = log,
 	})
 	h.flush()
@@ -80,6 +88,34 @@ for _, optimised in ipairs({ false, true }) do
 		-- The step held from the arrival on holds again: walking south does not swap it.
 		equal(Move(h, 1439, 0.4355, 0.74), GYROMAST, mode .. " arrive: a walk on the same continent keeps it")
 		equal(#h.errors, 0, mode .. " arrive: no errors\n" .. table.concat(h.errors, "\n"))
+	end
+
+	-- Reload after landing, before a full build has seen the new continent.
+	do
+		local saved = { journey = "carry" }
+		local h = Load(optimised, Darkshore(), saved)
+		equal(h.ns.Route().steps[1].key, ONU, mode .. " reload: Onu leads from Dun Morogh")
+		equal(saved.heldStep, ONU, mode .. " reload: Onu was saved as the held step")
+		h.MovePlayer(1439, 0.5666, 0.15)
+		local again = Load(optimised, Darkshore(), saved, 1439, 0.5666, 0.15)
+		equal(again.ns.Route().steps[1].key, GYROMAST, mode .. " reload: the stop beside the arrival leads")
+		equal(#again.errors, 0, mode .. " reload: no errors\n" .. table.concat(again.errors, "\n"))
+		local sameShore = Load(optimised, Darkshore(), saved, 1439, 0.4355, 0.74)
+		equal(sameShore.ns.Route().steps[1].key, GYROMAST, mode .. " reload: the same continent keeps the held step")
+	end
+
+	-- The combat refresh holds the step until a full build can plan from the landing.
+	do
+		local h = Load(optimised, Darkshore())
+		local before = h.ns.Route()
+		equal(before.steps[1].key, ONU, mode .. " combat: Onu leads from Dun Morogh")
+		h.SetCombat(true)
+		equal(Move(h, 1439, 0.5666, 0.15), ONU, mode .. " combat: the refresh keeps Onu")
+		equal(h.ns.Route() ~= before, true, mode .. " combat: the refresh committed a route")
+		h.SetCombat(false)
+		h.flush()
+		equal(h.ns.Route().steps[1].key, GYROMAST, mode .. " combat: the stop beside the arrival leads after combat")
+		equal(#h.errors, 0, mode .. " combat: no errors\n" .. table.concat(h.errors, "\n"))
 	end
 end
 

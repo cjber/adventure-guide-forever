@@ -1516,6 +1516,29 @@ equal(
 	"area:31:0",
 	"nearest: the closer objective, not the farther hand-in"
 )
+
+-- The old hold must let a nearby hand-in go ahead of the objective area at the landing.
+do
+	local world, arrivalPrefs = Field(), prefs()
+	world.maps[9] = Map(1, 0, 0, "Far Shore")
+	world.continents[1] = tiers.continents[1]
+	world.quests[31] = quest()
+	world.quests[31].need, world.quests[31].obj = { [0] = 5 }, { { 0, 550, 500, 60 } }
+	arrivalPrefs.journey, arrivalPrefs.optimisedRoute = "carry", false
+	local sailor = { level = 18, maxLevel = 60, side = 2, raceBit = 2, classBit = 64, map = 9, x = 0.5, y = 0.5 }
+	local arrivalLog = {
+		[30] = { id = 30, title = "Old shore", complete = true, level = 18, map = 9, x = 0.5, y = 0.5 },
+		[31] = { id = 31, title = "Work at the landing", complete = false, level = 18 },
+		[32] = { id = 32, title = "Ready at the landing", complete = true, level = 18, map = 1, x = 0.52, y = 0.5 },
+	}
+	local last = Model.Plan(world, sailor, {}, arrivalLog, arrivalPrefs)
+	local held = last.steps[1].key
+	equal(held, "turnin:30", "arrival: the old shore's hand-in was held")
+	sailor.map = 1
+	local landed = Model.Plan(world, sailor, {}, arrivalLog, arrivalPrefs, nil, nil, last, { held = held })
+	equal(landed.steps[1].key, "turnin:32", "arrival: the nearby hand-in takes the lead")
+end
+
 local red = Field()
 red.quests[1], red.quests[2], red.quests[3] = quest(0.32, 0.5), quest(0.45, 0.5), quest(0.15, 0.5)
 red.quests[1].level = 23
