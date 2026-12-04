@@ -500,6 +500,12 @@ function harness.load(options)
 	function Methods:IsMouseEnabled()
 		return self.mouseEnabled == true
 	end
+	function Methods:EnableKeyboard(enabled)
+		self.keyboardEnabled = not not enabled
+	end
+	function Methods:IsKeyboardEnabled()
+		return self.keyboardEnabled == true
+	end
 	function Methods:SetMouseClickEnabled(enabled)
 		assert(not h.combat, "mouse click configuration is refused in combat")
 		h.counts.SetMouseClickEnabled = h.counts.SetMouseClickEnabled + 1
