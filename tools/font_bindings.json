@@ -300,7 +300,7 @@
     },
     {
       "source": "UI/Tracker.lua",
-      "sha256": "32f8f3fdbc0237b9368b33e428b27654bf524c952c8cd741ec2c5424372f846f",
+      "sha256": "c8bdde97c5a75428de09990bc3b2993f74ca42236e088e076b6f06577c3fb321",
       "review": "Read module construction, LayoutContentsBase, GuideSection, Preview, TravelLines, StoryBeat and Refresh. The hidden-count notice and its HiddenString widget are removed (#865), so no addon-created font string remains to bind. Reviewed ForeverCore UI/TrackerSection.lua Create and pinned Blizzard_ObjectiveTrackerModule.xml, Block.xml, Shared.xml and AnimTemplates.xml: module header uses ObjectiveTrackerHeaderFont; anim block HeaderText and anim line Text inherit ObjectiveTrackerLineFont. Excluded those template text paths because Blizzard_ObjectiveTrackerManager.lua SetTextSize later calls SetFontObject on both FontObjects, so their final font is outside this review. Also excluded tooltips, menus, chat, dynamic data, helper output and companion fonts.",
       "bindings": []
     },
