@@ -78,29 +78,23 @@ equal(#combat.steps, 0, "with no step to draw or guide")
 equal(Holds(combat.steps, 843), false, "so no unfinished step is borrowed")
 equal(#h.tracker.layoutOrder, 0, "and the tracker shows no step")
 
--- Combat ends: the full build ends the ended card the way Stop does.
+-- Combat ends: the full build ends the card the way Stop does, then its own rebuild offers the default again.
 h.combat = false
 h.fire("PLAYER_REGEN_ENABLED")
 h.flush()
-local after = h.ns.Route()
-equal(after.journey, nil, "the full build leaves no journey")
-equal(after.chosen, false, "and no choice")
-equal(#after.steps, 0, "with no step for the unfinished quest")
-equal(Holds(after.steps, 843), false, "so none points at it")
+local offered = h.ns.Route()
 equal(h.ns.Prefs().journey, nil, "the ended choice is cleared")
 equal(h.ns.Prefs().autoStartBlocked, true, "and the Stop it ended like is kept")
+equal(offered.chosen, false, "the default is not a choice")
+equal(offered.journey, "carry", "the rebuild offers the default card")
+equal(Holds(offered.steps, 843), true, "whose route holds the unfinished quest")
 equal(h.tracker.layoutOrder[1], "journey-complete", "the tracker says the journey is complete")
-equal(#h.tracker.layoutOrder, 1, "and shows nothing else")
-
--- The next full build offers the default card again, but neither it nor autoStart may guide the player to it.
+equal(#h.tracker.layoutOrder, 1, "and shows no step")
+equal(#h.fanfares, 1, "and glows once")
+equal(h.fanfares[1], "journey-complete", "with the complete header")
 h.ns.Invalidate()
 h.flush()
-local offered = h.ns.Route()
-equal(offered.chosen, false, "the default is not a choice")
-equal(offered.journey, "carry", "the default card is the offered one")
-equal(Holds(offered.steps, 843), true, "whose route holds the unfinished quest")
-equal(#h.tracker.layoutOrder, 0, "but the tracker still shows no step")
-equal(h.ns.Prefs().autoStartBlocked, true, "and autoStart stays off")
+equal(#h.tracker.layoutOrder, 0, "the next route change takes the header away")
 
 -- Choosing a card again clears the Stop and guides it.
 h.ns.Choose("carry", false)

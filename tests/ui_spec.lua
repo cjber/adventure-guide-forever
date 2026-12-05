@@ -773,9 +773,13 @@ do
 	Emptied(h, "QUEST_TURNED_IN", AWAY)
 	local block = h.tracker.liveBlocks["journey-complete"]
 	equal(block and block.header, "Journey complete", "journey complete: the header")
-	-- The faced choice is gone and this build borrows no other card, so the header stands alone until the next build
-	-- offers the first card.
-	same(h.tracker.layoutOrder, { "journey-complete" }, "journey complete: alone while no card is borrowed")
+	-- None is chosen now: the header, then the step of the first card, which the guide draws on its own.
+	local first = h.ns.Route().steps[1].key
+	same(
+		h.tracker.layoutOrder,
+		{ "journey-complete", "story-beat", first },
+		"journey complete: over the first card's step"
+	)
 	same(h.fanfares, { "journey-complete" }, "journey complete: glows once")
 	equal(#h.sounds, 0, "journey complete: no stage-end sound")
 	local opened, openPanel = 0, h.ns.OpenPanel
@@ -788,7 +792,6 @@ do
 	equal(h.spf.NavigateRoute, 1, "journey complete: and starts nothing")
 	h.ns.Invalidate()
 	h.flush()
-	local first = h.ns.Route().steps[1].key
 	same(h.tracker.layoutOrder, { "story-beat", first }, "journey complete: gone on the next route change")
 
 	h = Started("v1")

@@ -588,6 +588,9 @@ function Guidance.Ended(route)
 			if key == "turnins" then
 				prefs.autoStartBlocked = true
 			end
+			-- This build was planned with the ended card still chosen, so it borrows no steps (#1012): the next build
+			-- offers the default card again.
+			C_Timer.After(0, ns.Invalidate)
 		end
 		if completed and ns.OnJourneyComplete then
 			ns.OnJourneyComplete(nextTitle)

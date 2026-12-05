@@ -54,8 +54,8 @@ local NAMED_GIVERS = 2
 -- above the steps until step 1 moves on from that.
 ---@type {quest: integer, key?: string}?
 local finished
--- Set when a turn-in ends the chosen journey; `seen` once the route change of that rebuild has passed, and the next
--- one takes the block away.
+-- Set when a turn-in ends the chosen journey; `seen` once a route change offers a step to stand the header over, and
+-- the next route change takes the block away.
 ---@type {seen: boolean, next?: string}?
 local journeyDone
 
@@ -787,8 +787,13 @@ end
 
 -- The first rebuild whose step 1 isn't the quest just handed in names the step the header stands over.
 local function OnRouteChange()
+	local route = ns.Route()
 	if journeyDone then
-		journeyDone = not journeyDone.seen and { seen = true } or nil
+		if journeyDone.seen then
+			journeyDone = nil
+		elseif route.steps[1] then
+			journeyDone.seen = true
+		end
 	end
 	local step = ns.Guidance.CurrentStep()
 	if finished and not (step and tContains(step.quests, finished.quest)) then
