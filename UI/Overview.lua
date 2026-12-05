@@ -121,6 +121,8 @@ end
 ---@class AGFStepHoverRow : Button
 ---@field step? AGFStep
 ---@field index? integer
+---@field tipKey? string the step key its tooltip was drawn for
+---@field tipHeld? boolean whether a step was held when its tooltip was drawn
 
 --[[ Click-to-move (docs/design.md §2.20): the chosen journey's order menu picks a step up, then a click on another row
      puts it there, for a controller whose cursor cannot drag. The held step's key is kept, never its index. ]]
@@ -189,8 +191,25 @@ function Overview.ResetOrder()
 	ns.Order.Reset()
 end
 
+local RowEnter
+
+-- A hovered row's tooltip rebuilt when the step under it or the hold changed since it was drawn, so a drop or a
+-- release never leaves the old step or the placing hint showing.
+local function RefreshTip()
+	local owner = GameTooltip:IsShown() and GameTooltip:GetOwner()
+	for _, row in ipairs(orderRows or {}) do
+		if row == owner then
+			if row:IsShown() and row.step and (row.tipKey ~= row.step.key or row.tipHeld ~= (holdKey ~= nil)) then
+				RowEnter(row)
+			end
+			return
+		end
+	end
+end
+
 -- The held step's own highlight held on, and the rows it cannot reach, after a Refresh has set each row's alpha.
 function Overview.PaintOrder()
+	RefreshTip()
 	local held = HeldIndex()
 	if not held then
 		if holdKey then
@@ -224,11 +243,12 @@ end
 
 -- A step row's lines: the ring's; a row after step 1 asks Shortest Path for its travel line once, on hover.
 ---@param self AGFStepHoverRow
-local function RowEnter(self)
+function RowEnter(self)
 	local step, index = self.step, self.index
 	if not (step and index) then
 		return
 	end
+	self.tipKey, self.tipHeld = step.key, holdKey ~= nil
 	local travel = index == 1 and ns.Integrations.Travel(step) or ns.Integrations.TravelLine(step)
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 	ns.Pins.StepTooltip(GameTooltip, step, index, travel)
