@@ -277,8 +277,12 @@ for _, step in ipairs(route.steps) do
 	equal(step.kind == "town" and #step.handins == 0, true, "the story holds no log quest off its map")
 end
 options.journey = "gone"
-equal(Model.Plan(data, player, {}, log, options).journey, "carry", "a vanished choice falls back to accepted quests")
-equal(Model.Plan(data, player, {}, log, options).chosen, false, "and reads as none chosen")
+do
+	local vanished = Model.Plan(data, player, {}, log, options)
+	equal(vanished.journey, nil, "a vanished choice borrows no other card")
+	equal(#vanished.steps, 0, "and has no steps to draw or guide")
+	equal(vanished.chosen, false, "it reads as none chosen")
+end
 local empty = prefs()
 empty.quests = false
 local carriedOnly = Model.Plan(data, player, {}, log, empty).journeys

@@ -484,6 +484,19 @@ local function StoryBeat()
 	return L.CHAPTER_QUEST:format(chapter, title)
 end
 
+-- The journey that just ended says so, and names the zone the guide moved on to when it did (#400).
+---@param module AGFTrackerModule
+---@return boolean laid out
+local function JourneyDone(module)
+	if not journeyDone then
+		return true
+	end
+	local block = module:GetBlock(JOURNEY_COMPLETE)
+	block:SetHeader(L.JOURNEY_COMPLETE)
+	block:AddObjective(1, journeyDone.next and L.JOURNEY_NEXT:format(journeyDone.next) or L.CHOOSE_NEXT)
+	return module:LayoutBlock(block)
+end
+
 -- One quiet line (LayoutLine), something new (Moments.Line) under it, then one block for the current step of the
 -- chosen journey, else of the first card until the player stops (docs/design.md §2.5):
 -- its place (a town's counts), why it is next (a town's NPCs) and the travel line as objective lines, then what
@@ -501,6 +514,8 @@ function ModuleMixin:LayoutContentsBase()
 		return
 	end
 	if ns.Prefs().autoStartBlocked and not ns.Route().chosen then
+		-- Stop offers nothing, but a turn-in that ended the chosen card still says it did (#1012).
+		JourneyDone(self)
 		return
 	end
 	if not LayoutLine(self) then
@@ -530,13 +545,8 @@ function ModuleMixin:LayoutContentsBase()
 			return
 		end
 	end
-	if journeyDone then
-		local block = self:GetBlock(JOURNEY_COMPLETE)
-		block:SetHeader(L.JOURNEY_COMPLETE)
-		block:AddObjective(1, journeyDone.next and L.JOURNEY_NEXT:format(journeyDone.next) or L.CHOOSE_NEXT)
-		if not self:LayoutBlock(block) then
-			return
-		end
+	if not JourneyDone(self) then
+		return
 	end
 	local step = ns.Guidance.CurrentStep()
 	if not step then

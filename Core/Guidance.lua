@@ -583,12 +583,17 @@ function Guidance.Ended(route)
 			ns.Choose(nextKey, prefs.guided == key)
 		else
 			prefs.journey, prefs.heldStep, prefs.paused, pendingStart = nil, nil, nil, false
+			-- The Turn-ins card has no hand-in left: end it the way the player's Stop does, so neither the tracker's
+			-- first-card step nor autoStart on the next /reload sends them after unfinished work (#1012).
+			if key == "turnins" then
+				prefs.autoStartBlocked = true
+			end
 		end
 		if completed and ns.OnJourneyComplete then
 			ns.OnJourneyComplete(nextTitle)
 		end
 	end
-	if prefs.guided == key and not nextKey then
+	if not nextKey and (prefs.guided == key or key == "turnins") then
 		Guidance.Cancel()
 	end
 end
