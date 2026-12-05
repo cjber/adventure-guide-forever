@@ -312,6 +312,19 @@ function Menu.Settings(_, menu)
 			ns.Invalidate()
 		end)
 	end
+	-- The route's own actions lead the cog, where they never scroll away from a long list (docs/design.md §2.20).
+	local actions = false
+	if ns.Guidance.Owns() then
+		menu:CreateButton(ns.L.STOP, ns.Stop)
+		actions = true
+	end
+	if ns.Route().chosen and ns.Order.IsCustom() then
+		menu:CreateButton(ns.L.ORDER_RESET, ns.Order.Reset)
+		actions = true
+	end
+	if actions then
+		menu:CreateDivider()
+	end
 	Setting(ns.L.SETTING_RXP, "restedxpGuide")
 	GuideEntries(menu)
 	Pref(ns.L.MENU_QUESTS, "quests")

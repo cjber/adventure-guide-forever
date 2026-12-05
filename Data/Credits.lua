@@ -53,6 +53,7 @@ ns.Credits = {
 		{ name = "BulletProof187", what = "The nearest stop leads after crossing the sea" },
 		{ name = "Enel3008", what = "Turn-ins only sends you to finished quests alone" },
 		{ name = "sirbobbydanger", what = "Your custom order stays with the right town visit" },
+		{ name = "vladsnz", what = "Move steps with a controller" },
 	},
 	inspired = {
 		{ name = "Polestar by Fitz", what = "Ideas for many features" },

@@ -60,7 +60,7 @@ local function WithNotThisQuest(ns, step, lines)
 				out[#out + 1] = "  button: " .. ((entry and entry.title) or ns.Data.quests[id].title)
 			end
 		end
-		if line == "button: " .. ns.L.ORDER_LATER then
+		if line == "button: " .. ns.L.ORDER_MOVE then
 			local added = false
 			for _, giver in ipairs(step.checklist or {}) do
 				if not giver.done then
@@ -2100,6 +2100,7 @@ do
 			"button: " .. ns.L.ORDER_NEXT,
 			"button: " .. ns.L.ORDER_SOONER,
 			"button: " .. ns.L.ORDER_LATER,
+			"button: " .. ns.L.ORDER_MOVE,
 		}),
 		"step menu: a town with a hand-in shows it; choosing started the route, which End journey ends"
 	)
@@ -2147,6 +2148,7 @@ do
 			"button: " .. ns.L.ORDER_NEXT,
 			"button: " .. ns.L.ORDER_SOONER,
 			"button: " .. ns.L.ORDER_LATER,
+			"button: " .. ns.L.ORDER_MOVE,
 		}),
 		"step menu: the Skipped submenu"
 	)

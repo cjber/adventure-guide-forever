@@ -99,6 +99,7 @@ Credit for the reports and requests behind the addon.
 | BulletProof187 | The nearest stop leads after crossing the sea | GitHub; cjber/shortest-path-forever#1493 |
 | Enel3008 | Turn-ins only sends you to finished quests alone | CurseForge; #1012 |
 | sirbobbydanger | Your custom order stays with the right town visit | CurseForge; #997 |
+| vladsnz | Move steps with a controller | CurseForge; #679 |
 
 ## Inspired by
 
