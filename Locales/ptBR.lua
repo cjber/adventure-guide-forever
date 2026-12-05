@@ -469,7 +469,7 @@ L["UNAVAILABLE_IN_COMBAT"] = "Indisponível em combate"
 L["UNLISTED"] =
 	'Esta terra tem histórias que o guia ainda não conhece; procure o "!" sobre os recrutadores de missões.'
 L["UPDATED_TO"] = "atualizado para %s. %s"
-L["WHATS_NEW"] = '"Apenas entregas" não envia mais você para missões que ainda não terminou.' -- mt
+L["WHATS_NEW"] = "Mova uma etapa da rota com um clique, pelo controle ou pelo mouse." -- mt
 L["WHY_ALLIANCE"] = "Só Aliança"
 L["WHY_BREADCRUMB"] = "Só até você aceitar %s"
 L["WHY_CHOSE"] = "Você escolheu %s no lugar"
