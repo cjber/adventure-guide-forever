@@ -39,10 +39,12 @@ end
 ---@param last? AGFRoute the route before, whose committed orders (`orders`) this one keeps to
 ---@param inputs? AGFPlanInputs what the player's order and skips ask of this build; none of them when nil
 function Model.Plan(data, player, completed, log, prefs, mapName, instanceName, last, inputs)
-	-- The committed orders and the held step were made for the continent the player was on: on reaching another one,
-	-- this build orders from where they landed (docs/design.md §4.3). An unknown place keeps the last known continent.
+	-- An ocean crossing or a loading screen into a different known zone invalidates the route's origin.
+	-- Ordinary zone changes keep the commitment. Unknown positions defer the arrival to a later build.
 	local was, here = last and last.continent or prefs.continent, Continent(data, player)
-	local arrived = was ~= nil and here ~= nil and here ~= was
+	local plannedMap, worldEntry = last and last.plannedMap, last and last.worldEntry
+	local changedWorld = worldEntry and player.worldEntry and player.worldEntry > worldEntry
+	local arrived = here ~= nil and was ~= nil and (here ~= was or (changedWorld and plannedMap ~= player.map))
 	State.skippedSeen, State.committedOrders, State.planDocks, State.heldHere, State.camps, State.held =
 		{}, {}, { data = data }, last and last.here, prefs.camps, not arrived and inputs and inputs.held or nil
 	local forget = inputs and inputs.forget or NONE
@@ -69,6 +71,8 @@ function Model.Plan(data, player, completed, log, prefs, mapName, instanceName, 
 	route.lead = story and story.kind == "story" and story.zone or nil
 	route.left = lead and lead ~= route.lead and lead or left
 	route.continent, route.arrived = here or was, arrived or nil
+	route.plannedMap = here and player.map or plannedMap
+	route.worldEntry = here and player.worldEntry or worldEntry
 	route.skipped, State.skippedSeen, route.stranded = State.skippedSeen, nil, stranded or nil
 	route.orders, State.committedOrders, State.planDocks, State.heldHere, State.camps, State.held =
 		State.committedOrders, nil, nil, nil, nil, nil

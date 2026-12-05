@@ -163,6 +163,7 @@
 ---@field raceBit integer
 ---@field classBit integer
 ---@field map? integer current uiMapID
+---@field worldEntry? integer loading screens since login or reload
 ---@field x? number
 ---@field y? number
 
@@ -418,7 +419,9 @@
 ---@field left? integer the map of the zone the story left, which waits behind every other zone the next build offers
 ---@field here? string the key of the area the player stood in (step 1's `here`), which the next build lets go only past HERE_MARGIN
 ---@field continent? integer|string the continent the player was on, the last known one where the data cannot say
----@field arrived? boolean this full build found the player on another continent than the last: it holds no step
+---@field arrived? boolean this full build orders from a new arrival point and releases the held step
+---@field plannedMap? integer last known map used by a full build
+---@field worldEntry? integer loading screen serial from the last full build with a known map
 
 -- A card's committed order (docs/design.md §4.3): its steps' identities in order (Routing.lua Idents), and the quests
 -- its route picks up, which keep their slots in the log on the next build.
@@ -1629,6 +1632,8 @@
 ---@field ORDER_SOONER string
 ---@field ORDER_LATER string
 ---@field ORDER_NEXT string
+---@field ORDER_MOVE string
+---@field ORDER_PLACE string
 ---@field ORDER_RESET string
 ---@field ORDER_CUSTOM string
 ---@field TOWN_SKIP_GIVER string
@@ -2121,6 +2126,9 @@ AdventureGuideForever = nil
 ---@field GroupNotes fun(step: AGFStep): string[] a step's distinct group notes, in its quest order
 ---@field CleanupLine fun(journey: AGFJourney): string? the carry card's cleanup summary line
 ---@field OpenCleanupQuest fun(questID: integer) select a cleanup quest in the quest log and open the map on its zone
+---@field PaintOrder fun() the held step's dimming and mark, after a Refresh has set each row's alpha
+---@field ReleaseOrder fun() clear a click-to-move hold and restore every row's own alpha
+---@field ResetOrder fun() the UI's Back to suggested order, which also releases a hold
 
 ---@class AGFNamespace
 ---@field DungeonLoot {Bosses: fun(instance: integer): AGFLootBoss[], string?}
