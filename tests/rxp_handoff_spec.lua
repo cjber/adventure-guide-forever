@@ -126,13 +126,13 @@ check(w.ns.Route().chosen and w.ns.Route().journey == key, "the guide leads")
 check(watched(845) and watched(846), "the quests its current and ongoing steps name are tracked")
 check(watched(850) and watched(855), "the player's own tracked quests stay tracked")
 
--- The client tracks a quest on accept; one the guide does not name goes, one the player tracks by hand stays.
+-- The client tracks a quest on accept: the player accepted it, so it stays though the guide does not name it (#1029).
 w.log[#w.log + 1] = { id = 851, title = "Lost in Battle", level = 15, complete = false }
 w.watched[#w.watched + 1] = 851
 w.fire("QUEST_ACCEPTED", 851)
 w.ns.Invalidate()
 w.flush()
-check(not watched(851), "a quest the client tracked on accept, and the guide does not name, is untracked")
+check(watched(851), "a quest the player accepted, and the guide does not name, stays tracked")
 -- A quest the guide named that the player tracks again by hand is theirs: it stays when the guide stops naming it.
 for index = #w.watched, 1, -1 do
 	if w.watched[index] == 846 then
@@ -151,6 +151,7 @@ w.flush()
 check(watched(850) and watched(855), "the player's own tracked quests stay")
 check(not watched(845), "what the guide tracked goes")
 check(watched(846), "a quest the player tracked by hand stays")
+check(watched(851), "and so does one they accepted")
 check(w.ns.Prefs().guideWatch == nil, "nothing is kept once it is given back")
 check(#w.errors == 0, table.concat(w.errors, "\n"))
 

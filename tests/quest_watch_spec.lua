@@ -90,26 +90,31 @@ h.fire("QUEST_WATCH_LIST_CHANGED", 855, false)
 h.flush()
 equal(Watched(h, 855), false, "a quest the player untracks by hand stays untracked")
 
--- The client tracks a quest on accept; one the journey does not name is the addon's, not the player's, and goes in
--- the same event, before the quest tracker's next frame draws it (#860): a block drawn for one frame and taken away
--- in the next grows and shrinks the tracker, and the column under it jumps down and back.
+-- Accepting a quest is the player's own act (#1029): the client's watch on accept, Questie's auto tracking a moment
+-- later, or a watch event that comes before QUEST_ACCEPTED all leave a quest the journey does not name tracked.
 h.watched[#h.watched + 1] = 851
+h.fire("QUEST_WATCH_LIST_CHANGED", 851, true)
 h.fire("QUEST_ACCEPTED", 851)
-equal(Watched(h, 851), false, "a quest the client tracked on accept is untracked at once")
+equal(Watched(h, 851), true, "a quest the client tracked on accept stays tracked")
 h.ns.Invalidate()
 h.flush()
-equal(Watched(h, 851), false, "and stays untracked after the rebuild")
--- Questie's auto tracking adds the watch a moment after the accept: that one goes at once too.
+equal(Watched(h, 851), true, "and after the rebuild")
 h.fire("QUEST_ACCEPTED", 852)
 h.watched[#h.watched + 1] = 852
 h.fire("QUEST_WATCH_LIST_CHANGED", 852, true)
-equal(Watched(h, 852), false, "a quest auto tracked after the accept is untracked at once")
 h.flush()
--- The client's watch event can come before QUEST_ACCEPTED: its watch is still the client's, never the player's.
-h.watched[#h.watched + 1] = 853
-h.fire("QUEST_WATCH_LIST_CHANGED", 853, true)
-h.fire("QUEST_ACCEPTED", 853)
-equal(Watched(h, 853), false, "a quest the client tracked just before the accept event is untracked at once")
+equal(Watched(h, 852), true, "a quest auto tracked a moment after the accept stays tracked")
+h.time = h.time + 30
+h.ns.Invalidate()
+h.flush()
+equal(Watched(h, 851), true, "accepted quests stay once the auto window has passed")
+equal(Watched(h, 852), true, "both of them")
+-- Progress on a quest the player untracked: the client's watch then is the client's, and goes in the same event,
+-- before the quest tracker's next frame draws it (#860).
+h.fire("QUEST_WATCH_UPDATE", 855)
+h.watched[#h.watched + 1] = 855
+h.fire("QUEST_WATCH_LIST_CHANGED", 855, true)
+equal(Watched(h, 855), false, "a quest the client tracked on progress is untracked at once")
 h.flush()
 -- Progress in a fight longer than the auto window: the client's watch on a quest the player untracked is still the
 -- client's after it.
@@ -128,6 +133,7 @@ h.flush()
 equal(Watched(h, 850), true, "the player's own tracked quests stay")
 equal(Watched(h, 843), true, "all of them")
 equal(Watched(h, 845), false, "what the journey tracked goes")
+equal(Watched(h, 851), true, "the quests the player accepted stay")
 equal(h.ns.Prefs().guideWatch, nil, "nothing is kept once the journey stops leading")
 check(#h.errors == 0, table.concat(h.errors, "\n"))
 
