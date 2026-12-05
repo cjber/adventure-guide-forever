@@ -27,9 +27,9 @@ local function First()
 	return route.steps[1].map
 end
 
-local function Move(map, x, y, event)
+local function Move(map, x, y, event, reloading)
 	h.MovePlayer(map, x, y)
-	h.fire(event, false, false)
+	h.fire(event, false, reloading or false)
 	h.flush()
 end
 
@@ -44,6 +44,9 @@ end
 h.flush()
 Move(1444, 0.756, 0.496, "ZONE_CHANGED_NEW_AREA")
 equal(First(), 1434, "Feralas: walking into a new zone keeps the held writ")
+Move(1413, 0.45, 0.8, "ZONE_CHANGED_NEW_AREA")
+Move(1444, 0.756, 0.496, "PLAYER_ENTERING_WORLD", true)
+equal(First(), 1434, "Feralas: a /reload is no loading screen into a new zone")
 Move(1413, 0.45, 0.8, "ZONE_CHANGED_NEW_AREA")
 Move(1444, 0.756, 0.496, "PLAYER_ENTERING_WORLD")
 equal(First(), 1444, "Feralas: the nearby hand-in leads after a loading screen")
