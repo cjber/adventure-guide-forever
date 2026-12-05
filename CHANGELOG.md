@@ -10,6 +10,12 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.13.1] - 2026-12-05
+
+### Fixed
+
+- **Quests you accept stay on the quest tracker.** With *Track the journey's quests* on, a newly accepted quest the journey did not name was taken off the tracker. A quest you accept now stays tracked whatever the journey works on, and the journey still takes off only the quests it tracked itself. Thanks to Enel3008 for the report (#1029).
+
 ## [1.13.0] - 2026-12-05
 
 <!-- discord-image: docs/screenshots/panel.png -->
