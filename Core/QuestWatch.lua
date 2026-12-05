@@ -8,19 +8,22 @@ end
 --[[ One owner for the watches a leader adds: a RestedXP guide (#362) or one of Adventure Guide's own journeys (#682).
      The quests the leader names in the log are tracked, and come off the tracker again once it stops naming them. A
      quest the player tracked is never untracked (#865): only a watch this file or the client's auto quest watch added
-     for the leader is taken away, and a quest the player tracks or untracks by hand stays as they left it. Every change
-     goes through the client's quest watches, which Questie mirrors into its own tracker on Forever, so its list
-     follows. ]]
+     for the leader is taken away, and a quest the player accepts, tracks or untracks by hand stays as they left it
+     (#1029). Every change goes through the client's quest watches, which Questie mirrors into its own tracker on
+     Forever, so its list follows. ]]
 ---@class AGFQuestWatch
 local Watch = {}
 ns.QuestWatch = Watch
 
--- Accepting a quest tracks it (the client's auto quest watch, or Questie's auto tracking a moment later), and so can
--- progress on an untracked one (QUEST_WATCH_UPDATE, then the client's auto watch). A quest tracked within a few seconds
--- of either is the client's, not the player's.
+-- Progress on an untracked quest tracks it (QUEST_WATCH_UPDATE, then the client's auto watch). A quest tracked within
+-- a few seconds of that is the client's, not the player's.
 local AUTO_WINDOW = 5
 ---@type table<integer, number>
 local auto = {}
+-- Accepting a quest is the player's own act (#1029): the watch the client or Questie adds for it, even after progress
+-- that comes before Questie's delayed watch, is theirs. A quest stays accepted until it leaves the log.
+---@type table<integer, true>
+local accepted = {}
 -- When combat began. Nothing is settled in combat, so a watch the client added then is still the client's afterwards.
 ---@type number?
 local combatAt
@@ -213,7 +216,7 @@ local function Later()
 	C_Timer.After(0, Watch.Sync)
 end
 
--- A quest the client or Questie tracked on its own, which the leader did not name at the last settle, goes in the
+-- A quest the client tracked on its own after progress, which the leader did not name at the last settle, goes in the
 -- same event (#860). The quest tracker draws a new watch on its next frame, so Sync's untracking a frame later would
 -- grow the tracker for one frame and shrink it again, and the column under it would jump down and back. A quest the
 -- rebuilt route names is tracked by Sync once, after the rebuild.
@@ -231,17 +234,31 @@ end
 ns.OnRouteChange(Watch.Sync)
 local events = CreateFrame("Frame")
 events:RegisterEvent("QUEST_ACCEPTED")
+events:RegisterEvent("QUEST_REMOVED")
 events:RegisterEvent("QUEST_WATCH_UPDATE")
 events:RegisterEvent("QUEST_WATCH_LIST_CHANGED")
 events:RegisterEvent("PLAYER_REGEN_DISABLED")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
-events:SetScript("OnEvent", function(_, event, first, second)
+events:SetScript("OnEvent", function(_, event, questID, second)
 	if event == "PLAYER_REGEN_DISABLED" then
 		combatAt = GetTime()
 		return
 	end
-	-- QUEST_ACCEPTED gives the quest ID alone, or the log index first on clients that keep the older signature.
-	local questID = event == "QUEST_ACCEPTED" and type(second) == "number" and second or first
+	if event == "QUEST_ACCEPTED" then
+		-- The quest ID alone, or the log index first on clients that keep the older signature.
+		questID = type(second) == "number" and second or questID
+		if type(questID) == "number" then
+			accepted[questID] = true
+			auto[questID] = nil
+		end
+		return
+	end
+	if event == "QUEST_REMOVED" then
+		if type(questID) == "number" then
+			accepted[questID] = nil
+		end
+		return
+	end
 	if type(questID) ~= "number" then
 		if event == "PLAYER_REGEN_ENABLED" then
 			-- The window of a watch still the client's when combat began, or added during it, starts again now: a fight
@@ -257,7 +274,7 @@ events:SetScript("OnEvent", function(_, event, first, second)
 		end
 		return
 	end
-	if event == "QUEST_ACCEPTED" or (event == "QUEST_WATCH_UPDATE" and not Watched(questID)) then
+	if event == "QUEST_WATCH_UPDATE" and not Watched(questID) and not accepted[questID] then
 		auto[questID] = GetTime()
 	end
 	-- A quest the player tracks or untracks by hand is theirs from then on: no later sync takes it away.
@@ -268,11 +285,11 @@ events:SetScript("OnEvent", function(_, event, first, second)
 			state.added[questID] = nil
 		end
 	end
-	if event == "QUEST_ACCEPTED" or (event == "QUEST_WATCH_LIST_CHANGED" and second == true and automatic) then
+	if event == "QUEST_WATCH_LIST_CHANGED" and second == true and automatic then
 		DropAutomatic(questID)
 	end
 	-- A watch change needs a look only for a quest the client may have tracked: the rest are ours or the player's.
-	if event ~= "QUEST_WATCH_UPDATE" and (event ~= "QUEST_WATCH_LIST_CHANGED" or auto[questID]) then
+	if event == "QUEST_WATCH_LIST_CHANGED" and auto[questID] then
 		Later()
 	end
 end)

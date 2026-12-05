@@ -197,7 +197,7 @@ ns.L = {
 		.. "current and ongoing steps name. Quests you tracked yourself always stay tracked.",
 	SETTING_JOURNEY_WATCH = "Track the journey's quests",
 	SETTING_JOURNEY_WATCH_TOOLTIP = "While a journey leads, the objective tracker also shows the quests in your log it "
-		.. "works on, and lets them go once it moves on. Quests you tracked yourself always stay tracked.",
+		.. "works on, and lets them go once it moves on. Quests you accept or track yourself always stay tracked.",
 	-- Why-not (docs/design.md §2.4): what the data says a quest needs, one line per requirement.
 	WHY_NO_START = "The guide can't tell where this starts",
 	WHY_DONE = "You've done this",
