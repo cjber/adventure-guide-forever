@@ -336,7 +336,7 @@ L["SETTING_GIVERS_TOOLTIP"] =
 	'지금 수락할 수 있는 퀘스트가 있는 모든 NPC 위에 세계 지도의 "!"를 표시합니다. 지도의 경로 핀도 켜야 합니다.'
 L["SETTING_GUIDE_TRACKS"] = "RestedXP 가이드의 퀘스트 추적" -- mt
 L["SETTING_GUIDE_TRACKS_TOOLTIP"] =
-	"RestedXP 가이드를 따르는 동안, 목표 추적기에 현재 단계와 진행 중인 단계가 지정한 퀘스트도 표시합니다. 직접 추적한 퀘스트는 항상 추적 상태로 남습니다." -- mt
+	"RestedXP 가이드를 따르는 동안, 목표 추적기에 현재 단계와 진행 중인 단계가 지정한 퀘스트도 표시합니다. 수락하거나 직접 추적한 퀘스트는 항상 추적 상태로 남습니다." -- mt
 L["SETTING_JOURNEY_WATCH"] = "여정의 퀘스트 추적" -- mt
 L["SETTING_JOURNEY_WATCH_TOOLTIP"] =
 	"여정이 안내하는 동안, 목표 추적기에 여정이 진행 중인 퀘스트 목록의 퀘스트도 표시하고, 여정이 다음으로 넘어가면 해제합니다. 직접 추적한 퀘스트는 항상 추적 상태로 남습니다." -- mt
@@ -478,7 +478,7 @@ L["UNAVAILABLE_IN_COMBAT"] = "전투 중에는 사용할 수 없음"
 L["UNLISTED"] =
 	'이 땅에는 안내서가 아직 모르는 이야기가 있습니다. 퀘스트 NPC 머리 위의 "!"를 찾아보십시오.'
 L["UPDATED_TO"] = "%s(으)로 업데이트됨. %s"
-L["WHATS_NEW"] = "컨트롤러나 마우스로 클릭해 경로 단계를 옮길 수 있습니다." -- mt
+L["WHATS_NEW"] = "수락한 퀘스트는 퀘스트 추적기에 그대로 남습니다." -- mt
 L["WHY_ALLIANCE"] = "얼라이언스 전용"
 L["WHY_BREADCRUMB"] = "%s 수락 전까지만"
 L["WHY_CHOSE"] = "대신 선택함: %s"

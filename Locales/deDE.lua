@@ -333,7 +333,7 @@ L["SETTING_GIVERS_TOOLTIP"] =
 	"Ein „!“ auf der Weltkarte über allen, die jetzt eine Quest für Euch haben. Braucht auch die Routenmarkierungen auf der Karte."
 L["SETTING_GUIDE_TRACKS"] = "Quests des RestedXP-Guides verfolgen" -- mt
 L["SETTING_GUIDE_TRACKS_TOOLTIP"] =
-	"Während Ihr einem RestedXP-Guide folgt, zeigt die Zielverfolgung zusätzlich die Quests, die seine aktuellen und laufenden Schritte nennen. Quests, die Ihr selbst verfolgt, bleiben immer verfolgt." -- mt
+	"Während Ihr einem RestedXP-Guide folgt, zeigt die Zielverfolgung zusätzlich die Quests, die seine aktuellen und laufenden Schritte nennen. Quests, die Ihr annehmt oder selbst verfolgt, bleiben immer verfolgt." -- mt
 L["SETTING_JOURNEY_WATCH"] = "Quests der Reise verfolgen" -- mt
 L["SETTING_JOURNEY_WATCH_TOOLTIP"] =
 	"Während eine Reise führt, zeigt die Zielverfolgung zusätzlich die Quests in Eurem Log, an denen sie arbeitet, und gibt sie wieder frei, sobald sie weiterzieht. Quests, die Ihr selbst verfolgt, bleiben immer verfolgt." -- mt
@@ -473,7 +473,7 @@ L["UNAVAILABLE_IN_COMBAT"] = "Im Kampf nicht verfügbar"
 L["UNLISTED"] =
 	"Dieses Land hat Geschichten, die der Führer noch nicht kennt; achtet auf das „!“ über Questgebern."
 L["UPDATED_TO"] = "aktualisiert auf %s. %s"
-L["WHATS_NEW"] = "Verschiebe einen Routenschritt per Klick, mit Controller oder Maus." -- mt
+L["WHATS_NEW"] = "Angenommene Quests bleiben im Quest-Tracker." -- mt
 L["WHY_ALLIANCE"] = "Nur Allianz"
 L["WHY_BREADCRUMB"] = "Nur bis Ihr %s annehmt"
 L["WHY_CHOSE"] = "Ihr habt stattdessen %s gewählt"

@@ -327,7 +327,7 @@ L["SETTING_GIVERS_TOOLTIP"] =
 	"在世界地图上，为每个有你现在可接任务的人显示“!”。还需要开启地图上的路线标记。" -- mt
 L["SETTING_GUIDE_TRACKS"] = "追踪 RestedXP 指南的任务" -- mt
 L["SETTING_GUIDE_TRACKS_TOOLTIP"] =
-	"跟随 RestedXP 指南时，目标追踪器还会显示其当前步骤和进行中步骤所列的任务。你自己追踪的任务始终保持追踪。" -- mt
+	"跟随 RestedXP 指南时，目标追踪器还会显示其当前步骤和进行中步骤所列的任务。你接取或自己追踪的任务始终保持追踪。" -- mt
 L["SETTING_JOURNEY_WATCH"] = "追踪旅程的任务" -- mt
 L["SETTING_JOURNEY_WATCH_TOOLTIP"] =
 	"旅程引导时，目标追踪器还会显示你任务日志中它正在进行的任务，并在它继续前进后取消追踪。你自己追踪的任务始终保持追踪。" -- mt
@@ -464,7 +464,7 @@ L["TWEAKS_OUTDATED"] = "更新Tweaks Forever以寻找地下城入口。" -- mt
 L["UNAVAILABLE_IN_COMBAT"] = "战斗中不可用" -- mt
 L["UNLISTED"] = "这片土地有指南尚不知道的故事；请留意任务NPC头上的“!”。" -- mt
 L["UPDATED_TO"] = "已更新到%s。%s" -- mt
-L["WHATS_NEW"] = "用手柄或鼠标点击即可移动路线步骤。" -- mt
+L["WHATS_NEW"] = "你接取的任务会保留在任务追踪器中。" -- mt
 L["WHY_ALLIANCE"] = "仅限联盟" -- mt
 L["WHY_BREADCRUMB"] = "仅在你接受%s之前" -- mt
 L["WHY_CHOSE"] = "你改选了%s" -- mt
