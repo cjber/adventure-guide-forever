@@ -208,7 +208,8 @@ do
 	h.flush()
 	equal(Head(h).quests[1], 375, "deadline: the earlier timer leads")
 	local shape = h.ns.Model.LogShape(h.ns.State.Log())
-	h.log[1].timer.total = 300 -- deadline 400, tying 375; the lower quest ID then leads
+	-- A total that lands exactly on 375's cached deadline from the clock now; the lower quest ID then leads.
+	h.log[1].timer.total = h.ns.State.Log()[375].deadline - h.time
 	local moved = h.ns.Model.LogShape(h.ns.State.Log())
 	equal(moved ~= shape, true, "deadline: a changed total changes the shape")
 	local plans = h.modelCalls.Plan
@@ -303,7 +304,7 @@ do
 	h.counts.After = 0
 	h.log[1].timer = { total = 60, elapsed = 0 }
 	local log = h.ns.State.Log()
-	equal(log[367].deadline, 160, "one-shot: the absolute deadline is GetTime() - elapsed + total")
+	equal(log[367].deadline, h.time + 60, "one-shot: the absolute deadline is GetTime() - elapsed + total")
 	equal(h.counts.After, 1, "one-shot: exactly one deadline timer is armed")
 	h.ns.State.Log()
 	equal(h.counts.After, 1, "one-shot: the same deadline is not re-armed")
@@ -365,12 +366,12 @@ do
 		captured = fn
 	end
 	h.log[2].timer = { total = 60, elapsed = 0 }
-	h.ns.State.Log()
+	local deadline = h.ns.State.Log()[TIMED_A.id].deadline
 	h.G.C_Timer.After = realAfter
 	h.fire("QUEST_LOG_UPDATE")
 	h.flush()
 	equal(Hurried(h.ns.Route()), true, "observer: the timer is urgent before the deadline")
-	h.time = 160.01
+	h.time = deadline + 0.01
 	h.ns.State.Log() -- an observer read, not a route rebuild
 	equal(Hurried(h.ns.Route()), true, "observer: the drawn route is still hurried until a rebuild")
 	local plans = h.modelCalls.Plan

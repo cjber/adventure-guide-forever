@@ -245,12 +245,12 @@ h.ns.Invalidate()
 h.ns.Invalidate()
 h.flush()
 equal(calls, base + 1, "one call however many rebuilds share the burst")
--- The kit's queue rides the harness's C_Timer: the callback waits for the timer, never the call that queued it.
+-- The kit delivers from the subscriber's own frame on a later rendered frame, never the call that queued it.
 local beforePause = calls
 equal(API.Pause(), true, "a chosen journey pauses")
 equal(calls, beforePause, "the pause's change waits for a later frame")
 h.tick()
-equal(calls, beforePause + 1, "and the harness's timer delivers it")
+equal(calls, beforePause + 1, "and the next frame delivers it")
 equal(seen[#seen].status, true, "the pause is a status change")
 equal(seen[#seen].suggestions, nil, "and leaves the cards alone")
 
