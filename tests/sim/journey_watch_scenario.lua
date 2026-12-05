@@ -130,16 +130,26 @@ scenario("a leading journey tracks its quests and keeps the player's own", { add
 			.. tostring(module.headerText)
 			.. ")"
 	)
-	-- A quest the player accepts stays tracked, though the journey does not name it (#1029).
-	watches[#watches + 1] = 900012
-	sim:event("QUEST_WATCH_LIST_CHANGED", 900012, true)
+	-- A quest the player accepts stays tracked, though the journey does not name it (#1029). The client's tracker
+	-- watches it on accept.
 	sim:event("QUEST_ACCEPTED", 900012)
 	sim:advance(0.1)
-	assert(Watched(900012), "the accepted quest stays tracked")
+	assert(Watched(900012), "the quest the client tracked on accept stays tracked")
+	-- With the client's auto watch off, Questie tracks the quest a moment after the accept, and progress can come first.
+	sim:runAs(ADDON, "SetCVar('autoQuestWatch', '0')")
+	sim:event("QUEST_ACCEPTED", 900013)
+	sim:event("QUEST_WATCH_UPDATE", 900013)
+	sim:advance(0.5)
+	assert(not Watched(900013), "the client left the quest untracked")
+	sim.impl["C_QuestLog.AddQuestWatch"](900013)
+	sim:event("QUEST_WATCH_LIST_CHANGED", 900013, true)
+	sim:advance(0.1)
+	assert(Watched(900013), "a quest with progress before Questie's watch stays tracked")
+	sim:runAs(ADDON, "SetCVar('autoQuestWatch', '1')")
 	sim:advance(10)
 	sim:runAs(ADDON, "local ns = ...; ns.QuestWatch.Sync()", ns)
 	sim:advance(0.1)
-	assert(Watched(900012), "and after the next settle")
+	assert(Watched(900012) and Watched(900013), "both stay after the auto window and the next settle")
 
 	-- The gamepad interface walks the column without taint or an error.
 	sim:setGamepad(true)
@@ -154,7 +164,7 @@ scenario("a leading journey tracks its quests and keeps the player's own", { add
 	sim:leaveCombat()
 	sim:advance(0.2)
 	assert(not Watched(900001), "the journey's quest leaves after combat")
-	assert(Watched(900010) and Watched(900011) and Watched(900012), "and the player's own stay")
+	assert(Watched(900010) and Watched(900011) and Watched(900012) and Watched(900013), "and the player's own stay")
 	sim:expectNoErrors(ADDON)
 	sim:expectNoGamepadTaint(ADDON)
 end)

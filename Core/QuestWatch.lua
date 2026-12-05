@@ -9,19 +9,21 @@ end
      The quests the leader names in the log are tracked, and come off the tracker again once it stops naming them. A
      quest the player tracked is never untracked (#865): only a watch this file or the client's auto quest watch added
      for the leader is taken away, and a quest the player accepts, tracks or untracks by hand stays as they left it
-     (#1029). Every change
-     goes through the client's quest watches, which Questie mirrors into its own tracker on Forever, so its list
-     follows. ]]
+     (#1029). Every change goes through the client's quest watches, which Questie mirrors into its own tracker on
+     Forever, so its list follows. ]]
 ---@class AGFQuestWatch
 local Watch = {}
 ns.QuestWatch = Watch
 
 -- Progress on an untracked quest tracks it (QUEST_WATCH_UPDATE, then the client's auto watch). A quest tracked within
--- a few seconds of that is the client's, not the player's. Accepting a quest is the player's own act, so the watch the
--- client or Questie adds on accept is theirs (#1029).
+-- a few seconds of that is the client's, not the player's.
 local AUTO_WINDOW = 5
 ---@type table<integer, number>
 local auto = {}
+-- Accepting a quest is the player's own act (#1029): the watch the client or Questie adds for it, even after progress
+-- that comes before Questie's delayed watch, is theirs. A quest stays accepted until it leaves the log.
+---@type table<integer, true>
+local accepted = {}
 -- When combat began. Nothing is settled in combat, so a watch the client added then is still the client's afterwards.
 ---@type number?
 local combatAt
@@ -231,13 +233,30 @@ end
 
 ns.OnRouteChange(Watch.Sync)
 local events = CreateFrame("Frame")
+events:RegisterEvent("QUEST_ACCEPTED")
+events:RegisterEvent("QUEST_REMOVED")
 events:RegisterEvent("QUEST_WATCH_UPDATE")
 events:RegisterEvent("QUEST_WATCH_LIST_CHANGED")
 events:RegisterEvent("PLAYER_REGEN_DISABLED")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
-events:SetScript("OnEvent", function(_, event, questID, added)
+events:SetScript("OnEvent", function(_, event, questID, second)
 	if event == "PLAYER_REGEN_DISABLED" then
 		combatAt = GetTime()
+		return
+	end
+	if event == "QUEST_ACCEPTED" then
+		-- The quest ID alone, or the log index first on clients that keep the older signature.
+		questID = type(second) == "number" and second or questID
+		if type(questID) == "number" then
+			accepted[questID] = true
+			auto[questID] = nil
+		end
+		return
+	end
+	if event == "QUEST_REMOVED" then
+		if type(questID) == "number" then
+			accepted[questID] = nil
+		end
 		return
 	end
 	if type(questID) ~= "number" then
@@ -255,7 +274,7 @@ events:SetScript("OnEvent", function(_, event, questID, added)
 		end
 		return
 	end
-	if event == "QUEST_WATCH_UPDATE" and not Watched(questID) then
+	if event == "QUEST_WATCH_UPDATE" and not Watched(questID) and not accepted[questID] then
 		auto[questID] = GetTime()
 	end
 	-- A quest the player tracks or untracks by hand is theirs from then on: no later sync takes it away.
@@ -266,7 +285,7 @@ events:SetScript("OnEvent", function(_, event, questID, added)
 			state.added[questID] = nil
 		end
 	end
-	if event == "QUEST_WATCH_LIST_CHANGED" and added == true and automatic then
+	if event == "QUEST_WATCH_LIST_CHANGED" and second == true and automatic then
 		DropAutomatic(questID)
 	end
 	-- A watch change needs a look only for a quest the client may have tracked: the rest are ours or the player's.

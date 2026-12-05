@@ -126,10 +126,13 @@ check(w.ns.Route().chosen and w.ns.Route().journey == key, "the guide leads")
 check(watched(845) and watched(846), "the quests its current and ongoing steps name are tracked")
 check(watched(850) and watched(855), "the player's own tracked quests stay tracked")
 
--- The client tracks a quest on accept: the player accepted it, so it stays though the guide does not name it (#1029).
+-- The player accepts a quest, it makes progress, then Questie tracks it: it stays though the guide does not name it
+-- (#1029).
 w.log[#w.log + 1] = { id = 851, title = "Lost in Battle", level = 15, complete = false }
-w.watched[#w.watched + 1] = 851
 w.fire("QUEST_ACCEPTED", 851)
+w.fire("QUEST_WATCH_UPDATE", 851)
+w.G.C_QuestLog.AddQuestWatch(851)
+w.fire("QUEST_WATCH_LIST_CHANGED", 851, true)
 w.ns.Invalidate()
 w.flush()
 check(watched(851), "a quest the player accepted, and the guide does not name, stays tracked")
