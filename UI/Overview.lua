@@ -126,27 +126,28 @@ end
      puts it there, for a controller whose cursor cannot drag. The held step's key is kept, never its index. ]]
 
 local holdKey
+local holdJourney
 ---@type AGFDraggableRow[]?
 local orderRows
 ---@type fun()?
 local orderRedraw
----@type AGFDraggableRow?
-local orderLocked
 -- A row the held or dragged step cannot move to fades back.
 local DIMMED = 0.35
 
--- The held step's index in the route as it is now, or nil when nothing is held or the route no longer has it.
+-- The held step's index in the route as it is now, or nil when nothing is held, another journey is chosen, or the
+-- route no longer has that key.
 ---@return integer?
 local function HeldIndex()
 	if not holdKey then
 		return nil
 	end
 	local route = ns.Route()
-	if route.chosen then
-		for index, step in ipairs(route.steps) do
-			if step.key == holdKey then
-				return index
-			end
+	if not (route.chosen and route.journey == holdJourney) then
+		return nil
+	end
+	for index, step in ipairs(route.steps) do
+		if step.key == holdKey then
+			return index
 		end
 	end
 end
@@ -163,45 +164,56 @@ local function DimRefused(heldIndex, rows, heldRow)
 	end
 end
 
+-- Drops the hold and unlocks every pooled row, an old hold's mark included.
+local function DropHold()
+	holdKey, holdJourney = nil, nil
+	for _, row in ipairs(orderRows or {}) do
+		row:UnlockHighlight()
+	end
+end
+
 -- Ends a click-to-move hold and redraws the rows with their own look back.
 function Overview.ReleaseOrder()
 	if not holdKey then
 		return
 	end
-	holdKey = nil
+	DropHold()
 	if orderRedraw then
 		orderRedraw()
 	end
+end
+
+-- The UI's way back to the suggested order, which must also put down a held step.
+function Overview.ResetOrder()
+	Overview.ReleaseOrder()
+	ns.Order.Reset()
 end
 
 -- The held step's own highlight held on, and the rows it cannot reach, after a Refresh has set each row's alpha.
 function Overview.PaintOrder()
 	local held = HeldIndex()
 	if not held then
-		holdKey = nil
-		if orderLocked then
-			orderLocked:UnlockHighlight()
-			orderLocked = nil
+		if holdKey then
+			DropHold()
 		end
 		return
 	end
 	local heldRow
 	for _, row in ipairs(orderRows or {}) do
-		if row.index == held then
+		if row.index == held and row:IsShown() then
 			heldRow = row
 			row:LockHighlight()
 		else
 			row:UnlockHighlight()
 		end
 	end
-	orderLocked = heldRow
 	DimRefused(held, orderRows or {}, heldRow)
 end
 
 -- Picks `key`'s step up until a row click puts it down or cancels it.
 ---@param key string
 local function HoldOrder(key)
-	holdKey = key
+	holdKey, holdJourney = key, ns.Route().journey
 	GameTooltip_Hide()
 	Overview.PaintOrder()
 end
@@ -384,7 +396,7 @@ local function OrderEntries(root, step, index)
 	end)
 	hold:SetEnabled(canMove)
 	if Order.IsCustom() then
-		root:CreateButton(L.ORDER_RESET, Order.Reset)
+		root:CreateButton(L.ORDER_RESET, Overview.ResetOrder)
 	end
 	local open = {}
 	for _, giver in ipairs(step.checklist or {}) do

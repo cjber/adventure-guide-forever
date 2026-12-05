@@ -506,7 +506,7 @@ local function BuildJourneys(parent, below)
 	reset:SetWidth(reset:GetTextWidth() + 4)
 	reset:SetPoint("RIGHT", -4, 0)
 	reset:SetScript("OnClick", function()
-		ns.Order.Reset()
+		Overview.ResetOrder()
 	end)
 	-- "Skipped (n)" under the cards (design §2.18), a small gold text button that opens the Skipped submenu on its own.
 	skippedButton = CreateFrame("Button", nil, list) --[[@as Button]]

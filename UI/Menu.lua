@@ -319,7 +319,7 @@ function Menu.Settings(_, menu)
 		actions = true
 	end
 	if ns.Route().chosen and ns.Order.IsCustom() then
-		menu:CreateButton(ns.L.ORDER_RESET, ns.Order.Reset)
+		menu:CreateButton(ns.L.ORDER_RESET, ns.Overview.ResetOrder)
 		actions = true
 	end
 	if actions then

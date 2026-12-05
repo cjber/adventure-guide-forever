@@ -2125,6 +2125,7 @@ AdventureGuideForever = nil
 ---@field OpenCleanupQuest fun(questID: integer) select a cleanup quest in the quest log and open the map on its zone
 ---@field PaintOrder fun() the held step's dimming and mark, after a Refresh has set each row's alpha
 ---@field ReleaseOrder fun() clear a click-to-move hold and restore every row's own alpha
+---@field ResetOrder fun() the UI's Back to suggested order, which also releases a hold
 
 ---@class AGFNamespace
 ---@field DungeonLoot {Bosses: fun(instance: integer): AGFLootBoss[], string?}

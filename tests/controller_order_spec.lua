@@ -36,6 +36,13 @@ local function Shown(h, test)
 	end)
 end
 
+-- The chosen journey's shown step rows.
+local function Rows(h)
+	return Shown(h, function(frame)
+		return frame.SkipButton ~= nil
+	end)
+end
+
 -- A step row's menu entry by its text.
 local function Entry(h, text)
 	if not text then
@@ -74,12 +81,7 @@ do
 	local ns = h.ns
 	ns.OpenPanel()
 	h.flush()
-	local function Rows()
-		return Shown(h, function(frame)
-			return frame.SkipButton ~= nil
-		end)
-	end
-	local rows = Rows()
+	local rows = Rows(h)
 	local held = rows[1]
 	h.Click(held, "RightButton")
 	local move = Entry(h, ns.L.ORDER_MOVE)
@@ -90,7 +92,7 @@ do
 	h.flush()
 	equal(held.highlightLocked, true, "hold: the held row holds its highlight")
 	local refused, target
-	for _, row in ipairs(Rows()) do
+	for _, row in ipairs(Rows(h)) do
 		if row.index and row.index ~= 1 and row:IsShown() then
 			if ns.Order.CanMove(1, row.index) then
 				target = target or row
@@ -138,6 +140,114 @@ do
 	equal(refused:GetAlpha(), refused.step.optional and 0.6 or 1, "place: the hold releases and rows are restored")
 	equal(held.highlightLocked, false, "place: the held row's highlight is released")
 	equal(#h.errors, 0, "hold: no errors\n" .. table.concat(h.errors, "\n"))
+end
+
+--[[ Right click, a journey switch, hidden rows and the order reset ]]
+
+do
+	local h = Load()
+	local ns = h.ns
+	ns.OpenPanel()
+	h.flush()
+	local rows = Rows(h)
+	local held = rows[1]
+	local other = rows[2]
+	h.Click(held, "RightButton")
+	Entry(h, ns.L.ORDER_MOVE).onClick()
+	h.flush()
+	equal(held.highlightLocked, true, "right click: the step starts held")
+
+	-- A right click on another row releases the hold and opens that row's menu.
+	h.Click(other, "RightButton")
+	h.flush()
+	equal(held.highlightLocked, false, "right click: the hold is released")
+	equal(h.menu.entries[1].text, other.step.title, "right click: the other row's menu opens")
+	h.Hover(held)
+	equal(h.tooltip[#h.tooltip], "instruction: " .. ns.L.ORDER_DRAG, "right click: the tooltip is the drag hint again")
+	equal(#h.errors, 0, "right click: no errors\n" .. table.concat(h.errors, "\n"))
+end
+
+do
+	local h = Load()
+	local ns = h.ns
+	ns.OpenPanel()
+	h.flush()
+	local held = Rows(h)[1]
+	h.Click(held, "RightButton")
+	Entry(h, ns.L.ORDER_MOVE).onClick()
+	h.flush()
+	equal(held.highlightLocked, true, "switch: the step starts held")
+
+	-- The carry journey shares this first step key, so a hold keyed only by the key would follow it there.
+	ns.Choose("carry")
+	h.flush()
+	local locked, dimmed = false, false
+	for _, row in ipairs(Rows(h)) do
+		locked = locked or row.highlightLocked == true
+		dimmed = dimmed or row:GetAlpha() == 0.35
+	end
+	equal(locked, false, "switch: no row stays highlight-locked")
+	equal(dimmed, false, "switch: no row stays dimmed")
+	local before, selected = Keys(ns), #h.selectedQuests
+	h.Click(Rows(h)[1])
+	h.flush()
+	same(Keys(ns), before, "switch: a click moves nothing")
+	equal(#h.selectedQuests, selected + 1, "switch: and selects the row's quest as usual")
+	equal(#h.errors, 0, "switch: no errors\n" .. table.concat(h.errors, "\n"))
+end
+
+do
+	local h = Load()
+	local ns = h.ns
+	ns.OpenPanel()
+	h.flush()
+	local held = Rows(h)[1]
+	h.Click(held, "RightButton")
+	Entry(h, ns.L.ORDER_MOVE).onClick()
+	h.flush()
+
+	-- A search hides the route rows; a hidden row with its old index must never take the hold's highlight.
+	local search = h.Find(function(frame)
+		return frame.stockTemplate == "SearchBoxTemplate"
+	end)[1]
+	h.Type(search, "Call of")
+	h.flush()
+	equal(held.highlightLocked, false, "hidden rows: no hidden row is left highlight-locked")
+	h.Type(search, "")
+	h.flush()
+	equal(held.highlightLocked, true, "hidden rows: the hold returns with the rows")
+	h.Click(held)
+	h.flush()
+	equal(held.highlightLocked, false, "hidden rows: the hold still cancels")
+	equal(#h.errors, 0, "hidden rows: no errors\n" .. table.concat(h.errors, "\n"))
+end
+
+do
+	local h = Load()
+	local ns = h.ns
+	ns.OpenPanel()
+	h.flush()
+	local cog = h.G.AdventureGuideForeverSettingsButton
+	equal(ns.Order.Move(1, 2), true, "reset: the player moves a step")
+	h.flush()
+	local held = Rows(h)[1]
+	h.Click(held, "RightButton")
+	Entry(h, ns.L.ORDER_MOVE).onClick()
+	h.flush()
+	equal(held.highlightLocked, true, "reset: the step starts held")
+
+	h.OpenMenu(cog)
+	local reset = Entry(h, ns.L.ORDER_RESET)
+	equal(reset ~= nil, true, "reset: the cog offers Back to suggested order")
+	reset.onClick()
+	h.flush()
+	equal(ns.Order.IsCustom(), false, "reset: the suggested order is back")
+	local locked = false
+	for _, row in ipairs(Rows(h)) do
+		locked = locked or row.highlightLocked == true
+	end
+	equal(locked, false, "reset: no row stays highlight-locked")
+	equal(#h.errors, 0, "reset: no errors\n" .. table.concat(h.errors, "\n"))
 end
 
 --[[ The cog's actions at the top ]]
