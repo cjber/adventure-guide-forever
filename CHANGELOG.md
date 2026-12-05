@@ -10,6 +10,18 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.13.0] - 2026-12-05
+
+<!-- discord-image: docs/screenshots/panel.png -->
+
+### Added
+
+- **Move a route step with a click, from a controller or a mouse.** Right-click a step and choose *Move this step*, then click where it should go; rows it cannot reach stay dimmed, and the cog carries Stop and Back to suggested order at the top. Requested on CurseForge by vladsnz (#679).
+
+### Fixed
+
+- **The nearest stop leads after a loading screen into another zone.** A boat, portal or hearth that lands you in a different zone on the same continent now plans the route from where you arrive, as crossing the sea already did, so a nearby stop comes before the one you were heading to. Reported by BulletProof187 (#1025).
+
 ## [1.12.28] - 2026-12-05
 
 ### Fixed
