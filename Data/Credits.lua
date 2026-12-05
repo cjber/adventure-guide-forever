@@ -51,6 +51,8 @@ ns.Credits = {
 		{ name = "andrew_2133", what = "Riverglades quests are destinations" },
 		{ name = "xh43k", what = "Stop hides the tracker's adventure section" },
 		{ name = "BulletProof187", what = "The nearest stop leads after crossing the sea" },
+		{ name = "Enel3008", what = "Turn-ins only sends you to finished quests alone" },
+		{ name = "sirbobbydanger", what = "Your custom order stays with the right town visit" },
 	},
 	inspired = {
 		{ name = "Polestar by Fitz", what = "Ideas for many features" },
