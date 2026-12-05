@@ -1853,7 +1853,9 @@ function harness.load(options)
 		end
 		return count
 	end
+	-- One rendered frame: GetTime moves on, as the client's per-frame clock does, then every visible OnUpdate runs.
 	function h.frame()
+		h.time = h.time + 1 / 60
 		for _, frame in ipairs(h.frames) do
 			if frame.scripts.OnUpdate and frame:IsVisible() then
 				h.call(frame.scripts.OnUpdate, frame, 1 / 60)
