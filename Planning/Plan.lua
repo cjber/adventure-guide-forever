@@ -11,14 +11,21 @@ local FinishRoute = ns.Planner.Decoration.FinishRoute
 local Continent = ns.Planner.Travel.Continent
 
 -- Follow the chosen journey, otherwise accepted quests or the first available journey.
--- A default suggestion does not count as a player choice or start guidance.
+-- A player choice this build lacks (its card ended, or combat's cheap rebuild dropped it) yields no steps: another
+-- card's steps would guide the player to work they did not choose, while Guidance.Ended settles the choice on the
+-- full build. A default suggestion does not count as a player choice or start guidance.
 local function Route(journeys, prefs)
 	local chosen, accepted
 	for _, journey in ipairs(journeys) do
 		chosen = journey.key == prefs.journey and journey or chosen
 		accepted = journey.kind == "carry" and #journey.steps > 0 and journey or accepted
 	end
-	local route = chosen or accepted or journeys[1]
+	local route
+	if prefs.journey then
+		route = chosen
+	else
+		route = accepted or journeys[1]
+	end
 	return {
 		journeys = journeys,
 		journey = route and route.key,

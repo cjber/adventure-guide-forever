@@ -124,6 +124,37 @@ do
 	eq(Keys(repaired) ~= Keys(suggested), true, "what the dependencies allow of the saved order is kept")
 end
 
+-- A new pickup at the same hub can take the first town key while the previous pickup moves to a later visit.
+-- The saved priority belongs to the continuing work, even when the new stop claimed its old positional key.
+do
+	local ns, _, input = Case("orc18_barrens")
+	local journey = "zone:1413"
+	local hub = "1413:fixture"
+	local key = "town:" .. hub
+	local function Town(stepKey, id)
+		return {
+			kind = "town",
+			key = stepKey,
+			hub = hub,
+			spots = { [id] = { map = 1413, x = 0.52, y = 0.30, name = "The Crossroads" } },
+			quests = { id },
+			pickups = { id },
+			handins = {},
+		}
+	end
+	local old = Town(key, 871)
+	old.orderKey = key
+	local new = Town(key, 872)
+	local kept = Town(key .. ":2", 871)
+	local last = { journeys = { { key = journey, steps = { old } } } }
+	local card = { key = journey, steps = { new, kept } }
+	local route = { journey = journey, journeys = { card } }
+	ns.Planner.Decoration.FinishRoute(input.data, input.player, input.completed, input.log, route, last, input.prefs)
+	eq(ns.Model.Visit(route.steps[2]), key, "the continuing pickup retains its visit identity")
+	local ordered = ns.Order.Merge(route.steps, { key }, input.player.logMax, input.log)
+	eq(ordered[1].quests[1], 871, "a new visit cannot steal the continuing pickup's saved position")
+end
+
 -- The committed order (docs/design.md §4.3): a rebuild keeps to the last build's order though the player walked on,
 -- until the order is reset, which waits out a fight for the full build.
 do

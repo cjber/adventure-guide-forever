@@ -12,6 +12,7 @@ Free, with nothing locked behind it. If it saves you time, you can [sponsor me o
 - **The game does not tell an addon what a quest giver offers until you talk to them.** The guide can send you to a giver who has nothing for you. Once you talk to them, it drops that quest from the route.
 - **Some stops have no known place.** QuestieDB has no location for some quests and books, so they show as text, with no waypoint or map pin.
 - **Party quests come only from what your client shows.** In a party, the guide sees which of the quests in your own log a party member also has. It never asks other players for anything and sends nothing to them, so it cannot see their finished quests or quests you have not taken.
+- **A quest you track in the first few seconds after accepting it can drop off the tracker.** The game reports that watch the same way as its own automatic tracking of a new quest, which the guide clears. Track the quest again a few seconds later and it stays.
 
 ![The Barrens story chosen: the journey card, its numbered stops and Shortest Path's route from the first](https://raw.githubusercontent.com/cjber/adventure-guide-forever/main/docs/screenshots/spf_map.png)
 
@@ -83,7 +84,7 @@ Installed together, Shortest Path Forever plans the way to every stop. SkillUp F
 
 <!-- forever-credits:start -->
 
-Thanks to InfamousMunky, Gnatz_0815, starkovsky, iPulse, moshoutegong, sampconrad, lanprite, VinzNL, fuguer-ai, rhednak, jechten, CodeHoax, eliasbusato, wfournier, methabolic, kragmars, Naburiel, vladsnz, jixxor, MrOxiMoron, QuincyO, Zerhathos, Kyorri, cotijelucie, Enel3008, poisenloaf, PorkBrosnans, .roadblock, successfulgeek, pimpim0077, andrew_2133, xh43k, BulletProof187 and everyone who reported a bug or asked for a feature.
+Thanks to InfamousMunky, Gnatz_0815, starkovsky, iPulse, moshoutegong, sampconrad, lanprite, Enel3008, VinzNL, fuguer-ai, rhednak, jechten, CodeHoax, eliasbusato, wfournier, methabolic, kragmars, Naburiel, vladsnz, jixxor, MrOxiMoron, QuincyO, Zerhathos, Kyorri, cotijelucie, poisenloaf, PorkBrosnans, .roadblock, successfulgeek, pimpim0077, andrew_2133, xh43k, BulletProof187, sirbobbydanger and everyone who reported a bug or asked for a feature.
 
 <!-- forever-credits:end -->
 

@@ -10,6 +10,13 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.12.28] - 2026-12-05
+
+### Fixed
+
+- **Turn-ins only no longer sends you to quests you have not finished.** When its last hand-in is done, the card ends the way Stop does: the tracker shows no step and the route does not start itself again after a reload until you choose a card. While a chosen card is missing from a rebuild, the guide waits for it instead of borrowing another card's steps. Thanks to Enel3008 for the report (#1012).
+- **Your custom order stays with the right town visit.** A new stop at the same town no longer takes the position you saved for a continuing stop. Thanks to sirbobbydanger for the report (#997).
+
 ## [1.12.27] - 2026-12-04
 
 <!-- forever-core-sync -->

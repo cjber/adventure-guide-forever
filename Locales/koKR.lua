@@ -476,7 +476,8 @@ L["UNAVAILABLE_IN_COMBAT"] = "전투 중에는 사용할 수 없음"
 L["UNLISTED"] =
 	'이 땅에는 안내서가 아직 모르는 이야기가 있습니다. 퀘스트 NPC 머리 위의 "!"를 찾아보십시오.'
 L["UPDATED_TO"] = "%s(으)로 업데이트됨. %s"
-L["WHATS_NEW"] = "가이드가 현재 단계 다음의 올바른 경유지를 유지합니다." -- mt
+L["WHATS_NEW"] =
+	"'완료한 퀘스트만 반납'이 더 이상 완료하지 않은 퀘스트로 안내하지 않습니다." -- mt
 L["WHY_ALLIANCE"] = "얼라이언스 전용"
 L["WHY_BREADCRUMB"] = "%s 수락 전까지만"
 L["WHY_CHOSE"] = "대신 선택함: %s"

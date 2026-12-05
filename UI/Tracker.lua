@@ -54,8 +54,8 @@ local NAMED_GIVERS = 2
 -- above the steps until step 1 moves on from that.
 ---@type {quest: integer, key?: string}?
 local finished
--- Set when a turn-in ends the chosen journey; `seen` once the route change of that rebuild has passed, and the next
--- one takes the block away.
+-- Set when a turn-in ends the chosen journey; `seen` once a route change offers a step to stand the header over, and
+-- the next route change takes the block away.
 ---@type {seen: boolean, next?: string}?
 local journeyDone
 
@@ -484,6 +484,19 @@ local function StoryBeat()
 	return L.CHAPTER_QUEST:format(chapter, title)
 end
 
+-- The journey that just ended says so, and names the zone the guide moved on to when it did (#400).
+---@param module AGFTrackerModule
+---@return boolean laid out
+local function JourneyDone(module)
+	if not journeyDone then
+		return true
+	end
+	local block = module:GetBlock(JOURNEY_COMPLETE)
+	block:SetHeader(L.JOURNEY_COMPLETE)
+	block:AddObjective(1, journeyDone.next and L.JOURNEY_NEXT:format(journeyDone.next) or L.CHOOSE_NEXT)
+	return module:LayoutBlock(block)
+end
+
 -- One quiet line (LayoutLine), something new (Moments.Line) under it, then one block for the current step of the
 -- chosen journey, else of the first card until the player stops (docs/design.md §2.5):
 -- its place (a town's counts), why it is next (a town's NPCs) and the travel line as objective lines, then what
@@ -501,6 +514,8 @@ function ModuleMixin:LayoutContentsBase()
 		return
 	end
 	if ns.Prefs().autoStartBlocked and not ns.Route().chosen then
+		-- Stop offers nothing, but a turn-in that ended the chosen card still says it did (#1012).
+		JourneyDone(self)
 		return
 	end
 	if not LayoutLine(self) then
@@ -530,13 +545,8 @@ function ModuleMixin:LayoutContentsBase()
 			return
 		end
 	end
-	if journeyDone then
-		local block = self:GetBlock(JOURNEY_COMPLETE)
-		block:SetHeader(L.JOURNEY_COMPLETE)
-		block:AddObjective(1, journeyDone.next and L.JOURNEY_NEXT:format(journeyDone.next) or L.CHOOSE_NEXT)
-		if not self:LayoutBlock(block) then
-			return
-		end
+	if not JourneyDone(self) then
+		return
 	end
 	local step = ns.Guidance.CurrentStep()
 	if not step then
@@ -777,8 +787,13 @@ end
 
 -- The first rebuild whose step 1 isn't the quest just handed in names the step the header stands over.
 local function OnRouteChange()
+	local route = ns.Route()
 	if journeyDone then
-		journeyDone = not journeyDone.seen and { seen = true } or nil
+		if journeyDone.seen then
+			journeyDone = nil
+		elseif route.steps[1] then
+			journeyDone.seen = true
+		end
 	end
 	local step = ns.Guidance.CurrentStep()
 	if finished and not (step and tContains(step.quests, finished.quest)) then

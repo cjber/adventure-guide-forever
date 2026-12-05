@@ -325,7 +325,18 @@ local function FinishRoute(data, player, completed, log, route, last, prefs)
 		previous[card.key] = card.steps
 	end
 	for _, card in ipairs(route.journeys) do
-		local identities, steps, used = Idents(card.steps), {}, {}
+		local identities, steps = Idents(card.steps), {}
+		local matched, used, claimed = {}, {}, {}
+		-- Match existing visits before issuing new identities. A newly numbered town can have the same
+		-- positional key as a continuing visit whose number changed.
+		for index, step in ipairs(card.steps) do
+			local old = PreviousVisit(step, previous[card.key], used)
+			matched[index] = old
+			if old and old.orderKey and not claimed[old.orderKey] then
+				claimed[old.orderKey] = index
+				identities[index] = old.orderKey
+			end
+		end
 		for index, original in ipairs(card.steps) do
 			-- Combat retains some step tables; decoration must not mutate the preceding snapshot.
 			local step = {}
@@ -333,8 +344,17 @@ local function FinishRoute(data, player, completed, log, route, last, prefs)
 				step[key] = value
 			end
 			---@cast step AGFStep
-			local old = PreviousVisit(step, previous[card.key], used)
-			step.orderKey = old and old.orderKey or identities[index]
+			local old = matched[index]
+			local identity = identities[index]
+			if claimed[identity] ~= index then
+				local suffix = 1
+				while claimed[identity] do
+					suffix = suffix + 1
+					identity = ("%s#%d"):format(identities[index], suffix)
+				end
+				claimed[identity] = index
+			end
+			step.orderKey = identity
 			if step.kind == "town" then
 				Model.TownChecklist(data, player, completed, log, step, old, prefs.skipped)
 			elseif step.kind == "area" then
