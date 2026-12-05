@@ -820,6 +820,8 @@ local function LayoutRows(route, top, hidden, journey)
 		end
 	end
 	Overview.HideChecklist(checks, check)
+	-- A click-to-move hold dims its own rows after RefreshRow has set each row's alpha (docs/design.md §2.20).
+	Overview.PaintOrder()
 	local future = not hidden
 			and #route.steps < ns.Model.MAX_STEPS
 			and journey
@@ -1362,6 +1364,7 @@ local function Attach()
 			Refresh()
 		else
 			Overview.HideTooltipWithin(panel)
+			Overview.ReleaseOrder()
 			ns.Moments.Closed()
 		end
 	end

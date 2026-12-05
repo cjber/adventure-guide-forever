@@ -122,6 +122,90 @@ end
 ---@field step? AGFStep
 ---@field index? integer
 
+--[[ Click-to-move (docs/design.md §2.20): the chosen journey's order menu picks a step up, then a click on another row
+     puts it there, for a controller whose cursor cannot drag. The held step's key is kept, never its index. ]]
+
+local holdKey
+---@type AGFDraggableRow[]?
+local orderRows
+---@type fun()?
+local orderRedraw
+---@type AGFDraggableRow?
+local orderLocked
+-- A row the held or dragged step cannot move to fades back.
+local DIMMED = 0.35
+
+-- The held step's index in the route as it is now, or nil when nothing is held or the route no longer has it.
+---@return integer?
+local function HeldIndex()
+	if not holdKey then
+		return nil
+	end
+	local route = ns.Route()
+	if route.chosen then
+		for index, step in ipairs(route.steps) do
+			if step.key == holdKey then
+				return index
+			end
+		end
+	end
+end
+
+-- Dims every shown row the move from `heldIndex` refuses, as a drag does.
+---@param heldIndex integer
+---@param rows AGFDraggableRow[]
+---@param heldRow? AGFDraggableRow
+local function DimRefused(heldIndex, rows, heldRow)
+	for _, row in ipairs(rows) do
+		if row ~= heldRow and row.index and row:IsShown() and not ns.Order.CanMove(heldIndex, row.index) then
+			row:SetAlpha(DIMMED)
+		end
+	end
+end
+
+-- Ends a click-to-move hold and redraws the rows with their own look back.
+function Overview.ReleaseOrder()
+	if not holdKey then
+		return
+	end
+	holdKey = nil
+	if orderRedraw then
+		orderRedraw()
+	end
+end
+
+-- The held step's own highlight held on, and the rows it cannot reach, after a Refresh has set each row's alpha.
+function Overview.PaintOrder()
+	local held = HeldIndex()
+	if not held then
+		holdKey = nil
+		if orderLocked then
+			orderLocked:UnlockHighlight()
+			orderLocked = nil
+		end
+		return
+	end
+	local heldRow
+	for _, row in ipairs(orderRows or {}) do
+		if row.index == held then
+			heldRow = row
+			row:LockHighlight()
+		else
+			row:UnlockHighlight()
+		end
+	end
+	orderLocked = heldRow
+	DimRefused(held, orderRows or {}, heldRow)
+end
+
+-- Picks `key`'s step up until a row click puts it down or cancels it.
+---@param key string
+local function HoldOrder(key)
+	holdKey = key
+	GameTooltip_Hide()
+	Overview.PaintOrder()
+end
+
 function Overview.RowLeave()
 	GameTooltip_Hide()
 end
@@ -136,9 +220,9 @@ local function RowEnter(self)
 	local travel = index == 1 and ns.Integrations.Travel(step) or ns.Integrations.TravelLine(step)
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 	ns.Pins.StepTooltip(GameTooltip, step, index, travel)
-	-- The chosen journey's rows drag into another order (docs/design.md §2.20).
+	-- The chosen journey's rows drag into another order, or place a held step with a click (docs/design.md §2.20).
 	if ns.Route().chosen and not step.rxpIndex then
-		GameTooltip_AddInstructionLine(GameTooltip, L.ORDER_DRAG)
+		GameTooltip_AddInstructionLine(GameTooltip, HeldIndex() and L.ORDER_PLACE or L.ORDER_DRAG)
 	end
 	GameTooltip:Show()
 end
@@ -268,7 +352,6 @@ end
      row it would not take is dimmed while the drag lasts, and nothing moves but the step dragged. ]]
 
 local DRAG_CURSOR = "Interface\\CURSOR\\UI-Cursor-Move"
-local DIMMED = 0.35
 
 -- After the step menu (Menu.lua), the chosen journey's order: each move greyed where Order.lua refuses it, the way
 -- back while the order is the player's, and a town's givers still to see, a skip each.
@@ -288,6 +371,18 @@ local function OrderEntries(root, step, index)
 		end)
 		button:SetEnabled(to >= 1 and Order.CanMove(index, to))
 	end
+	-- A controller cannot drag, so the same step is picked up here and put down with a click on another row.
+	local canMove = false
+	for to = 1, #ns.Route().steps do
+		if to ~= index and Order.CanMove(index, to) then
+			canMove = true
+			break
+		end
+	end
+	local hold = root:CreateButton(L.ORDER_MOVE, function()
+		HoldOrder(step.key)
+	end)
+	hold:SetEnabled(canMove)
 	if Order.IsCustom() then
 		root:CreateButton(L.ORDER_RESET, Order.Reset)
 	end
@@ -322,23 +417,21 @@ end
 ---@field step? AGFStep
 ---@field index? integer
 
--- Lets a row of `rows` be dragged onto another; `redraw` puts every row's own alpha back once the drag ends.
+-- Lets a row of `rows` be dragged onto another, as a mouse player would; a held step shares the dimming and redraw.
 ---@param row AGFDraggableRow
 ---@param rows AGFDraggableRow[]
----@param redraw fun()
+---@param redraw fun() puts every row's own look back once the drag ends
 local function Draggable(row, rows, redraw)
+	orderRows, orderRedraw = rows, redraw
 	row:RegisterForDrag("LeftButton")
 	row:SetScript("OnDragStart", function(self)
 		if (self.step and self.step.rxpIndex) or not (self.index and ns.Route().chosen) then
 			return
 		end
+		Overview.ReleaseOrder()
 		GameTooltip_Hide()
 		SetCursor(DRAG_CURSOR)
-		for _, other in ipairs(rows) do
-			if other ~= self and other.index and other:IsShown() and not ns.Order.CanMove(self.index, other.index) then
-				other:SetAlpha(DIMMED)
-			end
-		end
+		DimRefused(self.index, rows, self)
 	end)
 	row:SetScript("OnDragStop", function(self)
 		ResetCursor()
@@ -436,6 +529,25 @@ end
 local function RowClick(self, mouseButton)
 	if not self.step then
 		return
+	end
+	if holdKey then
+		local held = HeldIndex()
+		if not held then
+			-- The route changed under the hold: put the rows back and click as usual.
+			Overview.ReleaseOrder()
+		elseif mouseButton == "RightButton" then
+			Overview.ReleaseOrder()
+		elseif self.index == held then
+			Overview.ReleaseOrder()
+			return
+		elseif self.index and ns.Order.CanMove(held, self.index) then
+			Overview.ReleaseOrder()
+			ns.Order.Move(held, self.index)
+			return
+		elseif self.index then
+			-- A row the held step cannot move to: the click does nothing else, so the map stays put.
+			return
+		end
 	end
 	if mouseButton == "RightButton" then
 		StepMenu(self, self.step, self.index)

@@ -1629,6 +1629,8 @@
 ---@field ORDER_SOONER string
 ---@field ORDER_LATER string
 ---@field ORDER_NEXT string
+---@field ORDER_MOVE string
+---@field ORDER_PLACE string
 ---@field ORDER_RESET string
 ---@field ORDER_CUSTOM string
 ---@field TOWN_SKIP_GIVER string
@@ -2121,6 +2123,8 @@ AdventureGuideForever = nil
 ---@field GroupNotes fun(step: AGFStep): string[] a step's distinct group notes, in its quest order
 ---@field CleanupLine fun(journey: AGFJourney): string? the carry card's cleanup summary line
 ---@field OpenCleanupQuest fun(questID: integer) select a cleanup quest in the quest log and open the map on its zone
+---@field PaintOrder fun() the held step's dimming and mark, after a Refresh has set each row's alpha
+---@field ReleaseOrder fun() clear a click-to-move hold and restore every row's own alpha
 
 ---@class AGFNamespace
 ---@field DungeonLoot {Bosses: fun(instance: integer): AGFLootBoss[], string?}
