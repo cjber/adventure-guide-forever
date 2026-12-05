@@ -333,7 +333,7 @@ L["SETTING_GIVERS_TOOLTIP"] =
 	"Un « ! » sur la carte du monde au-dessus de chaque personnage ayant une quête que vous pouvez prendre maintenant. Demande aussi les repères d’itinéraire sur la carte."
 L["SETTING_GUIDE_TRACKS"] = "Suivre les quêtes du guide RestedXP" -- mt
 L["SETTING_GUIDE_TRACKS_TOOLTIP"] =
-	"Pendant que vous suivez un guide RestedXP, le suivi des objectifs affiche aussi les quêtes que nomment ses étapes en cours. Les quêtes que vous suivez vous-même restent toujours suivies." -- mt
+	"Pendant que vous suivez un guide RestedXP, le suivi des objectifs affiche aussi les quêtes que nomment ses étapes en cours. Les quêtes que vous acceptez ou suivez vous-même restent toujours suivies." -- mt
 L["SETTING_JOURNEY_WATCH"] = "Suivre les quêtes du voyage" -- mt
 L["SETTING_JOURNEY_WATCH_TOOLTIP"] =
 	"Pendant qu'un voyage mène, le suivi des objectifs affiche aussi les quêtes de votre journal sur lesquelles il travaille, puis les retire quand il passe à la suite. Les quêtes que vous suivez vous-même restent toujours suivies." -- mt
@@ -475,7 +475,7 @@ L["UNAVAILABLE_IN_COMBAT"] = "Indisponible en combat"
 L["UNLISTED"] =
 	"Cette terre a des histoires que le guide ne connaît pas encore ; cherchez le « ! » au-dessus des donneurs de quêtes."
 L["UPDATED_TO"] = "mis à jour en %s. %s"
-L["WHATS_NEW"] = "Déplacez une étape de l'itinéraire d'un clic, à la manette ou à la souris." -- mt
+L["WHATS_NEW"] = "Les quêtes que vous acceptez restent dans le suivi de quêtes." -- mt
 L["WHY_ALLIANCE"] = "Alliance uniquement"
 L["WHY_BREADCRUMB"] = "Seulement jusqu’à ce que vous preniez %s"
 L["WHY_CHOSE"] = "Vous avez choisi %s à la place"

@@ -327,7 +327,7 @@ L["SETTING_GIVERS_TOOLTIP"] =
 	"在世界地圖上，為每個有你現在可接任務的人顯示「!」。還需要開啟地圖上的路線標記。" -- mt
 L["SETTING_GUIDE_TRACKS"] = "追蹤 RestedXP 指南的任務" -- mt
 L["SETTING_GUIDE_TRACKS_TOOLTIP"] =
-	"跟隨 RestedXP 指南時，目標追蹤器也會顯示其目前步驟與進行中步驟所列的任務。你自己追蹤的任務會一直保持追蹤。" -- mt
+	"跟隨 RestedXP 指南時，目標追蹤器也會顯示其目前步驟與進行中步驟所列的任務。你接取或自己追蹤的任務會一直保持追蹤。" -- mt
 L["SETTING_JOURNEY_WATCH"] = "追蹤旅程的任務" -- mt
 L["SETTING_JOURNEY_WATCH_TOOLTIP"] =
 	"旅程引導時，目標追蹤器也會顯示你任務日誌中它正在進行的任務，並在它繼續前進後取消追蹤。你自己追蹤的任務會一直保持追蹤。" -- mt
@@ -464,7 +464,7 @@ L["TWEAKS_OUTDATED"] = "更新Tweaks Forever以尋找地城入口。" -- mt
 L["UNAVAILABLE_IN_COMBAT"] = "戰鬥中無法使用" -- mt
 L["UNLISTED"] = "這片土地有指南尚不知道的故事；請留意任務給予者頭上的「!」。" -- mt
 L["UPDATED_TO"] = "已更新到%s。%s" -- mt
-L["WHATS_NEW"] = "用手把或滑鼠點擊即可移動路線步驟。" -- mt
+L["WHATS_NEW"] = "你接取的任務會保留在任務追蹤器中。" -- mt
 L["WHY_ALLIANCE"] = "僅限聯盟" -- mt
 L["WHY_BREADCRUMB"] = "僅在你接受%s之前" -- mt
 L["WHY_CHOSE"] = "你改選了%s" -- mt

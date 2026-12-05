@@ -330,7 +330,7 @@ L["SETTING_GIVERS_TOOLTIP"] =
 	'Um "!" no mapa-múndi sobre todos que têm uma missão que você pode aceitar agora. Também precisa dos marcadores de rota no mapa.'
 L["SETTING_GUIDE_TRACKS"] = "Rastrear as missões do guia do RestedXP" -- mt
 L["SETTING_GUIDE_TRACKS_TOOLTIP"] =
-	"Enquanto você segue um guia do RestedXP, o rastreador de objetivos também mostra as missões que as etapas atuais e em andamento citam. As missões que você mesmo rastreou continuam sempre rastreadas." -- mt
+	"Enquanto você segue um guia do RestedXP, o rastreador de objetivos também mostra as missões que as etapas atuais e em andamento citam. As missões que você aceita ou rastreia continuam sempre rastreadas." -- mt
 L["SETTING_JOURNEY_WATCH"] = "Rastrear as missões da jornada" -- mt
 L["SETTING_JOURNEY_WATCH_TOOLTIP"] =
 	"Enquanto uma jornada guia, o rastreador de objetivos também mostra as missões do seu registro em que ela trabalha, e as solta quando ela segue adiante. As missões que você mesmo rastreou continuam sempre rastreadas." -- mt
@@ -469,7 +469,7 @@ L["UNAVAILABLE_IN_COMBAT"] = "Indisponível em combate"
 L["UNLISTED"] =
 	'Esta terra tem histórias que o guia ainda não conhece; procure o "!" sobre os recrutadores de missões.'
 L["UPDATED_TO"] = "atualizado para %s. %s"
-L["WHATS_NEW"] = "Mova uma etapa da rota com um clique, pelo controle ou pelo mouse." -- mt
+L["WHATS_NEW"] = "As missões que você aceita permanecem no rastreador de missões." -- mt
 L["WHY_ALLIANCE"] = "Só Aliança"
 L["WHY_BREADCRUMB"] = "Só até você aceitar %s"
 L["WHY_CHOSE"] = "Você escolheu %s no lugar"
