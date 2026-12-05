@@ -53,7 +53,7 @@ end
 
 -- Move the tracker's held step to the head after planning or a combat refresh (docs/design.md §4.2).
 -- The planner uses the key to suppress promotions based on where the player stands. The final visit keys are
--- available after visits merge. Reaching another continent (`arrived`) releases the hold, and the order check
+-- available after visits merge. An arrival that invalidates the route's origin releases the hold, and the order check
 -- preserves quest dependencies and log capacity.
 ---@param route AGFRoute
 ---@param input AGFShownInput

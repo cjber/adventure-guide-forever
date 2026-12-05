@@ -51,6 +51,7 @@ ns.Credits = {
 		{ name = "andrew_2133", what = "Riverglades quests are destinations" },
 		{ name = "xh43k", what = "Stop hides the tracker's adventure section" },
 		{ name = "BulletProof187", what = "The nearest stop leads after crossing the sea" },
+		{ name = "BulletProof187", what = "The nearest stop leads after a loading screen into another zone" },
 		{ name = "Enel3008", what = "Turn-ins only sends you to finished quests alone" },
 		{ name = "sirbobbydanger", what = "Your custom order stays with the right town visit" },
 		{ name = "vladsnz", what = "Move steps with a controller" },

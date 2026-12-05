@@ -362,6 +362,10 @@ function State.Tracked()
 	return tracked
 end
 
+-- A loading screen can relocate the player without crossing an ocean. A serial lets the next full plan
+-- recognise it even if a combat refresh or a build without coordinates runs first.
+local worldEntry = 0
+
 ---@return AGFPlayer
 function State.Player()
 	ReadSourceItems()
@@ -385,6 +389,7 @@ function State.Player()
 		raceBit = RaceBit(),
 		classBit = ClassBit(),
 		map = map,
+		worldEntry = worldEntry,
 		x = x,
 		y = y,
 		skills = skills,
@@ -904,7 +909,7 @@ local COUNTS_EVENTS = {
 	PLAYERBANKSLOTS_CHANGED = true,
 }
 
-local function OnEvent(_, event, arg)
+local function OnEvent(_, event, arg, isReloadingUI)
 	if BAG_EVENTS[event] then
 		sourceItemsStale = true
 	end
@@ -914,6 +919,9 @@ local function OnEvent(_, event, arg)
 	if event == "PLAYER_LEVEL_UP" then
 		announced = tonumber(arg) or announced
 	elseif event == "PLAYER_ENTERING_WORLD" then
+		if not arg and not isReloadingUI then
+			worldEntry = worldEntry + 1
+		end
 		-- A loading screen settles the client's level: a stale announcement never outlives it.
 		announced = nil
 		-- A timer's cached deadline is rebuilt from the client's elapsed after the screen; a shot still queued for
@@ -965,6 +973,6 @@ local function OnEvent(_, event, arg)
 	end
 	Coalesce(COUNTS_EVENTS[event])
 end
-events:SetScript("OnEvent", function(self, event, arg)
-	ns.core.SafeCall("state event", OnEvent, self, event, arg)
+events:SetScript("OnEvent", function(self, event, arg, isReloadingUI)
+	ns.core.SafeCall("state event", OnEvent, self, event, arg, isReloadingUI)
 end)

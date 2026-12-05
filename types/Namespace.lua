@@ -163,6 +163,7 @@
 ---@field raceBit integer
 ---@field classBit integer
 ---@field map? integer current uiMapID
+---@field worldEntry? integer loading screens since login or reload
 ---@field x? number
 ---@field y? number
 
@@ -418,7 +419,9 @@
 ---@field left? integer the map of the zone the story left, which waits behind every other zone the next build offers
 ---@field here? string the key of the area the player stood in (step 1's `here`), which the next build lets go only past HERE_MARGIN
 ---@field continent? integer|string the continent the player was on, the last known one where the data cannot say
----@field arrived? boolean this full build found the player on another continent than the last: it holds no step
+---@field arrived? boolean this full build orders from a new arrival point and releases the held step
+---@field plannedMap? integer last known map used by a full build
+---@field worldEntry? integer loading screen serial from the last full build with a known map
 
 -- A card's committed order (docs/design.md §4.3): its steps' identities in order (Routing.lua Idents), and the quests
 -- its route picks up, which keep their slots in the log on the next build.
