@@ -445,9 +445,7 @@ local function StepMenu(owner, step, index)
 	end)
 end
 
----@class AGFDraggableRow : Button
----@field step? AGFStep
----@field index? integer
+---@class AGFDraggableRow : AGFStepHoverRow
 
 -- Lets a row of `rows` be dragged onto another, as a mouse player would; a held step shares the dimming and redraw.
 ---@param row AGFDraggableRow

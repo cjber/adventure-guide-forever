@@ -183,7 +183,7 @@
     },
     {
       "source": "UI/Overview.lua",
-      "sha256": "a235417bdf1ba594280052571a3b55cd04065655e46c51c0a0ba762a116bd7d0",
+      "sha256": "1c86eba9d4d7d93f78cc6375a5b2aabc6a1726e7ab93e1a61959bc2d573449e6",
       "review": "Read GROUPS/LABELS, HubLine, DropLine, CleanupLine, Progress, Stops, Levels and VisitWarning, their exports and Panel.lua consumers. LayoutGroup sends group.label to Game15Font_Shadow header.Name. Hub/drop/cleanup/warning formats reach card.Reason (GameFontHighlightSmall in both Panel.xml and CreateOverviewCard). Progress and Stops reach overview card.Foot (GameFontDisableSmall); Levels reaches card.Level (GameFontNormal). No consumer changes these fonts. Checklist text, arbitrary helper arguments, Counts output without a confirmed rendering caller, tooltip/menu-only phrases, dynamic game data and group notes sent to runtime-rebound tracker fonts are excluded.",
       "bindings": [
         {
