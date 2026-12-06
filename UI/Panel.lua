@@ -1462,8 +1462,9 @@ local function Attach()
 	EventRegistry:RegisterCallback("UIParentPanelManager.ShowUIPanel", MapChanged, panel)
 	EventRegistry:RegisterCallback("UIParentPanelManager.HideUIPanel", MapChanged, panel)
 	EventRegistry:RegisterCallback("UIParentPanelManager.ForcePanelHide", MapChanged, panel)
-	-- The client's own toggle, minimize and maximize show and hide the quest side panel, the guide's parent, through it.
-	hooksecurefunc(WorldMapFrame, "SetQuestLogPanelShown", Sync) -- taint-ok: post-hook only; no frame script
+	-- The client's own toggle, minimize and maximize show and hide the quest side panel, the guide's parent. ForeverCore's
+	-- QuestLogTabs watches the map's size and those transitions, then reports the selected tab's final visibility on
+	-- the next frame, so the guide never replaces a method on WorldMapFrame (WFA-38).
 
 	ns.OnRouteChange(Refresh)
 	ns.Guidance.OnChange(Refresh)

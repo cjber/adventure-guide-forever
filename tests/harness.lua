@@ -3241,6 +3241,9 @@ function harness.load(options)
 	map.ScrollContainer = NewRegion("Frame", nil, map)
 	map.ScrollContainer:SetSize(830, 560)
 	map.mapID, map.canvasScale, map.zoom, map.pinScale = player.map, 1, 0, 1
+	-- QuestLogOwnerMixin:SetQuestLogPanelShown uses the map's own widths (Blizzard_WorldMap.lua:116).
+	map.minimizedWidth, map.questLogWidth = 702, 333
+	map:SetWidth(map.minimizedWidth)
 	map:Hide()
 	function map:SetMapID(mapID)
 		h.counts.SetMapID = h.counts.SetMapID + 1
@@ -3402,12 +3405,7 @@ function harness.load(options)
 			questMap[key] = value
 		end,
 	})
-	-- QuestLogOwnerMixin:SetQuestLogPanelShown: the map's own side panel toggle shows or hides the quest log frame,
-	-- taking everything inside it, the guide included, with it.
 	map.QuestLog = questMap
-	function map:SetQuestLogPanelShown(shown)
-		self.QuestLog:SetShown(shown)
-	end
 	-- WorldMapMixin:AttachQuestLog (Blizzard_WorldMap.lua:1287): the quest log is hidden until the map's display
 	-- state shows it, so a sidebar nobody has shown yet is not up when the guide first reads it.
 	questMap:Hide()
@@ -3418,11 +3416,17 @@ function harness.load(options)
 			return 5, -28
 		end,
 	}
-	-- QuestLogOwnerMixin:SetQuestLogPanelShown: the map's quest sidebar is QuestMapFrame, which the client hides and
-	-- shows on minimize and maximize. The guide panel lives inside it.
-	map.QuestLog = questMap
+	-- QuestLogOwnerMixin:SetQuestLogPanelShown: Blizzard sets the map's width before it shows or hides the quest
+	-- sidebar, firing OnSizeChanged before the visibility changes. The guide panel lives inside it, and core's hook
+	-- reads the final state on the next frame.
 	function map:SetQuestLogPanelShown(shown)
 		if shown ~= self.QuestLog:IsShown() then
+			self:SetWidth(self.minimizedWidth + (shown and self.questLogWidth or 0))
+			local script = self.scripts and self.scripts.OnSizeChanged
+			if script then
+				local width, height = self:GetSize()
+				h.call(script, self, width, height)
+			end
 			self.QuestLog:SetShown(shown)
 		end
 	end

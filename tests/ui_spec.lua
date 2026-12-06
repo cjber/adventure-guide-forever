@@ -4088,17 +4088,21 @@ do
 	h.flush()
 	equal(#h.Pins("AdventureGuideForeverPinTemplate"), rings, "preview: and opening the guide brings them back")
 	h.map:SetQuestLogPanelShown(false)
+	h.flush()
 	equal(#h.Pins("AdventureGuideForeverPinTemplate"), 0, "preview: a collapsed sidebar takes the rings away")
 	h.map:SetQuestLogPanelShown(true)
+	h.flush()
 	equal(#h.Pins("AdventureGuideForeverPinTemplate"), rings, "preview: and its return brings them back")
 	-- Opening the guide never asks for the quest log: with the sidebar collapsed it opens in its own window.
 	h.ns.OpenPanel()
 	equal(h.G.AdventureGuideForeverWindow, nil, "open: no separate window")
 	h.map:SetQuestLogPanelShown(false)
+	h.flush()
 	h.ns.OpenPanel()
 	equal(h.counts.OpenQuestLog, 0, "open: a collapsed sidebar is left collapsed")
 	equal(h.G.AdventureGuideForeverWindow, nil, "open: no window fallback")
 	h.map:SetQuestLogPanelShown(true)
+	h.flush()
 	clean(h, "preview")
 end
 
@@ -4110,6 +4114,7 @@ do
 	h.ns.OpenPanel()
 	h.flush()
 	local panel = h.G.AdventureGuideForeverPanel
+	local map = h.G.WorldMapFrame
 	equal(panel:IsVisible(), true, "sidebar: the guide starts open")
 	equal(panel.scripts.OnShow, nil, "sidebar: the panel sets no OnShow script")
 	equal(panel.scripts.OnHide, nil, "sidebar: the panel sets no OnHide script")
@@ -4128,16 +4133,21 @@ do
 		return open()
 	end
 	h.G.WorldMapFrame:SetQuestLogPanelShown(false)
+	h.flush()
 	equal(h.G.QuestMapFrame:IsShown(), false, "sidebar: collapsing hides the quest log")
+	equal(map:GetWidth(), map.minimizedWidth, "sidebar: and narrows the map")
 	equal(panel:IsVisible(), false, "sidebar: and the guide with it")
 	equal(refreshes, 1, "sidebar: the collapse refreshes the pins")
 	equal(closed, 1, "sidebar: and closes the guide's moments")
 	h.G.WorldMapFrame:SetQuestLogPanelShown(true)
+	h.flush()
 	equal(h.G.QuestMapFrame:IsShown(), true, "sidebar: expanding shows the quest log")
+	equal(map:GetWidth(), map.minimizedWidth + map.questLogWidth, "sidebar: and widens the map")
 	equal(panel:IsVisible(), true, "sidebar: and the guide with it")
 	equal(refreshes, 2, "sidebar: the expansion refreshes the pins")
 	equal(opened, 1, "sidebar: and opens the guide's moments")
 	h.G.WorldMapFrame:SetQuestLogPanelShown(false)
+	h.flush()
 	h.ns.Pins.Refresh, h.ns.Moments.Closed, h.ns.Moments.Opened = refresh, close, open
 	clean(h, "sidebar")
 end
