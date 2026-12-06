@@ -1488,8 +1488,9 @@ function Model.Journeys(
 	end
 	local kept = lead and Open(lead) and (chosenZone == nil or chosenZone == lead) and lead or nil
 	local zone, here = best, chosenZone ~= nil and chosenZone == player.map
-	-- As in the ranking, only a quest that isn't an outdoor elite or a raid's makes the zone the player's: an outdoor
-	-- elite is optional, and no card offers a raid's.
+	-- Only a quest that isn't an outdoor elite or a raid's makes the zone the player's: an outdoor elite is optional,
+	-- and no card offers a raid's. A dungeon's quest filed under the zone counts here, where the player stands, though
+	-- it never ranks a zone to head to (Rank, #1038).
 	local band, inZone = data.zones[player.map], InZone(player.map)
 	if band and band.min <= player.level and player.level <= band.max then
 		for _, id in ipairs(here and NONE or eligible) do

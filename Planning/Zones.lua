@@ -40,11 +40,14 @@ local ZONE_QUEST, ZONE_QUESTS = 0.25, 8 -- this less a quest, for this many at m
 
 -- The maps of the zones that fit `level` for the quests `ids`, best first. An
 -- outdoor elite is optional: it rides along on its zone's cards but never picks the zone a solo player is
--- sent to. A raid's quest, which no card offers, never picks one either. `far` is a zone's distance cost from the
--- player (Journeys' Far).
+-- sent to. A dungeon's quest has the dungeon's own card, so it rides along too, and Gnomeregan's quests picked up in
+-- Orgrimmar never send a Horde player to Dun Morogh (#1038). A raid's quest, which no card offers, never picks one
+-- either. A grey quest ranks its zone only when the player opted into outgrown zones (#1038). `far` is a zone's
+-- distance cost from the player (Journeys' Far).
 ---@param far fun(map: integer): number
+---@param showOutgrown? boolean
 ---@return integer[] maps
-local function Rank(data, ids, player, far)
+local function Rank(data, ids, player, far, showOutgrown)
 	local level = player.level
 	local choices, scores, quests = {}, {}, {}
 	for _, id in ipairs(ids) do
@@ -54,9 +57,10 @@ local function Rank(data, ids, player, far)
 		if
 			map
 			and zone
-			and not Model.IsGray(quest.level, level)
+			and (showOutgrown or not Model.IsGray(quest.level, level))
 			and not Hard(quest, player)
 			and not OutdoorElite(quest)
+			and not quest.dungeon
 		then
 			if not quests[map] then
 				choices[#choices + 1], quests[map], scores[map] = map, 0, 0
@@ -155,7 +159,7 @@ local function Choices(data, player, completed, log, index, prefs, far)
 			ranked[#ranked + 1] = id
 		end
 	end
-	local zones = Rank(data, ranked, player, far)
+	local zones = Rank(data, ranked, player, far, prefs.showOutgrown)
 	return zones, eligible
 end
 

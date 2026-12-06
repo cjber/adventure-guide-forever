@@ -284,4 +284,47 @@ for _, journey in ipairs(outgrown.journeys) do
 end
 equal(sawOutgrown, true, "the opt-in keeps an outgrown dungeon journey")
 
+-- An outgrown zone is a journey too once the player opts in, not only an outgrown dungeon (#1038).
+-- A fresh table: the planner indexes each data table once.
+local zoneData = {
+	build = "test",
+	source = "fixture",
+	quests = {
+		[6] = { title = "Old Zone Quest", level = 1, min = 1, side = 1, start = at(0.5, 0.5, 2), zone = 2 },
+		-- A dungeon's quest given in a town far from it, as Gnomeregan's are in Orgrimmar.
+		[7] = { title = "Gnome Quest", level = 21, min = 18, side = 1, start = at(0.5, 0.5, 1), zone = 3, dungeon = 90 },
+	},
+	instances = { [90] = { name = "Gnomeregan", low = 18, high = 30 } },
+	maps = {
+		[1] = data.maps[1],
+		[2] = { continent = 1, cx = 0, cy = 0, sx = 1, sy = 1 },
+		[3] = { continent = 1, cx = 0, cy = 0, sx = 1, sy = 1 },
+	},
+	hubs = {},
+	zones = { [2] = { min = 1, max = 10 }, [3] = { min = 1, max = 10 } },
+}
+local function sawZone(plan, map)
+	for _, journey in ipairs(plan.journeys) do
+		if journey.key == "zone:" .. (map or 2) then
+			return true
+		end
+	end
+	return false
+end
+equal(
+	sawZone(Model.Plan(zoneData, player, {}, {}, prefs({ showOutgrown = true, dungeons = false }))),
+	true,
+	"the opt-in keeps an outgrown zone journey with dungeons off"
+)
+equal(
+	sawZone(Model.Plan(zoneData, player, {}, {}, prefs({ dungeons = false }))),
+	false,
+	"an outgrown zone stays hidden without the opt-in"
+)
+equal(
+	sawZone(Model.Plan(zoneData, player, {}, {}, prefs()), 3),
+	false,
+	"a dungeon's quest never sends the player to the dungeon's zone"
+)
+
 print(("planner_offers_spec: %d checks passed"):format(checks))
