@@ -67,10 +67,10 @@
 
 ---@class AGFRXPEngine
 ---@field guideTextColors? table<string, string|table<string, string>> each text role's colour (RXP_ENEMY_ and so on) and `default`
----@field activeItemFrame? AGFRXPWindow
+---@field activeItemWindow? {frame: AGFRXPWindow} RestedXP's item window, an AceGUI widget
 ---@field UpdateItemFrame? function
 ---@field ResetItemPosition? function
----@field targeting? {activeTargetFrame?: AGFRXPWindow, UpdateTargetFrame?: function}
+---@field targeting? {activeTargetWindow?: {frame: AGFRXPWindow}, UpdateTargetFrame?: function}
 ---@field RXPFrame AGFRXPFrame
 ---@field currentGuide? AGFRXPGuide
 ---@field GetGuideProgress fun(): integer, string?

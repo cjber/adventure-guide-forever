@@ -594,8 +594,11 @@ local function Sync()
 			-- are hidden only while those buttons are actually shown, and come back when the tracker setting, a collapsed
 			-- section or a step without actions leaves them off.
 			if ns.RXPActions and ns.RXPActions.Shown() then
-				SuppressAction(engine.activeItemFrame)
-				SuppressAction(engine.targeting and engine.targeting.activeTargetFrame)
+				-- RestedXP's item and target windows are AceGUI widgets; the frame is the widget's `frame`.
+				local itemWindow = engine.activeItemWindow
+				local targetWindow = engine.targeting and engine.targeting.activeTargetWindow
+				SuppressAction(itemWindow and itemWindow.frame)
+				SuppressAction(targetWindow and targetWindow.frame)
 			else
 				RestoreActions(engine)
 			end

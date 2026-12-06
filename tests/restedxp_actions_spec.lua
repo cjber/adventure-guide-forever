@@ -21,7 +21,7 @@ h.G.UnitName = function(unit)
 	return unit == "target" and targetName or nil
 end
 local module = assert(ns.TrackerModule())
--- The section's laid-out screen position: the action rows copy it into their own UIParent anchor.
+-- The section's laid-out screen position: the action rows hang from the section, so they follow it.
 module.rect = { 40, 300, 240, 140 }
 
 local current = engine.currentGuide.steps[2]
@@ -37,7 +37,7 @@ Aim({ [1234] = true, [5678] = true }, { "Quartermaster" }, { "Plainstrider" })
 
 local root = assert(h.G.AdventureGuideForeverRXPActions, "the action rows use the AGF tracker section")
 assert(root:IsShown(), "the action rows show while AGF steers RestedXP")
-assert(root:GetParent() == h.G.UIParent, "the action rows hang off UIParent, not the secure tracker section")
+assert(root:GetParent() == h.G.UIParent, "the action rows are parented to UIParent, outside the section's scroll clip")
 
 local scroll = assert(h.G.AdventureGuideForeverItem1)
 local potion = assert(h.G.AdventureGuideForeverItem2)
@@ -81,10 +81,10 @@ assert(module.contentsHeight >= reserved, "the action rows are part of the secti
 assert(root:GetNumPoints() == 1, "the action rows have exactly one anchor")
 local point, relativeTo, relativePoint, x = root:GetPoint(1)
 assert(
-	point == "TOPLEFT" and relativeTo == h.G.UIParent and relativePoint == "BOTTOMLEFT",
-	"the action rows anchor only to UIParent, never to the tracker section"
+	point == "TOPLEFT" and relativeTo == module and relativePoint == "TOPLEFT",
+	"the action rows anchor to the section, so they move with the column (#1035)"
 )
-assert(x == module.rect[1], "the action rows take their x from the section's screen position")
+assert(x == 0, "the action rows line up with the section's left edge")
 assert(root:GetFrameStrata() == module:GetFrameStrata(), "the action rows sit at the section's frame strata")
 assert(root:GetFrameLevel() == module:GetFrameLevel() + 5, "the action rows sit just above the section")
 
@@ -99,13 +99,16 @@ h.flush()
 local rowsRoom = assert(module.rxpActionsReserved, "the rows reserve room again")
 assert(module.contentsHeight == ownHeight + rowsRoom, "the rows' room is added to the section's own height")
 local rowsTop = select(5, root:GetPoint(1))
-assert(
-	rowsTop == module.rect[2] + module.rect[4] - ownHeight - 4,
-	"the rows hang directly below the section's own content"
-)
+assert(rowsTop == -ownHeight - 4, "the rows hang directly below the section's own content")
 h.tracker:MarkDirty()
 assert(module.contentsHeight == ownHeight + rowsRoom, "a second layout keeps the rows' reserved room")
 assert(select(5, root:GetPoint(1)) == rowsTop, "and leaves the rows where they were")
+-- The column moves with no section re-layout (the quest tracker above collapses): the rows keep hanging from the
+-- section rather than a screen position read before the move (#1035).
+module.rect = { 40, 540, 240, 140 }
+local _, movedTo, _, movedX, movedY = root:GetPoint(1)
+assert(movedTo == module and movedX == 0 and movedY == rowsTop, "a moved column carries the rows with the section")
+module.rect = { 40, 300, 240, 140 }
 Aim({ [1234] = true, [5678] = true }, { "Quartermaster" }, { "Plainstrider" })
 
 -- A guide change during combat waits: no secure frame is created, moved, shown or given a new attribute until
@@ -241,8 +244,8 @@ local itemFrame = h.G.CreateFrame("Frame", nil, h.G.UIParent)
 local targetFrame = h.G.CreateFrame("Frame", nil, h.G.UIParent)
 itemFrame:Show()
 targetFrame:Show()
-engine.activeItemFrame = itemFrame
-engine.targeting = { activeTargetFrame = targetFrame }
+engine.activeItemWindow = { frame = itemFrame }
+engine.targeting = { activeTargetWindow = { frame = targetFrame } }
 ns.RestedXP.Refresh()
 h.flush()
 assert(not itemFrame:IsShown() and not targetFrame:IsShown(), "RXP's action windows stay hidden while AGF steers")
@@ -269,8 +272,8 @@ local idleItem = idle.G.CreateFrame("Frame", nil, idle.G.UIParent)
 local idleTarget = idle.G.CreateFrame("Frame", nil, idle.G.UIParent)
 idleItem:Show()
 idleTarget:Show()
-idleEngine.activeItemFrame = idleItem
-idleEngine.targeting = { activeTargetFrame = idleTarget }
+idleEngine.activeItemWindow = { frame = idleItem }
+idleEngine.targeting = { activeTargetWindow = { frame = idleTarget } }
 idle.ns.RestedXP.Refresh()
 idle.flush()
 assert(not idle.ns.RestedXP.Active(), "the idle client is not steered")

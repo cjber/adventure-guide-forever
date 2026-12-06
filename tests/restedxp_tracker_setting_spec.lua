@@ -13,7 +13,7 @@ h.fire = function(event, addon)
 		canvas = G.CreateFrame("Frame", nil, G.UIParent)
 		engine.v2.state = { guideWindow = { frame = v2 } }
 		engine.v2.UpdateGuideWindow = function() end
-		engine.activeItemFrame, engine.targeting = item, { activeTargetFrame = target }
+		engine.activeItemWindow, engine.targeting = { frame = item }, { activeTargetWindow = { frame = target } }
 		G.LibDBIcon10_RXPGuides = icon
 		for _, frame in ipairs({ engine.RXPFrame, v2 }) do
 			frame.SetClampedToScreen = function(self, clamped)
