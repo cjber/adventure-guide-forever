@@ -10,6 +10,13 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.13.3] - 2026-12-06
+
+### Fixed
+
+- **Show outgrown zones now shows outgrown zones.** With the setting on, zones whose quests have all turned grey, such as your starting zone, are offered again. Before, only outgrown dungeons came back (#1038).
+- **A dungeon's quests no longer send you to the dungeon's zone.** Gnomeregan's quests from Orgrimmar offered a Horde character a trip to Dun Morogh. Dungeon quests stay on their dungeon's own card.
+
 ## [1.13.2] - 2026-12-06
 
 ### Fixed
