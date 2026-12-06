@@ -384,7 +384,7 @@ equal(
 	"zone:3 ",
 	"in range: its story"
 )
--- As in the ranking, a dungeon's elite quest filed under the zone makes it theirs too; only an outdoor elite does not.
+-- A dungeon's elite quest filed under the zone they stand in makes it theirs too; only an outdoor elite does not.
 mostlyTaken.instances = { [36] = { name = "Hall" } }
 mostlyTaken.quests[20].elite, mostlyTaken.quests[20].dungeon = true, 36
 local delving = prefs()
