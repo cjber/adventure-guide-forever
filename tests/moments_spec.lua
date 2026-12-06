@@ -142,7 +142,7 @@ h.G.ShowUIPanel(h.map)
 h.flush()
 equal(panel:IsVisible(), true, "map reopen: the guide shows again")
 equal(Marked(h, "zone:1424"), false, "map reopen: the hidden guide took the mark away")
--- The client's own quest sidebar toggle reaches the guide through a secure post-hook, not a frame script.
+-- ForeverCore reports the client sidebar toggle on the next frame.
 h.map:SetQuestLogPanelShown(false)
 equal(panel:IsVisible(), false, "sidebar collapsed: the guide hides")
 h.map:SetQuestLogPanelShown(true)

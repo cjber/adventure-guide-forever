@@ -81,14 +81,40 @@ scenario(
 		end)
 		sim:advance(0.1)
 		assert(panel:IsVisible(), "choosing the guide shows it beside the map")
+		local ns
+		for _, entry in ipairs(sim.loader.addons) do
+			if entry.name == ADDON then
+				ns = entry.ns
+			end
+		end
+		assert(ns, "full addon namespace loaded")
+		local refreshes, closed, opened = 0, 0, 0
+		local refresh, close, open = ns.Pins.Refresh, ns.Moments.Closed, ns.Moments.Opened
+		ns.Pins.Refresh = function()
+			refreshes = refreshes + 1
+			return refresh()
+		end
+		ns.Moments.Closed = function()
+			closed = closed + 1
+			return close()
+		end
+		ns.Moments.Opened = function()
+			opened = opened + 1
+			return open()
+		end
 		ToggleSidePanel()
 		assert(not map.QuestLog:IsShown(), "the side panel toggle hides the quest log")
 		assert(map:GetWidth() == map.minimizedWidth, "the collapsed side panel narrows the map")
 		assert(not panel:IsVisible(), "the guide hides with the side panel")
+		assert(refreshes > 0, "the collapse refreshes the guide's pins")
+		assert(closed == 1, "and closes its moments")
 		ToggleSidePanel()
 		assert(map.QuestLog:IsShown(), "the side panel comes back")
 		assert(map:GetWidth() == wide, "and widens the map again")
 		assert(panel:IsVisible(), "the guide returns with the side panel")
+		assert(refreshes > 1, "the expansion refreshes the guide's pins")
+		assert(opened == 1, "and opens its moments")
+		ns.Pins.Refresh, ns.Moments.Closed, ns.Moments.Opened = refresh, close, open
 		sim:input(function()
 			map:HandleUserActionMaximizeSelf()
 		end)
