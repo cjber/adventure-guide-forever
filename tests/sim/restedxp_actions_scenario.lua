@@ -37,8 +37,8 @@ scenario("RestedXP action windows survive guide suppression", { addon = false, s
 	target:SetAttribute("macrotext", "/targetexact Example target")
 	sim.G.RXP = {
 		RXPFrame = guide,
-		activeItemFrame = item,
-		targeting = { activeTargetFrame = target },
+		activeItemWindow = { frame = item },
+		targeting = { activeTargetWindow = { frame = target } },
 		SetStep = function() end,
 		UpdateMap = function() end,
 		GetGuideProgress = function()

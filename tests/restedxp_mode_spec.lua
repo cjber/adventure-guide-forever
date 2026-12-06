@@ -233,7 +233,7 @@ for _, frame in ipairs({ item, target, icon }) do
 	frame:SetPoint("CENTER", extras.G.UIParent, "CENTER", 12, 18)
 	frame:SetAlpha(0.8)
 end
-er.activeItemFrame, er.targeting = item, { activeTargetFrame = target }
+er.activeItemWindow, er.targeting = { frame = item }, { activeTargetWindow = { frame = target } }
 extras.G.LibDBIcon10_RXPGuides = icon
 er.UpdateMap()
 extras.flush()

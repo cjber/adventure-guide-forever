@@ -173,9 +173,10 @@ local function CurrentStep()
 	end
 end
 
--- The AGF section only supplies a screen position: root's parent and its one anchor are UIParent, so no secure child
--- makes Blizzard's tracker, which lays the section out, protected. Everything that moves or shows the rows happens out
--- of combat.
+-- The rows hang from the AGF section in ForeverCore's column, so they follow every move of the column (a quest tracker
+-- that grows or collapses, a drag) without a re-layout (#1035). The column already holds secure quest item buttons and
+-- lays nothing out in combat, so anchoring to it protects nothing new; the rows stay parented to UIParent so the
+-- section's scroll clip never cuts them. Everything that moves or shows the rows happens out of combat.
 ---@param module AGFTrackerModule
 ---@return boolean
 local function ModuleVisible(module)
@@ -196,16 +197,11 @@ local function Anchor(module, base)
 	if InCombatLockdown() or not root then
 		return
 	end
-	local left, top = module:GetLeft(), module:GetTop()
-	if not left or not top then
-		root:Hide()
-		return
-	end
 	local scale = module:GetEffectiveScale() / UIParent:GetEffectiveScale()
 	root:SetFrameStrata(module:GetFrameStrata())
 	root:SetFrameLevel(module:GetFrameLevel() + 5)
 	root:ClearAllPoints()
-	root:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left * scale, (top - base) * scale - ROW_GAP)
+	root:SetPoint("TOPLEFT", module, "TOPLEFT", 0, -base * scale - ROW_GAP)
 end
 
 local function Clear()
@@ -404,11 +400,4 @@ events:SetScript("OnEvent", function(_, event)
 		return
 	end
 	Actions.Refresh()
-	-- A section that moved during the fight leaves the rows where they were; combat's end catches them up.
-	if event == "PLAYER_REGEN_ENABLED" then
-		local module = ns.TrackerModule()
-		if module then
-			Anchor(module, BaseHeight(module))
-		end
-	end
 end)
