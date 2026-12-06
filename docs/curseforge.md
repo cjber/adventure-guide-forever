@@ -83,7 +83,7 @@ Installed together, Shortest Path Forever plans the way to every stop. SkillUp F
 
 <!-- forever-credits:start -->
 
-Thanks to InfamousMunky, Gnatz_0815, starkovsky, iPulse, moshoutegong, sampconrad, vladsnz, lanprite, Enel3008, BulletProof187, VinzNL, fuguer-ai, rhednak, jechten, CodeHoax, eliasbusato, wfournier, methabolic, kragmars, Naburiel, jixxor, MrOxiMoron, QuincyO, Zerhathos, Kyorri, cotijelucie, poisenloaf, PorkBrosnans, .roadblock, successfulgeek, pimpim0077, andrew_2133, xh43k, sirbobbydanger and everyone who reported a bug or asked for a feature.
+Thanks to InfamousMunky, Gnatz_0815, starkovsky, iPulse, moshoutegong, sampconrad, vladsnz, lanprite, Enel3008, BulletProof187, VinzNL, fuguer-ai, rhednak, jechten, CodeHoax, eliasbusato, wfournier, methabolic, kragmars, Naburiel, jixxor, MrOxiMoron, QuincyO, Zerhathos, Kyorri, cotijelucie, poisenloaf, PorkBrosnans, .roadblock, successfulgeek, pimpim0077, andrew_2133, xh43k, sirbobbydanger, t0mj4nk1ns and everyone who reported a bug or asked for a feature.
 
 <!-- forever-credits:end -->
 

@@ -101,6 +101,7 @@ Credit for the reports and requests behind the addon.
 | Enel3008 | Turn-ins only sends you to finished quests alone | CurseForge; #1012 |
 | sirbobbydanger | Your custom order stays with the right town visit | CurseForge; #997 |
 | vladsnz | Move steps with a controller | CurseForge; #679 |
+| t0mj4nk1ns | Outgrown zones offered with the setting on | Discord; #1038 |
 
 ## Inspired by
 

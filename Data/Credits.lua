@@ -55,6 +55,7 @@ ns.Credits = {
 		{ name = "Enel3008", what = "Turn-ins only sends you to finished quests alone" },
 		{ name = "sirbobbydanger", what = "Your custom order stays with the right town visit" },
 		{ name = "vladsnz", what = "Move steps with a controller" },
+		{ name = "t0mj4nk1ns", what = "Outgrown zones offered with the setting on" },
 	},
 	inspired = {
 		{ name = "Polestar by Fitz", what = "Ideas for many features" },
