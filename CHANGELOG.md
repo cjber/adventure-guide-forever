@@ -10,6 +10,13 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.13.2] - 2026-12-06
+
+### Fixed
+
+- **RestedXP target and item buttons stay under the guide.** When the quest tracker above grew or collapsed, the buttons under Adventure Guide's tracker section stayed at their old place on screen, over another section. They now move with the section (#1035).
+- **RestedXP's own Active Targets and item windows hide again while Adventure Guide shows its buttons.** RestedXP renamed both windows, so they had been showing as a second copy of the same buttons.
+
 ## [1.13.1] - 2026-12-05
 
 ### Fixed
