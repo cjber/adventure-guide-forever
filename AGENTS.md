@@ -76,6 +76,20 @@ image is only a warning (`SCREENSHOTS_STALE_WARN`), so re-render straight after 
 - `wow-forever-addon`: the WFA-* addon requirements (UI, assets, README and store page, CI and release); wins where
   stricter. UI work also reads `wow-retail-ui-style` and its asset registry in forever-core.
 
+## Core flows
+
+The flows players rely on, each walked by a scenario that must stay green (WFA-41). A change to
+how one behaves ships as a CurseForge beta first.
+
+- Open the guide beside the world map, close the map, and reopen it to find the guide again: `tests/sim/guide_panel_close_scenario.lua`
+- A quest you accept stays on the quest tracker, while the journey tracks and releases only its own quests: `tests/sim/journey_watch_scenario.lua`
+- Completed quests show as hand-ins in the guide panel: `tests/sim/turnins_scenario.lua`
+- Route and quest-giver pins draw on the world map, hide with it and reveal it again: `tests/sim/map_canvas_scenario.lua`
+- Opening the map with quests in the log after the guide turned it raises no block: `tests/sim/quest_pin_map_open_scenario.lua`
+- Questie keeps working beside the guide, with its tracker and Blizzard theme options set through Questie itself: `tests/sim/questie_options_scenario.lua`
+- RestedXP's action windows keep working while the guide is up: `tests/sim/restedxp_actions_scenario.lua`
+- The better reward is marked with an upgrade arrow on a quest giver's choices: `tests/sim/reward_upgrades_scenario.lua`
+
 ## Waivers
 
 - WFA-2: quest records, NPC places and towns use installed QuestieDB, with Questie supplying live pickup availability.
