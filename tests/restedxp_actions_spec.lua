@@ -191,6 +191,16 @@ ns.RXPActions.Refresh()
 r, g, b = unpack(scroll.Icon.vertexColor)
 assert(r == 1 and g == 1 and b == 1, "a cleared range restores the icon's own colours")
 assert(not scroll.Range:IsShown(), "the range marker hides back in range")
+h.G.C_Item.IsItemInRange = function()
+	return false
+end
+h.secrets[false] = true
+ns.RXPActions.Refresh()
+assert(not scroll.Range:IsShown(), "an unreadable range answer hides the marker")
+h.secrets[false] = nil
+h.G.C_Item.IsItemInRange = function()
+	return nil
+end
 h.G.C_Item.GetItemCooldown = function()
 	return 0, 30, 0
 end
