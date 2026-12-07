@@ -8,9 +8,9 @@ end
 --[[ Native-styled replacements for RestedXP's item and target windows while AGF steers its guide (#334). The buttons
      are secure: an item button uses the client's own item action, and a target button is a /cleartarget + /targetexact
      macro. Their frames are built, shown, hidden, moved and given attributes only out of combat; mid-fight only count,
-     cooldown, range tint, glow and icon follow the client, and a change seen during a fight waits for
-     PLAYER_REGEN_ENABLED. RestedXP's own windows are hidden while these are shown and restored otherwise, by
-     Integrations/RestedXP.lua. ]]
+     cooldown, glow and icon follow the client, an item's range marker waits for combat to end, and a change seen
+     during a fight waits for PLAYER_REGEN_ENABLED. RestedXP's own windows are hidden while these are shown and
+     restored otherwise, by Integrations/RestedXP.lua. ]]
 
 local ActionButton = ns.ActionButton
 local ITEM_SIZE = ActionButton.ITEM_SIZE
@@ -113,7 +113,11 @@ local function UpdateItemState(button, itemID)
 		button.Cooldown:Clear()
 	end
 
-	local inRange = C_Item.IsItemInRange(itemID, "target")
+	-- Item range checks can be restricted in combat (#1050). Omit the marker until the next out-of-combat update.
+	local inRange
+	if not InCombatLockdown() then
+		inRange = ns.Readable(C_Item.IsItemInRange(itemID, "target"))
+	end
 	if inRange == false then
 		button.Range:SetVertexColor(1, 0.1, 0.1)
 		button.Range:Show()

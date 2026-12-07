@@ -191,6 +191,16 @@ ns.RXPActions.Refresh()
 r, g, b = unpack(scroll.Icon.vertexColor)
 assert(r == 1 and g == 1 and b == 1, "a cleared range restores the icon's own colours")
 assert(not scroll.Range:IsShown(), "the range marker hides back in range")
+h.G.C_Item.IsItemInRange = function()
+	return false
+end
+h.secrets[false] = true
+ns.RXPActions.Refresh()
+assert(not scroll.Range:IsShown(), "an unreadable range answer hides the marker")
+h.secrets[false] = nil
+h.G.C_Item.IsItemInRange = function()
+	return nil
+end
 h.G.C_Item.GetItemCooldown = function()
 	return 0, 30, 0
 end
@@ -236,6 +246,40 @@ assert(root:GetScript("OnUpdate") == nil, "the poll is off when the step has no 
 Aim({ [9012] = true }, { "New Quartermaster" }, {})
 assert(root:GetScript("OnUpdate"), "the poll returns with the item button")
 h.G.C_Item.GetItemCooldown = originalCooldown
+h.G.C_Item.IsItemInRange = originalRange
+ns.RXPActions.Refresh()
+
+-- The item range is read only out of combat (#1050): mid-fight the poll and a bag event leave the marker off and the
+-- secure action, count and colours alone, and the marker returns with the first update after combat ends.
+h.G.C_Item.IsItemInRange = function()
+	assert(not h.combat, "ADDON_ACTION_BLOCKED: C_Item.IsItemInRange in combat")
+	return false
+end
+Aim({ [9012] = true }, { "New Quartermaster" }, {})
+local combatPoll = assert(root:GetScript("OnUpdate"), "the item rows poll before combat")
+combatPoll(root, 1)
+assert(scroll.Range:IsShown(), "the range marker shows out of combat")
+h.SetCombat(true)
+combatPoll(root, 0.2)
+assert(not scroll.Range:IsShown(), "combat clears the range marker")
+r, g, b = unpack(scroll.Icon.vertexColor)
+assert(r == 1 and g == 1 and b == 1, "combat leaves the icon its own colours")
+assert(scroll.Count:GetText() == "2", "combat keeps the item count")
+assert(scroll:GetAttribute("item") == "item:9012", "combat keeps the secure item action")
+h.bags[9012] = 7
+h.fire("BAG_UPDATE_DELAYED")
+assert(scroll.Count:GetText() == "7", "a bag event in combat still updates the count")
+assert(not scroll.Range:IsShown(), "a bag event in combat leaves the range marker off")
+h.G.C_Item.GetItemCooldown = function()
+	return 10, 30, 1
+end
+h.fire("BAG_UPDATE_COOLDOWN")
+assert(scroll.Cooldown.cooldownStart == 10 and scroll.Cooldown.cooldownDuration == 30, "combat updates cooldown")
+h.G.C_Item.GetItemCooldown = originalCooldown
+h.SetCombat(false)
+h.flush()
+r, g, b = unpack(scroll.Icon.vertexColor)
+assert(r == 1 and g == 0.1 and b == 0.1 and scroll.Range:IsShown(), "the range marker returns after combat")
 h.G.C_Item.IsItemInRange = originalRange
 ns.RXPActions.Refresh()
 
