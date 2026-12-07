@@ -239,6 +239,41 @@ h.G.C_Item.GetItemCooldown = originalCooldown
 h.G.C_Item.IsItemInRange = originalRange
 ns.RXPActions.Refresh()
 
+-- The item range is read only out of combat (#1050): mid-fight the poll and a bag event leave the marker off and the
+-- secure action, count and colours alone, and the marker returns with the first update after combat ends.
+local blocked = 0
+h.G.C_Item.IsItemInRange = function()
+	if h.combat then
+		blocked = blocked + 1
+		error("ADDON_ACTION_BLOCKED: C_Item.IsItemInRange in combat")
+	end
+	return false
+end
+Aim({ [9012] = true }, { "New Quartermaster" }, {})
+local combatPoll = assert(root:GetScript("OnUpdate"), "the item rows poll before combat")
+combatPoll(root, 1)
+assert(scroll.Range:IsShown(), "the range marker shows out of combat")
+h.SetCombat(true)
+combatPoll(root, 0.2)
+assert(blocked == 0, "an item poll in combat reads no range")
+assert(not scroll.Range:IsShown(), "combat clears the range marker")
+r, g, b = unpack(scroll.Icon.vertexColor)
+assert(r == 1 and g == 1 and b == 1, "combat leaves the icon its own colours")
+assert(scroll.Count:GetText() == "2", "combat keeps the item count")
+assert(scroll:GetAttribute("item") == "item:9012", "combat keeps the secure item action")
+h.bags[9012] = 7
+h.fire("BAG_UPDATE_DELAYED")
+assert(blocked == 0, "a bag event in combat reads no range")
+assert(scroll.Count:GetText() == "7", "a bag event in combat still updates the count")
+assert(not scroll.Range:IsShown(), "a bag event in combat leaves the range marker off")
+h.SetCombat(false)
+h.flush()
+assert(blocked == 0, "the range read is available again after combat")
+r, g, b = unpack(scroll.Icon.vertexColor)
+assert(r == 1 and g == 0.1 and b == 0.1 and scroll.Range:IsShown(), "the range marker returns after combat")
+h.G.C_Item.IsItemInRange = originalRange
+ns.RXPActions.Refresh()
+
 -- AGF hides RXP's own windows only while it steers, and gives back what RXP itself was showing.
 local itemFrame = h.G.CreateFrame("Frame", nil, h.G.UIParent)
 local targetFrame = h.G.CreateFrame("Frame", nil, h.G.UIParent)
