@@ -10,6 +10,16 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.13.4] - 2026-12-07
+
+### Changed
+
+- Thanks to t0mj4nk1ns on Discord for the outgrown zone report (#1038).
+
+### Fixed
+
+- RestedXP item buttons keep their count, cooldown and click action during combat. The range marker returns when combat ends.
+
 ## [1.13.3] - 2026-12-06
 
 ### Fixed
