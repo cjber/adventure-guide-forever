@@ -1569,7 +1569,9 @@
 
 ---@class AGFShown
 ---@field Build fun(input: AGFShownInput): AGFRoute, AGFRoute
----@field Forget fun(journey: string)
+---@field Forget fun(journey: string, release?: boolean)
+---@field TrackedChoice fun()
+---@field TrackedRevision fun(): integer
 
 ---@class AGFSound
 ---@field ClientEvent fun()

@@ -682,6 +682,7 @@ local pendingRebuild = false
 local rebuildCo
 local invalidations = 0
 local flightStart = 0
+local flightTracked = 0
 ---@type fun()[]
 local routeListeners = {}
 
@@ -748,10 +749,7 @@ local function BuildRoute()
 	-- The step the tracker shows now, which a re-plan keeps at its head (docs/design.md §4.2): a move, training in a
 	-- city or any rebuild only reorders the stops after it. A RestedXP guide orders its own steps. The first build after
 	-- a /reload has no route in hand, so the key the last build saved stands in for it.
-	-- A route still showing the chosen journey keeps its head. A fresh choice is a different route, so the old
-	-- route's step does not lead the new one; ns.Choose clears the saved key and the retired order too.
-	local sameRoute = prefs.journey == cachedRoute.journey or (prefs.journey == nil and not cachedRoute.chosen)
-	local held = sameRoute and HeldKey(cachedRoute) or nil
+	local held = HeldKey(cachedRoute)
 	if not held and #cachedRoute.steps == 0 then
 		held = prefs.heldStep
 	end
@@ -1154,6 +1152,7 @@ local function StepRebuild()
 			return
 		end
 		flightStart = invalidations
+		flightTracked = ns.Shown.TrackedRevision()
 		rebuildCo = coroutine.create(BuildRoute)
 	end
 	local started = debugprofilestop()
@@ -1180,6 +1179,13 @@ local function StepRebuild()
 		return
 	end
 	rebuildCo = nil
+	-- An explicit tracked choice landed while this build ran: its result starts from the retired route. Drop it
+	-- and build again, so no stale head is committed or starts guidance. The next build captures the new choice.
+	if ns.Shown.TrackedRevision() ~= flightTracked then
+		dirty, fullDue, pendingRebuild = true, true, true
+		C_Timer.After(0, StepRebuild)
+		return
+	end
 	CommitRoute(shown, full, world)
 	pendingRebuild = false
 	FinishRebuild()
