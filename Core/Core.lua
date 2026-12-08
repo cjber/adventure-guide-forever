@@ -682,6 +682,7 @@ local pendingRebuild = false
 local rebuildCo
 local invalidations = 0
 local flightStart = 0
+local flightTracked = 0
 ---@type fun()[]
 local routeListeners = {}
 
@@ -1151,6 +1152,7 @@ local function StepRebuild()
 			return
 		end
 		flightStart = invalidations
+		flightTracked = ns.Shown.TrackedRevision()
 		rebuildCo = coroutine.create(BuildRoute)
 	end
 	local started = debugprofilestop()
@@ -1177,6 +1179,13 @@ local function StepRebuild()
 		return
 	end
 	rebuildCo = nil
+	-- An explicit tracked choice landed while this build ran: its result starts from the retired route. Drop it
+	-- and build again, so no stale head is committed or starts guidance. The next build captures the new choice.
+	if ns.Shown.TrackedRevision() ~= flightTracked then
+		dirty, fullDue, pendingRebuild = true, true, true
+		C_Timer.After(0, StepRebuild)
+		return
+	end
 	CommitRoute(shown, full, world)
 	pendingRebuild = false
 	FinishRebuild()

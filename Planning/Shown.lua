@@ -11,13 +11,31 @@ end
 local Shown = {}
 ns.Shown = Shown
 
--- Journeys whose committed order the next full build lets go (Order.Reset).
+-- Journeys whose committed order the next full build lets go (Order.Reset), and whether that build also lets go
+-- of the old route's held step (a fresh My tracked quests choice).
 ---@type table<string, true>
 local forget = {}
+local releaseHeld = false
+local trackedRevision = 0
 
 ---@param journey string
-function Shown.Forget(journey)
+---@param release? boolean let go of the held step on that build too
+function Shown.Forget(journey, release)
 	forget[journey] = true
+	if release then
+		releaseHeld = true
+	end
+end
+
+-- Every explicit choice that enters or leaves My tracked quests bumps this, so a build that started under the old
+-- choice cannot commit its steps or start its guidance.
+function Shown.TrackedChoice()
+	trackedRevision = trackedRevision + 1
+end
+
+---@return integer
+function Shown.TrackedRevision()
+	return trackedRevision
 end
 
 -- The player's saved order, merged into each card it names; the head's "you're here" and the card's hub line follow
@@ -57,8 +75,8 @@ end
 -- preserves quest dependencies and log capacity.
 ---@param route AGFRoute
 ---@param input AGFShownInput
-local function Hold(route, input)
-	local held = input.held
+---@param held? string the held step this build uses; nil lets it go
+local function Hold(route, input, held)
 	if not held or route.arrived then
 		return
 	end
@@ -112,6 +130,7 @@ function Shown.Build(input)
 		dungeonEntrances = input.dungeonEntrances,
 	}
 	local full
+	local held = input.held
 	if input.repaint then
 		full = Model.Repaint(input.data, input.log, input.last)
 	elseif input.combat then
@@ -127,7 +146,14 @@ function Shown.Build(input)
 		)
 	else
 		inputs.forget, forget = forget, {}
-		inputs.held = input.held
+		-- A fresh tracked choice starts from where the player stands, not from the head of the route it replaces.
+		if releaseHeld then
+			releaseHeld = false
+			if input.prefs.journey == "tracked" then
+				held = nil
+			end
+		end
+		inputs.held = held
 		full = Model.Plan(
 			input.data,
 			input.player,
@@ -146,7 +172,7 @@ function Shown.Build(input)
 		end
 	end
 	if not input.repaint then
-		Hold(full, input)
+		Hold(full, input, held)
 	end
 	Reorder(full, input)
 	if input.observe then

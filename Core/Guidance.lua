@@ -608,9 +608,17 @@ end
 function ns.Choose(key, start)
 	local prefs = ns.Prefs()
 	local was = prefs.guided
-	-- A different journey is a different route, so no step of the old one is held (docs/design.md §4.2).
+	-- A different journey is a different route, so no step of the old one is held (docs/design.md §4.2). A fresh
+	-- My tracked quests choice also orders afresh from where the player stands: its preview's automatic order was
+	-- never the player's choice (the player's own order is merged after planning and stays).
 	if prefs.journey ~= key then
 		prefs.heldStep = nil
+		if (prefs.journey == "tracked") ~= (key == "tracked") then
+			ns.Shown.TrackedChoice()
+		end
+		if key == "tracked" then
+			ns.Shown.Forget(key, true)
+		end
 	end
 	-- A pause belongs to the journey it stopped: choosing another forgets it, so it is not kept across /reload (#878).
 	if prefs.paused ~= key then
@@ -649,6 +657,11 @@ function ns.StartRoute(step)
 	-- Go is choosing a journey too, so a Stop before it no longer keeps the route off.
 	prefs.autoStartBlocked = nil
 	if not route.chosen then
+		if route.journey == "tracked" then
+			prefs.heldStep = nil
+			ns.Shown.TrackedChoice()
+			ns.Shown.Forget(route.journey, true)
+		end
 		prefs.journey = route.journey
 		ns.Invalidate()
 	end

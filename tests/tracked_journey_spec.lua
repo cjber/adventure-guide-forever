@@ -274,4 +274,219 @@ do
 	equal(#h.errors, 0, "synchronous watch event errors")
 end
 
+-- A fresh choice of My tracked quests starts at the hand-in beside the player, not at the automatic head its preview
+-- carried from an earlier zone on the same continent (#1054). The exact writs are grouped as the client groups them
+-- where it returns their points; the Monocle's hand-in stands alone in the zone the player reaches.
+local function Writs()
+	return {
+		{ id = 843, title = "Gann's Reclamation", level = 23, complete = true },
+		{
+			id = 94224,
+			title = "Craftsman's Writ: Heavy Bronze Mace",
+			level = 60,
+			complete = true,
+			map = 1424,
+			x = 0.8002,
+			y = 0.4847,
+		},
+		{
+			id = 94242,
+			title = "Craftsman's Writ: Pilferer's Gloves",
+			level = 60,
+			complete = true,
+			map = 1424,
+			x = 0.8014,
+			y = 0.3889,
+		},
+		{
+			id = 94290,
+			title = "Craftsman's Writ: Mechanical Repair Kit",
+			level = 60,
+			complete = true,
+			map = 1425,
+			x = 0.2694,
+			y = 0.4859,
+		},
+		{ id = 94282, title = "Craftsman's Writ: Craftsman's Monocle", level = 60, complete = true },
+	}
+end
+
+local function FirstHolds(h, id)
+	local first = h.ns.Route().steps[1]
+	for _, quest in ipairs(h.ns.LogQuests(first)) do
+		if quest == id then
+			return true
+		end
+	end
+	return false
+end
+
+local regressions = {}
+local function regression(fn)
+	local ok, err = pcall(fn)
+	if not ok then
+		regressions[#regressions + 1] = err
+	end
+end
+
+regression(function()
+	local h = harness.load({
+		planned = true,
+		db = { autoStart = false, maxQuestLevelOffset = 10 },
+		player = { level = 49, faction = "Alliance", raceID = 1, classID = 4, map = 1413, x = 0.45, y = 0.8 },
+		log = Writs(),
+		setup = function(host)
+			host.watched = { 843, 94224, 94242, 94290, 94282 }
+		end,
+	})
+	h.flush()
+	equal(h.ns.Route().steps[1].key, "turnin:843", "fresh selection: the preview heads for Gann's hand-in")
+	h.MovePlayer(1445, 0.518, 0.53)
+	h.fire("ZONE_CHANGED_NEW_AREA")
+	h.flush()
+	h.ns.Choose("tracked", true)
+	h.flush()
+	equal(h.ns.Route().journey, "tracked", "fresh selection: the tracked card is chosen")
+	equal(FirstHolds(h, 94282), true, "fresh selection: the Monocle beside the player leads")
+	equal(#h.errors, 0, "fresh selection: errors\n" .. table.concat(h.errors, "\n"))
+end)
+
+-- Moving a step by hand keeps its place when a zone change changes how the client reports its hand-in (#1054): a
+-- standalone turn-in and a town visit holding the same quest are one step, so the saved order still names it.
+regression(function()
+	local h = harness.load({
+		planned = true,
+		db = { autoStart = false, maxQuestLevelOffset = 10 },
+		player = { level = 49, faction = "Alliance", raceID = 1, classID = 4, map = 1413, x = 0.45, y = 0.8 },
+		log = {
+			{
+				id = 94282,
+				title = "Craftsman's Writ: Craftsman's Monocle",
+				level = 60,
+				complete = true,
+				map = 1445,
+				x = 0.54,
+				y = 0.5648,
+			},
+			{ id = 843, title = "Gann's Reclamation", level = 23, complete = true },
+		},
+		setup = function(host)
+			host.watched = { 843, 94282 }
+		end,
+	})
+	h.flush()
+	h.ns.Choose("tracked", true)
+	h.flush()
+	equal(h.ns.Order.Move(2, 1), true, "manual order: the Monocle moves ahead of Gann")
+	h.flush()
+	equal(FirstHolds(h, 94282), true, "manual order: the Monocle leads before the zone change")
+	h.log[1].map, h.log[1].x, h.log[1].y = nil, nil, nil
+	h.MovePlayer(1445, 0.518, 0.53)
+	h.fire("ZONE_CHANGED_NEW_AREA")
+	h.flush()
+	equal(FirstHolds(h, 94282), true, "manual order: the Monocle keeps the lead after the zone change")
+	equal(#h.errors, 0, "manual order: errors\n" .. table.concat(h.errors, "\n"))
+end)
+
+-- A fresh tracked choice that lands while the zone's full build is still sliced must not commit or inherit the
+-- retired route's head (#1054).
+regression(function()
+	local h = harness.load({
+		planned = true,
+		db = { autoStart = false, maxQuestLevelOffset = 10 },
+		player = { level = 49, faction = "Alliance", raceID = 1, classID = 4, map = 1413, x = 0.45, y = 0.8 },
+		log = Writs(),
+		setup = function(host)
+			host.watched = { 843, 94224, 94242, 94290, 94282 }
+		end,
+	})
+	h.flush()
+	h.MovePlayer(1445, 0.518, 0.53)
+	h.fire("ZONE_CHANGED_NEW_AREA")
+	h.clockStep = 1
+	for _ = 1, 2 do
+		h.tick()
+	end
+	equal(h.ns.RouteSettled(), false, "sliced selection: the zone build is still in flight")
+	h.ns.Choose("tracked", true)
+	h.flush()
+	equal(FirstHolds(h, 94282), true, "sliced selection: the Monocle leads after the next full build")
+	equal(#h.errors, 0, "sliced selection: errors\n" .. table.concat(h.errors, "\n"))
+end)
+
+-- Choosing a card and switching away before its sliced build commits must leave guidance on the card the player
+-- kept, not the retired tracked route (#1054).
+regression(function()
+	local h = Load({ 845, 843, 850 })
+	h.flush()
+	h.ns.Choose("tracked", true)
+	h.tick()
+	h.ns.Choose("carry", true)
+	h.flush()
+	equal(h.ns.Route().journey, "carry", "quick switch: the carry card leads")
+	equal(h.ns.Prefs().guided, "carry", "quick switch: guidance follows the card the player kept")
+	equal(#h.errors, 0, "quick switch: errors\n" .. table.concat(h.errors, "\n"))
+end)
+
+-- When one hand-in of a two-writ town loses its client waypoint, the town that keeps the other work keeps the
+-- visit identity and the player's order; the detached turn-in does not take them (#1054).
+regression(function()
+	local log = {
+		{
+			id = 94282,
+			title = "Craftsman's Writ: Craftsman's Monocle",
+			level = 60,
+			complete = true,
+			map = 1445,
+			x = 0.54,
+			y = 0.5648,
+		},
+		{
+			id = 94294,
+			title = "Craftsman's Writ: Dusky Bracers",
+			level = 60,
+			complete = true,
+			map = 1445,
+			x = 0.54,
+			y = 0.5648,
+		},
+		{ id = 843, title = "Gann's Reclamation", level = 23, complete = true },
+	}
+	local h = harness.load({
+		planned = true,
+		db = { autoStart = false, maxQuestLevelOffset = 10 },
+		player = { level = 49, faction = "Alliance", raceID = 1, classID = 4, map = 1413, x = 0.45, y = 0.8 },
+		log = log,
+		setup = function(host)
+			host.watched = { 843, 94282, 94294 }
+		end,
+	})
+	h.flush()
+	h.ns.Choose("tracked", true)
+	h.flush()
+	equal(h.ns.Order.Move(2, 1), true, "two-writ split: the town moves ahead of Gann")
+	h.flush()
+	local town = h.ns.Route().steps[1]
+	equal(town.key, "town:1445:2302", "two-writ split: the town leads before the split")
+	local identity = h.ns.Model.Visit(town)
+	log[1].map, log[1].x, log[1].y = nil, nil, nil
+	h.MovePlayer(1445, 0.518, 0.53)
+	h.fire("ZONE_CHANGED_NEW_AREA")
+	h.flush()
+	local after = h.ns.Route().steps[1]
+	equal(after.key, "town:1445:2302", "two-writ split: the continuing town keeps the lead")
+	equal(h.ns.Model.Visit(after), identity, "two-writ split: the continuing town keeps its identity")
+	local detached
+	for _, step in ipairs(h.ns.Route().steps) do
+		detached = step.key == "turnin:94282" and step or detached
+	end
+	check(detached ~= nil, "two-writ split: the detached hand-in stays on the route")
+	equal(h.ns.Model.Visit(detached) ~= identity, true, "two-writ split: the detached hand-in takes its own identity")
+	equal(#h.errors, 0, "two-writ split: errors\n" .. table.concat(h.errors, "\n"))
+end)
+
+if #regressions > 0 then
+	error(table.concat(regressions, "\n"), 0)
+end
+
 print(("tracked_journey_spec: %d checks passed"):format(checks))

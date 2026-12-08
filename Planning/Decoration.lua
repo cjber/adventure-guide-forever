@@ -290,7 +290,18 @@ function Model.StepTitle(data, log, step)
 	end
 end
 
-local function PreviousVisit(step, previous, used)
+-- A step that is one ready hand-in and nothing else, either a standalone turn-in or a town visit with no pickups.
+---@param step AGFStep
+---@return boolean
+local function LoneHandIn(step)
+	return #Model.Handins(step) == 1 and #Model.Pickups(step) == 0
+end
+
+---@param step AGFStep
+---@param previous AGFStep[]
+---@param used table<AGFStep, true>
+---@param fallback? boolean allow a turn-in and a town visit to be the same stop
+local function PreviousVisit(step, previous, used, fallback)
 	local best, score
 	for _, old in ipairs(previous or NONE) do
 		if not used[old] then
@@ -307,6 +318,16 @@ local function PreviousVisit(step, previous, used)
 				end
 			elseif step.kind ~= "town" and step.key == old.key then
 				matches = 1
+			elseif
+				fallback
+				and LoneHandIn(step)
+				and LoneHandIn(old)
+				and ((step.kind == "town" and old.kind == "turnin") or (step.kind == "turnin" and old.kind == "town"))
+			then
+				-- The client's waypoint changed how the same lone hand-in is reported; it keeps the visit identity.
+				if Model.Handins(step)[1] == Model.Handins(old)[1] then
+					matches = 1
+				end
 			end
 			if matches > 0 and (not score or matches > score) then
 				best, score = old, matches
@@ -329,12 +350,24 @@ local function FinishRoute(data, player, completed, log, route, last, prefs)
 		local matched, used, claimed = {}, {}, {}
 		-- Match existing visits before issuing new identities. A newly numbered town can have the same
 		-- positional key as a continuing visit whose number changed.
-		for index, step in ipairs(card.steps) do
-			local old = PreviousVisit(step, previous[card.key], used)
+		local function Claim(index, step, fallback)
+			local old = PreviousVisit(step, previous[card.key], used, fallback)
 			matched[index] = old
 			if old and old.orderKey and not claimed[old.orderKey] then
 				claimed[old.orderKey] = index
 				identities[index] = old.orderKey
+			end
+		end
+		for index, step in ipairs(card.steps) do
+			Claim(index, step, false)
+		end
+		-- Only a tracked card's lone hand-in may change between a turn-in and a town visit (#1054), and only for
+		-- steps no ordinary match found: a town that still holds other work keeps its identity.
+		if card.key == "tracked" then
+			for index, step in ipairs(card.steps) do
+				if not matched[index] then
+					Claim(index, step, true)
+				end
 			end
 		end
 		for index, original in ipairs(card.steps) do
