@@ -748,7 +748,10 @@ local function BuildRoute()
 	-- The step the tracker shows now, which a re-plan keeps at its head (docs/design.md §4.2): a move, training in a
 	-- city or any rebuild only reorders the stops after it. A RestedXP guide orders its own steps. The first build after
 	-- a /reload has no route in hand, so the key the last build saved stands in for it.
-	local held = HeldKey(cachedRoute)
+	-- A route still showing the chosen journey keeps its head. A fresh choice is a different route, so the old
+	-- route's step does not lead the new one; ns.Choose clears the saved key and the retired order too.
+	local sameRoute = prefs.journey == cachedRoute.journey or (prefs.journey == nil and not cachedRoute.chosen)
+	local held = sameRoute and HeldKey(cachedRoute) or nil
 	if not held and #cachedRoute.steps == 0 then
 		held = prefs.heldStep
 	end

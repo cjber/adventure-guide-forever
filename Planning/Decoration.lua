@@ -305,6 +305,25 @@ local function PreviousVisit(step, previous, used)
 						end
 					end
 				end
+			elseif step.kind == "town" and old.kind == "turnin" then
+				-- The client's waypoint arrived and its turn-in joined the town visit: the same hand-in keeps its
+				-- identity, so the player's saved order follows it.
+				for _, id in ipairs(step.handins or NONE) do
+					for _, oldID in ipairs(old.quests or NONE) do
+						if id == oldID then
+							matches = matches + 1
+						end
+					end
+				end
+			elseif step.kind == "turnin" and old.kind == "town" then
+				-- The client's waypoint went and the town's hand-in stands alone: the same hand-in keeps its identity.
+				for _, id in ipairs(step.quests or NONE) do
+					for _, oldID in ipairs(old.handins or NONE) do
+						if id == oldID then
+							matches = matches + 1
+						end
+					end
+				end
 			elseif step.kind ~= "town" and step.key == old.key then
 				matches = 1
 			end

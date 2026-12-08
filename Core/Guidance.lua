@@ -608,9 +608,14 @@ end
 function ns.Choose(key, start)
 	local prefs = ns.Prefs()
 	local was = prefs.guided
-	-- A different journey is a different route, so no step of the old one is held (docs/design.md §4.2).
+	-- A different journey is a different route, so no step of the old one is held (docs/design.md §4.2), and the
+	-- route orders afresh from where the player stands: the preview's automatic order was never the player's choice
+	-- (the player's own order is merged after planning and stays).
 	if prefs.journey ~= key then
 		prefs.heldStep = nil
+		if key then
+			ns.Shown.Forget(key)
+		end
 	end
 	-- A pause belongs to the journey it stopped: choosing another forgets it, so it is not kept across /reload (#878).
 	if prefs.paused ~= key then
