@@ -1,6 +1,6 @@
 ---@meta
 
--- The part of QuestieDB's public API (the LibQuestieDB global, contract 2) that QuestieSource.lua reads, written from
+-- The part of QuestieDB's public API (the library GetLibQuestieDB returns, contract 6) that QuestieSource.lua reads, written from
 -- its documented surface. QuestieDB is optional and has no licence, so nothing of its own types is copied here.
 
 -- An entity reader: LibQuestieDB.Quest, .Npc or .Object.
@@ -16,7 +16,6 @@
 ---@class AGFQuestieDB
 ---@field ObjectiveFirst? {killCreditObjectiveFirst: table<integer, boolean>}
 ---@field Enum? {raceMaskById: table<integer, integer>} a race's number -> its bit in a quest's requiredRaces
----@field RequireContract fun(required: integer): boolean, string?
 ---@field Meta table<string, table<string, table<string, integer>>> e.g. Meta.QuestMeta.questKeys: field name -> index
 ---@field Quest AGFQuestieEntity
 ---@field Npc AGFQuestieEntity
@@ -32,8 +31,10 @@
 ---@field parentOverride table<integer, integer>
 ---@field instances table<integer, integer>
 
----@type AGFQuestieDB?
-LibQuestieDB = nil
+-- QuestieDB's entry point: the library for a contract, or nil and a message when it refuses. Absent before contract 6,
+-- when the LibQuestieDB global served the library.
+---@type (fun(contract: integer, addonName: string): AGFQuestieDB?, string?)?
+GetLibQuestieDB = nil
 
 -- Questie's saved settings the guide reads, and the one module it hooks: QuestieQuest's hide/show switch.
 ---@class AGFQuestieProfile

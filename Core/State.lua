@@ -14,7 +14,8 @@ ns.State = State
 ---@return integer
 local function RaceBit()
 	local _, _, raceID = UnitRace("player")
-	local masks = LibQuestieDB and LibQuestieDB.Enum and LibQuestieDB.Enum.raceMaskById
+	local lib = ns.LibQuestieDB
+	local masks = lib and lib.Enum and lib.Enum.raceMaskById
 	if masks then
 		return raceID and masks[raceID] or 0
 	end

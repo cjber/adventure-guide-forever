@@ -1,5 +1,14 @@
 local addonName, ns = ...
 
+-- QuestieDB's library, asked for by contract: the one place the guide reaches it. QuestieDB is an optional dependency,
+-- so it has loaded by now. nil when it is absent or refuses contract 6 (it tells the player); a QuestieDB from before
+-- contract 6 has no GetLibQuestieDB and still serves the global.
+if GetLibQuestieDB then
+	ns.LibQuestieDB = GetLibQuestieDB(6, addonName)
+else
+	ns.LibQuestieDB = _G.LibQuestieDB
+end
+
 -- The one client icon this addon shows for itself in game, declared once in the TOC and read here so no other file
 -- repeats the path.
 ns.Icon = C_AddOns.GetAddOnMetadata(addonName, "X-Forever-Icon")

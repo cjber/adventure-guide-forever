@@ -89,7 +89,7 @@ do
 end
 for _, case in ipairs({
 	{ false, "QUESTIE_ABSENT" },
-	{ { contract = 1 }, "QUESTIE_CONTRACT" },
+	{ { contract = 5 }, "QUESTIE_CONTRACT" },
 	{ { flavor = "Vanilla" }, "QUESTIE_FLAVOUR" },
 	{ { missing = "questLevel" }, "QUESTIE_FIELD" },
 	{ { noZones = true }, "QUESTIE_ZONES" },
@@ -98,6 +98,27 @@ for _, case in ipairs({
 	equal(#h.errors, 0, case[2] .. " errors")
 	equal(h.ns.QuestieStatus.state, "unavailable", case[2] .. " state")
 	equal(next(h.ns.Data.quests), nil, case[2] .. " no stale fallback")
+end
+-- The guide asks for contract 6 by its own name, once. A QuestieDB from before contract 6 has no GetLibQuestieDB and
+-- serves the global; a refusal leaves the catalogue unavailable with the contract's reason, and neither errors.
+do
+	local asked = harness.load({ questiedb = Fake() })
+	equal(asked.questieAsked and asked.questieAsked.contract, 6, "asks QuestieDB for contract 6")
+	equal(asked.questieAsked and asked.questieAsked.addon, "AdventureGuideForever", "names itself")
+	equal(asked.ns.LibQuestieDB, asked.G.LibQuestieDB, "the library the call returned")
+	local legacy = Fake()
+	legacy.legacy = true
+	local old = harness.load({ questiedb = legacy })
+	equal(old.G.GetLibQuestieDB, nil, "legacy: no GetLibQuestieDB")
+	equal(#old.errors, 0, "legacy: errors")
+	equal(old.ns.LibQuestieDB, old.G.LibQuestieDB, "legacy: reads the global")
+	equal(old.ns.QuestieStatus.state, "questie", "legacy: the catalogue loads")
+	local refusing = Fake()
+	refusing.contract = 5
+	local refused = harness.load({ questiedb = refusing })
+	equal(#refused.errors, 0, "refused: errors")
+	equal(refused.ns.LibQuestieDB, nil, "refused: no library, and the global is not read instead")
+	equal(refused.ns.QuestieStatus.reason, refused.ns.L.QUESTIE_CONTRACT, "refused: says the contract is why")
 end
 -- QuestieDB is another addon, so its support modules are read through the shape its contract documents. An install
 -- that lacks part of that shape, or throws, leaves the catalogue unavailable with one plain reason, and a dungeon
@@ -545,7 +566,7 @@ do
 	equal(absent.ns.SourceHint(), absent.ns.L.QUESTIE_INSTALL, "not installed: says what to install")
 	local off = harness.load({ questiedb = false, installed = { QuestieDB = true } })
 	equal(off.ns.SourceHint(), off.ns.L.QUESTIE_ENABLE, "installed but turned off: says to enable it")
-	local unfit = harness.load({ questiedb = { contract = 1 } })
+	local unfit = harness.load({ questiedb = { contract = 5 } })
 	equal(
 		unfit.ns.SourceHint(),
 		unfit.ns.L.AUDIT_QUESTIE_UNUSED:format(unfit.ns.L.QUESTIE_CONTRACT),
