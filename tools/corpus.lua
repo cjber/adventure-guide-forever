@@ -17,11 +17,10 @@ local source = "https://github.com/Questie/QuestieDB/releases/tag/" .. tag
 local lib = assert(loadfile("tools/questiedb_load.lua"))()(root, "QuestieDB_Forever.toc")
 local harness = dofile("tests/harness.lua")
 local h = harness.load({
-	questiedb = {},
+	questiedb = { library = lib },
 	-- The corpus keeps only what QuestieDB carries, never the test client facts.
 	clientFacts = false,
 	setup = function(loaded)
-		loaded.G.LibQuestieDB = lib
 		loaded.metadata.QuestieDB = { Version = tag, ["X-Flavor"] = "Forever" }
 	end,
 })

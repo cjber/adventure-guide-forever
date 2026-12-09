@@ -2205,6 +2205,10 @@ AdventureGuideForever = nil
 ---@field RXP_SETUP_SKILLUP string
 ---@field RXP_SETUP_SETTINGS string
 
+-- Core/Require.lua: QuestieDB's library for contract 6, nil when it is absent or refuses.
+---@class AGFNamespace
+---@field LibQuestieDB? AGFQuestieDB
+
 -- Integrations/QuestieOptions.lua: Questie's objective type and tracker options the guide sets through Questie.
 ---@class AGFNamespace
 ---@field QuestieOptions AGFQuestieOptions

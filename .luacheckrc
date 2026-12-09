@@ -145,7 +145,7 @@ read_globals = {
 	"C_SuperTrack",
 	"UIErrorsFrame",
 	-- QuestieSource.lua
-	"LibQuestieDB",
+	"GetLibQuestieDB",
 	"Questie",
 	"QuestieLoader",
 	"C_AddOns",

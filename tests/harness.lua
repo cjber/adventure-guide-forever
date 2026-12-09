@@ -3797,10 +3797,7 @@ function harness.load(options)
 			return "return { " .. table.concat(parts, ", ") .. " }"
 		end
 		local zones = fake.zones or {}
-		G.LibQuestieDB = {
-			RequireContract = function(required)
-				return required >= 1 and required <= (fake.contract or 2)
-			end,
+		local lib = {
 			-- QuestieDB's own encoding: the old races by their number, Forever's Skyborne at bits 32 and 33.
 			Enum = {
 				raceMaskById = {
@@ -3844,6 +3841,19 @@ function harness.load(options)
 				end,
 			},
 		}
+		-- The global stays, as in QuestieDB's first contract 6 release. options.questiedb.legacy is a QuestieDB from
+		-- before contract 6 (no GetLibQuestieDB); `contract` is the newest contract it serves, and a request above it
+		-- is refused with nil. `library` stands in for the fake: the real QuestieDB the corpus build loads.
+		G.LibQuestieDB = fake.library or lib
+		if not fake.legacy then
+			G.GetLibQuestieDB = function(contract, addonName)
+				h.questieAsked = { contract = contract, addon = addonName }
+				if contract > (fake.contract or 6) then
+					return nil, "refused"
+				end
+				return G.LibQuestieDB
+			end
+		end
 		h.metadata.QuestieDB = { Version = fake.version or "0.0-test", ["X-Flavor"] = fake.flavor or "Forever" }
 	end
 
