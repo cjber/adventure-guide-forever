@@ -6,7 +6,7 @@ local addonName, ns = ...
 if GetLibQuestieDB then
 	ns.LibQuestieDB = GetLibQuestieDB(6, addonName)
 else
-	ns.LibQuestieDB = _G.LibQuestieDB
+	ns.LibQuestieDB = rawget(_G, "LibQuestieDB")
 end
 
 -- The one client icon this addon shows for itself in game, declared once in the TOC and read here so no other file
