@@ -10,15 +10,17 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
-## [1.13.4] - 2026-12-07
+## [1.13.4] - 2026-12-09
 
 ### Changed
 
 - Thanks to t0mj4nk1ns on Discord for the outgrown zone report (#1038).
+- QuestieDB is asked for the version this guide was written for, so a QuestieDB update that changes its data can no longer break the guide silently.
 
 ### Fixed
 
 - RestedXP item buttons keep their count, cooldown and click action during combat. The range marker returns when combat ends.
+- **My tracked quests starts from where you are.** Choosing the journey plans from your current location, and your manual order survives a zone change when the client changes how it reports a hand-in. Thanks to BulletProof187 for the report.
 
 ## [1.13.3] - 2026-12-06
 
