@@ -15,7 +15,7 @@ optional `### For addon authors` subsection after a version's player bullets.
 ### Changed
 
 - Thanks to t0mj4nk1ns on Discord for the outgrown zone report (#1038).
-- **QuestieDB is asked for the version this guide was written for.** A QuestieDB update that changes its data can no longer break the guide silently.
+- QuestieDB is asked for the version this guide was written for, so a QuestieDB update that changes its data can no longer break the guide silently.
 
 ### Fixed
 
