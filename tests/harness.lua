@@ -3843,15 +3843,15 @@ function harness.load(options)
 		}
 		-- The global stays, as in QuestieDB's first contract 6 release. options.questiedb.legacy is a QuestieDB from
 		-- before contract 6 (no GetLibQuestieDB); `contract` is the newest contract it serves, and a request above it
-		-- is refused with nil.
-		G.LibQuestieDB = lib
+		-- is refused with nil. `library` stands in for the fake: the real QuestieDB the corpus build loads.
+		G.LibQuestieDB = fake.library or lib
 		if not fake.legacy then
 			G.GetLibQuestieDB = function(contract, addonName)
 				h.questieAsked = { contract = contract, addon = addonName }
 				if contract > (fake.contract or 6) then
 					return nil, "refused"
 				end
-				return lib
+				return G.LibQuestieDB
 			end
 		end
 		h.metadata.QuestieDB = { Version = fake.version or "0.0-test", ["X-Flavor"] = fake.flavor or "Forever" }
