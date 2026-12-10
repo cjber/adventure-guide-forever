@@ -278,11 +278,12 @@ clean(h, "tracker off")
 
 -- At the cap the dungeon card and a way into an instance are both fresh; the dungeon card leads, so the moment is
 -- its level line rather than the way-in's open line.
--- QuestieDB v1.1.10 flags Blackmaw Hold's quests, including the Horde's Blackmaw Magic (97198), so it ranks first.
+-- QuestieDB v1.1.12 files three Horde quests under The Shaper's Terrace (58-60), the band nearest the cap, so it ranks
+-- first.
 h = harness.load({ player = { level = 1 }, charDB = { quests = false, seen = { ["dungeon:329"] = true } } })
 h.flush()
 LevelUp(h, 70)
-equal(Tracker(h), "Blackmaw Hold is now for your level", "level cap: the best-ranked dungeon card names the level")
+equal(Tracker(h), "The Shaper's Terrace is now for your level", "level cap: the best-ranked dungeon card names the level")
 clean(h, "level cap")
 
 print(("moments_spec: %d checks passed"):format(checks))
