@@ -19,8 +19,8 @@ makes it a correction:
 - a dropped required or any-of link when the new corpus's own links are exactly forever-db's: a link forever-db
   records as a breadcrumb also needs the new corpus to name this quest as that quest's breadcrumb;
 - a dropped start when forever-db starts the quest only from an item, so there is no giver's place to keep;
-- a quest that lost every place when another quest now covers its side: that quest shares the same next quest,
-  keeps a start, and its side changed to cover the lost quest's side where it did not before.
+- a quest that lost every place when its forever-db twin (same title, same end givers) now covers its side: the
+  twin shares the same next quest, keeps a start, and its side changed to cover the lost quest's side.
 
 Reports include gains, moved places, changed quest fields, added or removed quests and books, and how many quests
 still lack XP after fills. Every regression prints the quest's forever-db evidence. The zip supplied by --fdb or
@@ -221,14 +221,27 @@ def covers_side(side, target):
     return side in (3, target)
 
 
-def folded_into(quest_id, was, old_quests, new_quests):
-    """The quest that now covers the lost quest's side, or None: one in the new corpus with the same non-nil `next`,
-    a start, and a side change that newly covers the lost quest's side."""
+def faction_twins(fdb, quest_id, other_id):
+    """Whether forever-db records the two quests as one quest per side: the same title and the same end givers."""
+    quests, ends = fdb.get("quests") or {}, fdb.get("ends") or {}
+    one, two = quests.get(quest_id), quests.get(other_id)
+    return (
+        bool(one and two and ends.get(quest_id))
+        and one.get("title") == two.get("title")
+        and set(ends[quest_id]) == set(ends.get(other_id) or ())
+    )
+
+
+def folded_into(fdb, quest_id, was, old_quests, new_quests):
+    """The quest that now covers the lost quest's side, or None: forever-db's twin of it (`faction_twins`) with the
+    same non-nil `next` in the new corpus, a start, and a side change that newly covers the lost quest's side."""
     next_id, side = was.get("next"), was.get("side")
     if next_id is None:
         return None
     for other_id, other in sorted(new_quests.items()):
         if other_id == quest_id or other.get("next") != next_id or "start" not in other:
+            continue
+        if not faction_twins(fdb, quest_id, other_id):
             continue
         before, after = (old_quests.get(other_id) or {}).get("side"), other.get("side")
         if before == after or not covers_side(after, side) or covers_side(before, side):
@@ -315,7 +328,7 @@ def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
         if fdb and "start" in lost and item_start(fdb, quest_id):
             excused["start"] = ": forever-db starts it from an item"
         every_place_gone = ("start" in was or "finish" in was) and not ("start" in now or "finish" in now)
-        folded = fdb and every_place_gone and folded_into(quest_id, was, old_quests, new_quests)
+        folded = fdb and every_place_gone and folded_into(fdb, quest_id, was, old_quests, new_quests)
         if every_place_gone and not excused:
             if fdb and quest_id not in (fdb.get("quests") or {}):
                 report(label, "lost every place: forever-db has no such quest")

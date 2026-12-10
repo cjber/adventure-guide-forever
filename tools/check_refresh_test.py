@@ -260,7 +260,10 @@ class CompareTest(unittest.TestCase):
         regressions, reports = self.compare(
             {6: {"side": 2, "next": 7, "start": PLACE, "finish": PLACE}, 8: {"side": 1, "next": 7, "start": PLACE}},
             {6: {"side": 2, "next": 7}, 8: {"side": 3, "next": 7, "start": PLACE}},
-            fdb={"quests": {6: {"id": 6}}},
+            fdb={
+                "quests": {6: {"id": 6, "title": "Bodley"}, 8: {"id": 8, "title": "Bodley"}},
+                "ends": {6: [("npc", 16033)], 8: [("npc", 16033)]},
+            },
         )
         self.assertEqual(regressions, [])
         self.assertTrue(
@@ -274,10 +277,36 @@ class CompareTest(unittest.TestCase):
         regressions, _ = self.compare(
             {6: {"side": 2, "next": 7, "start": PLACE, "finish": PLACE}, 8: {"side": 3, "next": 7, "start": PLACE}},
             {6: {"side": 2, "next": 7}, 8: {"side": 3, "next": 7, "start": PLACE}},
-            fdb={"quests": {6: {"id": 6}}},
+            fdb={
+                "quests": {6: {"id": 6, "title": "Bodley"}, 8: {"id": 8, "title": "Bodley"}},
+                "ends": {6: [("npc", 16033)], 8: [("npc", 16033)]},
+            },
         )
         self.assertEqual(len(regressions), 1)
         self.assertIn("lost every place", regressions[0][1])
+
+    def test_a_sibling_forever_db_does_not_twin_still_loses_every_place_as_a_regression(self):
+        lost = {6: {"side": 2, "next": 7, "start": PLACE, "finish": PLACE}, 8: {"side": 1, "next": 7, "start": PLACE}}
+        widened = {6: {"side": 2, "next": 7}, 8: {"side": 3, "next": 7, "start": PLACE}}
+        quests = {6: {"id": 6, "title": "Bodley"}, 8: {"id": 8, "title": "Bodley"}}
+        for fdb in (
+            {"quests": {**quests, 8: {"id": 8, "title": "Other"}}, "ends": {6: [("npc", 9)], 8: [("npc", 9)]}},
+            {"quests": quests, "ends": {6: [("npc", 9)], 8: [("npc", 10)]}},
+        ):
+            regressions, _ = self.compare(lost, widened, fdb=fdb)
+            self.assertEqual(len(regressions), 1)
+            self.assertIn("lost every place", regressions[0][1])
+
+    def test_a_twin_whose_new_side_misses_the_lost_side_still_loses_every_place_as_a_regression(self):
+        regressions, _ = self.compare(
+            {6: {"side": 2, "next": 7, "start": PLACE, "finish": PLACE}, 8: {"side": 2, "next": 7, "start": PLACE}},
+            {6: {"side": 2, "next": 7}, 8: {"side": 1, "next": 7, "start": PLACE}},
+            fdb={
+                "quests": {6: {"id": 6, "title": "Bodley"}, 8: {"id": 8, "title": "Bodley"}},
+                "ends": {6: [("npc", 16033)], 8: [("npc", 16033)]},
+            },
+        )
+        self.assertEqual(len(regressions), 1)
 
     def test_a_lost_breadcrumb_is_a_regression(self):
         regressions, _ = self.compare({6: {"breadcrumb": 484, "finish": PLACE}}, {6: {"finish": PLACE}})
