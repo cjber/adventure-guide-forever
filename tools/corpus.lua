@@ -20,6 +20,8 @@ local h = harness.load({
 	questiedb = { library = lib },
 	-- The corpus keeps only what QuestieDB carries, never the test client facts.
 	clientFacts = false,
+	-- The character questiedb_load.lua pins: an Alliance warrior (the harness defaults to a Horde one).
+	player = { faction = "Alliance" },
 	setup = function(loaded)
 		loaded.metadata.QuestieDB = { Version = tag, ["X-Flavor"] = "Forever" }
 	end,

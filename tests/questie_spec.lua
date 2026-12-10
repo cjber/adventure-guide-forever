@@ -213,6 +213,57 @@ do
 	equal(object.npc, nil, "an object is no NPC")
 	equal(placed.ns.Data.quests[900005].start.z, nil, "two spawns carry no height")
 end
+-- A quest both sides take is placed at a giver friendly to the player's side, not the lowest map's (a hostile city).
+-- A quest only the other side's giver starts keeps that place.
+do
+	local fake = Fake()
+	fake.zones.area[25] = 1450
+	fake.zones.area[26] = 1454
+	fake.zones.area[27] = 1455
+	fake.npcs[230317] = {
+		name = "Mokvar",
+		spawns = { [26] = { { 50, 50 } } },
+		zoneID = 26,
+		friendlyToFaction = "H",
+	}
+	fake.npcs[230319] = {
+		name = "Deliana",
+		spawns = { [27] = { { 50, 50 } } },
+		zoneID = 27,
+		friendlyToFaction = "A",
+	}
+	fake.quests[900010] = {
+		name = "Both sides",
+		questLevel = 10,
+		requiredLevel = 1,
+		startedBy = { { 230317, 230319 } },
+		finishedBy = { { 230317, 230319 } },
+		zoneOrSort = 25,
+	}
+	fake.quests[900011] = {
+		name = "Horde only",
+		questLevel = 10,
+		requiredLevel = 1,
+		startedBy = { { 230317 } },
+		zoneOrSort = 25,
+	}
+	for _, side in ipairs({ { "Alliance", "Deliana" }, { "Horde", "Mokvar" } }) do
+		local sided = harness.load({
+			questiedb = fake,
+			setup = function(loaded)
+				Policy(loaded)
+				loaded.G.UnitFactionGroup = function()
+					return side[1], side[1]
+				end
+			end,
+		})
+		equal(#sided.errors, 0, side[1] .. " giver side: errors")
+		local quest = sided.ns.Data.quests[900010]
+		equal(quest.start.name, side[2], side[1] .. " starts at its own side's giver")
+		equal(quest.finish.name, side[2], side[1] .. " finishes at its own side's giver")
+		equal(sided.ns.Data.quests[900011].start.name, "Mokvar", side[1] .. " keeps a place only the other side offers")
+	end
+end
 -- A QuestieDB without NPC levels still builds: only the spots' level weighting (#152) is lost.
 do
 	local fake = Fake()
