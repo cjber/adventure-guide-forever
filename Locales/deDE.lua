@@ -473,7 +473,8 @@ L["UNAVAILABLE_IN_COMBAT"] = "Im Kampf nicht verfügbar"
 L["UNLISTED"] =
 	"Dieses Land hat Geschichten, die der Führer noch nicht kennt; achtet auf das „!“ über Questgebern."
 L["UPDATED_TO"] = "aktualisiert auf %s. %s"
-L["WHATS_NEW"] = "Meine verfolgten Quests startet dort, wo du bist." -- mt
+L["WHATS_NEW"] =
+	"Questdaten auf QuestieDB 1.1.12 aktualisiert, mit einer neuen Dungeonkarte und Questreihen, die sich der Reihe nach öffnen." -- mt
 L["WHY_ALLIANCE"] = "Nur Allianz"
 L["WHY_BREADCRUMB"] = "Nur bis Ihr %s annehmt"
 L["WHY_CHOSE"] = "Ihr habt stattdessen %s gewählt"
