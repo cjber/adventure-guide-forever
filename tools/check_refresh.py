@@ -13,6 +13,15 @@ A lost place is only reported when forever-db puts that giver outside the map th
 QuestieDB dropped a stand-in spawn), and a required quest that becomes an any-of link is only reported when
 forever-db lists it as one.
 
+With forever-db supplied, four further corrections are reported rather than failed, each only with the data that
+makes it a correction:
+- a quest that lost every place forever-db does not record at all: the new QuestieDB retired its ids;
+- a dropped required or any-of link when the new corpus's own links are exactly forever-db's: a link forever-db
+  records as a breadcrumb also needs the new corpus to name this quest as that quest's breadcrumb;
+- a dropped start when forever-db starts the quest only from an item, so there is no giver's place to keep;
+- a quest that lost every place when another quest now covers its side: that quest shares the same next quest,
+  keeps a start, and its side changed to cover the lost quest's side where it did not before.
+
 Reports include gains, moved places, changed quest fields, added or removed quests and books, and how many quests
 still lack XP after fills. Every regression prints the quest's forever-db evidence. The zip supplied by --fdb or
 fetched using tools/fdb_pin.py is verified against FDB_SHA256 before it is read.
@@ -184,6 +193,50 @@ def fdb_any_of(fdb, quest_id, link):
     )
 
 
+def follows_fdb(fdb, quest_id, link, now, new_quests):
+    """Whether forever-db's own links for `quest_id` are the new corpus's links exactly, so a dropped link is the
+    correction: the raw `pre` and `preAny` sets equal forever-db's non-breadcrumb all and any sets. A link forever-db
+    records as a breadcrumb of the quest also needs the new corpus to carry the reverse breadcrumb, or the loss stays
+    a regression."""
+    links = (fdb.get("prereqs") or {}).get(quest_id) or ()
+    if not links:
+        return False
+    all_of = {row["pre"] for row in links if row.get("mode") == "all" and not row.get("breadcrumb")}
+    any_of = {row["pre"] for row in links if row.get("mode") == "any" and not row.get("breadcrumb")}
+    if set(now.get("pre") or ()) != all_of or set(now.get("preAny") or ()) != any_of:
+        return False
+    if any(row.get("breadcrumb") and row.get("pre") == link for row in links):
+        return (new_quests.get(link) or {}).get("breadcrumb") == quest_id
+    return True
+
+
+def item_start(fdb, quest_id):
+    """Whether forever-db starts the quest only from an item, so a dropped start has no giver's place to keep."""
+    starts = (fdb.get("starts") or {}).get(quest_id) or ()
+    return bool(starts) and all(kind == "item" for kind, _ in starts)
+
+
+def covers_side(side, target):
+    """Whether a quest of `side` is open to a player of `target`'s side: side 3 is both sides, side s covers s."""
+    return side in (3, target)
+
+
+def folded_into(quest_id, was, old_quests, new_quests):
+    """The quest that now covers the lost quest's side, or None: one in the new corpus with the same non-nil `next`,
+    a start, and a side change that newly covers the lost quest's side."""
+    next_id, side = was.get("next"), was.get("side")
+    if next_id is None:
+        return None
+    for other_id, other in sorted(new_quests.items()):
+        if other_id == quest_id or other.get("next") != next_id or "start" not in other:
+            continue
+        before, after = (old_quests.get(other_id) or {}).get("side"), other.get("side")
+        if before == after or not covers_side(after, side) or covers_side(before, side):
+            continue
+        return other_id
+    return None
+
+
 def left_place(fdb, maps, quest_id, role, old_place):
     """Where forever-db puts the quest's `role` ("start" or "end") givers when none of them stands on the map the old
     corpus placed it on, or None. The old place was then a stand-in the new QuestieDB no longer repeats, so the loss
@@ -237,7 +290,8 @@ def prerequisites(quest, quests, horde_quest):
 def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
     """The refresh's regressions, which fail it, and its other changes, which are only reported: a regression is a
     (quest id, line) pair, so its forever-db evidence can be printed once per quest. With `fdb` and `maps`, a lost
-    place forever-db puts outside the old place's map is a report."""
+    place forever-db puts outside the old place's map is a report. With `fdb`, a retired quest, a dropped link the new
+    corpus matches forever-db on, an item-only start and a line folded into a both-sides quest are reports too."""
     regressions, reports = [], []
 
     def regression(quest_id, label, text):
@@ -250,22 +304,30 @@ def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
         was, now = old_quests[quest_id], new_quests[quest_id]
         label = f'quest {quest_id} "{now.get("title")}"'
         lost = [place for place in ("start", "finish") if place in was and place not in now]
-        corrected = {}
+        # Each lost place that a source explains, with the report text to print for it.
+        excused = {}
         for place in lost:
             where = (
                 fdb and maps and left_place(fdb, maps, quest_id, "end" if place == "finish" else "start", was[place])
             )
             if where:
-                corrected[place] = where
-        if ("start" in was or "finish" in was) and not ("start" in now or "finish" in now) and not corrected:
-            regression(quest_id, label, "lost every place it had (start and finish are both gone)")
+                excused[place] = f" on map {was[place]['map']}: forever-db has the giver on {where}"
+        if fdb and "start" in lost and item_start(fdb, quest_id):
+            excused["start"] = ": forever-db starts it from an item"
+        every_place_gone = ("start" in was or "finish" in was) and not ("start" in now or "finish" in now)
+        folded = fdb and every_place_gone and folded_into(quest_id, was, old_quests, new_quests)
+        if every_place_gone and not excused:
+            if fdb and quest_id not in (fdb.get("quests") or {}):
+                report(label, "lost every place: forever-db has no such quest")
+            elif folded:
+                title = new_quests[folded].get("title")
+                report(label, f'lost every place: quest {folded} "{title}" now starts it for both sides')
+            else:
+                regression(quest_id, label, "lost every place it had (start and finish are both gone)")
         else:
             for place in ("start", "finish"):
-                if place in corrected:
-                    report(
-                        label,
-                        f"lost its {place} on map {was[place]['map']}: forever-db has the giver on {corrected[place]}",
-                    )
+                if place in excused:
+                    report(label, f"lost its {place}{excused[place]}")
                 elif place in was and place not in now:
                     regression(quest_id, label, f"dropped its {place}")
                 elif place in now and place not in was:
@@ -284,6 +346,8 @@ def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
             for link in sorted(had - has):
                 if field == "pre" and link in has_any_links and fdb_any_of(fdb, quest_id, link):
                     report(label, f"moved pre {link} into preAny")
+                elif fdb and follows_fdb(fdb, quest_id, link, now, new_quests):
+                    report(label, f"dropped {field} {link}: the new links are forever-db's own")
                 else:
                     regression(quest_id, label, f"dropped {field} {link}")
             for link in sorted(has - had):
