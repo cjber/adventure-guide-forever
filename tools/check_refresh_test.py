@@ -193,10 +193,120 @@ class CompareTest(unittest.TestCase):
 
     def test_a_place_forever_db_keeps_inside_the_old_map_is_a_regression(self):
         maps = {1429: (1, 50.0, 50.0, 100.0, 100.0)}
-        fdb = {"starts": {6: [("npc", 9)]}, "ends": {}, "spawns": {("npc", 9): [{"map": 1, "x": 60, "y": 40}]}}
+        fdb = {
+            "quests": {6: {"id": 6}},
+            "starts": {6: [("npc", 9)]},
+            "ends": {},
+            "spawns": {("npc", 9): [{"map": 1, "x": 60, "y": 40}]},
+        }
         regressions, _ = self.compare({6: {"start": PLACE}}, {6: {}}, fdb=fdb, maps=maps)
         self.assertEqual(len(regressions), 1)
         self.assertIn("lost every place", regressions[0][1])
+
+    def test_a_quest_forever_db_does_not_record_is_a_report_when_it_loses_every_place(self):
+        regressions, reports = self.compare({6: {"start": PLACE, "finish": PLACE}}, {6: {}}, fdb={"quests": {}})
+        self.assertEqual(regressions, [])
+        self.assertTrue(any("lost every place: forever-db has no such quest" in line for line in reports))
+
+    def test_a_quest_forever_db_records_still_loses_every_place_as_a_regression(self):
+        regressions, _ = self.compare({6: {"start": PLACE, "finish": PLACE}}, {6: {}}, fdb={"quests": {6: {"id": 6}}})
+        self.assertEqual(len(regressions), 1)
+        self.assertIn("lost every place", regressions[0][1])
+
+    def test_links_that_match_forever_db_exactly_excuse_a_dropped_prereq(self):
+        fdb = {"prereqs": {6: [{"pre": 18, "mode": "all"}]}}
+        regressions, reports = self.compare({6: {"pre": [17]}}, {6: {"pre": [18]}}, fdb=fdb)
+        self.assertEqual(regressions, [])
+        self.assertTrue(any("dropped pre 17: the new links are forever-db's own" in line for line in reports))
+
+    def test_new_links_that_differ_from_forever_db_keep_a_dropped_prereq_a_regression(self):
+        fdb = {"prereqs": {6: [{"pre": 18, "mode": "all"}]}}
+        regressions, _ = self.compare({6: {"pre": [17]}}, {6: {"pre": [19]}}, fdb=fdb)
+        self.assertEqual(regressions, [(6, 'quest 6 "Bounty on Garrick Padfoot": dropped pre 17')])
+
+    def test_a_dropped_prereq_is_a_report_when_forever_db_makes_it_a_breadcrumb_too(self):
+        fdb = {"prereqs": {6: [{"breadcrumb": True, "mode": "all", "pre": 18}]}}
+        regressions, reports = self.compare(
+            {6: {"pre": [18]}, 18: {}},
+            {6: {}, 18: {"breadcrumb": 6}},
+            fdb=fdb,
+        )
+        self.assertEqual(regressions, [])
+        self.assertTrue(any("dropped pre 18: the new links are forever-db's own" in line for line in reports))
+
+    def test_a_breadcrumb_link_without_the_reverse_breadcrumb_stays_a_regression(self):
+        fdb = {"prereqs": {6: [{"breadcrumb": True, "mode": "all", "pre": 18}]}}
+        regressions, _ = self.compare({6: {"pre": [18]}, 18: {}}, {6: {}, 18: {}}, fdb=fdb)
+        self.assertEqual(regressions, [(6, 'quest 6 "Bounty on Garrick Padfoot": dropped pre 18')])
+
+    def test_a_start_forever_db_takes_only_from_an_item_is_a_report(self):
+        fdb = {"starts": {6: [("item", 281147)]}}
+        regressions, reports = self.compare({6: {"start": PLACE, "finish": PLACE}}, {6: {"finish": PLACE}}, fdb=fdb)
+        self.assertEqual(regressions, [])
+        self.assertTrue(any("lost its start: forever-db starts it from an item" in line for line in reports))
+
+    def test_an_item_start_also_explains_the_only_place_a_quest_had(self):
+        fdb = {"starts": {6: [("item", 281147)]}}
+        regressions, reports = self.compare({6: {"start": PLACE}}, {6: {}}, fdb=fdb)
+        self.assertEqual(regressions, [])
+        self.assertTrue(any("lost its start: forever-db starts it from an item" in line for line in reports))
+
+    def test_a_start_with_an_npc_giver_in_forever_db_stays_a_regression(self):
+        fdb = {"starts": {6: [("item", 281147), ("npc", 9)]}}
+        regressions, _ = self.compare({6: {"start": PLACE, "finish": PLACE}}, {6: {"finish": PLACE}}, fdb=fdb)
+        self.assertEqual(regressions, [(6, 'quest 6 "Bounty on Garrick Padfoot": dropped its start')])
+
+    def test_a_quest_another_quest_now_covers_for_both_sides_is_a_report(self):
+        regressions, reports = self.compare(
+            {6: {"side": 2, "next": 7, "start": PLACE, "finish": PLACE}, 8: {"side": 1, "next": 7, "start": PLACE}},
+            {6: {"side": 2, "next": 7}, 8: {"side": 3, "next": 7, "start": PLACE}},
+            fdb={
+                "quests": {6: {"id": 6, "title": "Bodley"}, 8: {"id": 8, "title": "Bodley"}},
+                "ends": {6: [("npc", 16033)], 8: [("npc", 16033)]},
+            },
+        )
+        self.assertEqual(regressions, [])
+        self.assertTrue(
+            any(
+                'lost every place: quest 8 "Bounty on Garrick Padfoot" now starts it for both sides' in line
+                for line in reports
+            )
+        )
+
+    def test_a_quest_whose_sibling_keeps_its_side_still_loses_every_place_as_a_regression(self):
+        regressions, _ = self.compare(
+            {6: {"side": 2, "next": 7, "start": PLACE, "finish": PLACE}, 8: {"side": 3, "next": 7, "start": PLACE}},
+            {6: {"side": 2, "next": 7}, 8: {"side": 3, "next": 7, "start": PLACE}},
+            fdb={
+                "quests": {6: {"id": 6, "title": "Bodley"}, 8: {"id": 8, "title": "Bodley"}},
+                "ends": {6: [("npc", 16033)], 8: [("npc", 16033)]},
+            },
+        )
+        self.assertEqual(len(regressions), 1)
+        self.assertIn("lost every place", regressions[0][1])
+
+    def test_a_sibling_forever_db_does_not_twin_still_loses_every_place_as_a_regression(self):
+        lost = {6: {"side": 2, "next": 7, "start": PLACE, "finish": PLACE}, 8: {"side": 1, "next": 7, "start": PLACE}}
+        widened = {6: {"side": 2, "next": 7}, 8: {"side": 3, "next": 7, "start": PLACE}}
+        quests = {6: {"id": 6, "title": "Bodley"}, 8: {"id": 8, "title": "Bodley"}}
+        for fdb in (
+            {"quests": {**quests, 8: {"id": 8, "title": "Other"}}, "ends": {6: [("npc", 9)], 8: [("npc", 9)]}},
+            {"quests": quests, "ends": {6: [("npc", 9)], 8: [("npc", 10)]}},
+        ):
+            regressions, _ = self.compare(lost, widened, fdb=fdb)
+            self.assertEqual(len(regressions), 1)
+            self.assertIn("lost every place", regressions[0][1])
+
+    def test_a_twin_whose_new_side_misses_the_lost_side_still_loses_every_place_as_a_regression(self):
+        regressions, _ = self.compare(
+            {6: {"side": 2, "next": 7, "start": PLACE, "finish": PLACE}, 8: {"side": 2, "next": 7, "start": PLACE}},
+            {6: {"side": 2, "next": 7}, 8: {"side": 1, "next": 7, "start": PLACE}},
+            fdb={
+                "quests": {6: {"id": 6, "title": "Bodley"}, 8: {"id": 8, "title": "Bodley"}},
+                "ends": {6: [("npc", 16033)], 8: [("npc", 16033)]},
+            },
+        )
+        self.assertEqual(len(regressions), 1)
 
     def test_a_lost_breadcrumb_is_a_regression(self):
         regressions, _ = self.compare({6: {"breadcrumb": 484, "finish": PLACE}}, {6: {"finish": PLACE}})
