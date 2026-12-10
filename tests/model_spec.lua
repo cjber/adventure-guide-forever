@@ -1783,7 +1783,8 @@ equal(count > 3000, true, "full dataset loaded")
 -- v1.1.0 adds 11, across eight instances from Blackfathom Deeps to The Hall of Thanes, and v1.1.4 five more, from
 -- Gnomeregan to Razorfen Downs; no raid.
 -- QuestieDB v1.1.10 flags 15 each in Alcaz Prison and Krol'dok Stronghold, 11 in Blackmaw Hold, eight in
--- The Drowned City, and Libram of Binding (98685) in Dire Maul.
+-- The Drowned City, and Libram of Binding (98685) in Dire Maul. v1.1.12 files six under The Shaper's Terrace (area
+-- 16985, where forever-db has them too).
 do
 	local flagged, raids = 0, 0
 	for _, q in pairs(ns.Data.quests) do
@@ -1792,7 +1793,7 @@ do
 			assert(ns.Data.instances[q.dungeon].name ~= "", q.title)
 		end
 	end
-	equal(flagged, 662, "dungeon and raid quests flagged")
+	equal(flagged, 668, "dungeon and raid quests flagged")
 	equal(raids, 283, "raid quests flagged")
 end
 -- Raid quests filed outdoors (typed Raid) are on no card, nor is a raid's quest given outdoors under its instance:
@@ -1916,9 +1917,9 @@ do
 			end
 		end
 	end
-	equal(#heads, 1058, "walk: chain heads in the data")
-	equal(totals, 852, "walk: heads whose total the data proves")
-	equal(textOnly, 206, "walk: heads shown as a chapter only")
+	equal(#heads, 1124, "walk: chain heads in the data")
+	equal(totals, 864, "walk: heads whose total the data proves")
+	equal(textOnly, 260, "walk: heads shown as a chapter only")
 	equal(#heads - totals - textOnly, 0, "walk: heads whose next dangles at once")
 end
 
