@@ -10,6 +10,20 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.13.6] - 2026-12-10
+
+### Changed
+
+- **Quest data is refreshed to QuestieDB 1.1.12.**
+  - The Shaper's Terrace now has a dungeon card, with its six quests.
+  - The Tier 0.5 class quests start from Mokvar in Orgrimmar and Deliana in Ironforge.
+  - The Azshara and Timbermaw Hold quest lines now unlock in order rather than all at once.
+  - The Lord Valthalak amulet quests show only for the classes that can take them.
+
+### Fixed
+
+- **A quest both factions can take now sends you to your own faction's quest giver.** When a quest has a giver in each capital, the guide points at the one in yours instead of the other faction's city.
+
 ## [1.13.5] - 2026-12-09
 
 <!-- forever-core-sync -->
