@@ -475,7 +475,8 @@ L["UNAVAILABLE_IN_COMBAT"] = "Indisponible en combat"
 L["UNLISTED"] =
 	"Cette terre a des histoires que le guide ne connaît pas encore ; cherchez le « ! » au-dessus des donneurs de quêtes."
 L["UPDATED_TO"] = "mis à jour en %s. %s"
-L["WHATS_NEW"] = "Mes quêtes suivies part de l'endroit où vous êtes." -- mt
+L["WHATS_NEW"] =
+	"Données de quêtes mises à jour vers QuestieDB 1.1.12, avec une nouvelle carte de donjon et des suites qui se débloquent dans l'ordre." -- mt
 L["WHY_ALLIANCE"] = "Alliance uniquement"
 L["WHY_BREADCRUMB"] = "Seulement jusqu’à ce que vous preniez %s"
 L["WHY_CHOSE"] = "Vous avez choisi %s à la place"

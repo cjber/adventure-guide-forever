@@ -469,7 +469,8 @@ L["UNAVAILABLE_IN_COMBAT"] = "Indisponível em combate"
 L["UNLISTED"] =
 	'Esta terra tem histórias que o guia ainda não conhece; procure o "!" sobre os recrutadores de missões.'
 L["UPDATED_TO"] = "atualizado para %s. %s"
-L["WHATS_NEW"] = "Minhas missões rastreadas começa de onde você está." -- mt
+L["WHATS_NEW"] =
+	"Dados de missões atualizados para o QuestieDB 1.1.12, com um novo cartão de masmorra e cadeias que abrem em ordem." -- mt
 L["WHY_ALLIANCE"] = "Só Aliança"
 L["WHY_BREADCRUMB"] = "Só até você aceitar %s"
 L["WHY_CHOSE"] = "Você escolheu %s no lugar"
