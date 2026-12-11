@@ -32,9 +32,9 @@ BOOK_FIXTURE = CORPUS / "books.lua"
 # QuestieDB's Forever release, pinned to the tag, the asset name and the asset's sha256. QuestieDB renamed its
 # assets at v1.0.11 to QuestieDB-<version>-<flavour>.zip, so the asset name is pinned beside the tag and moved by
 # tools/refresh_pins.py. The refresh workflow moves all three.
-QUESTIEDB_TAG = "v1.1.12"
-QUESTIEDB_ASSET = "QuestieDB-1.1.12-Forever.zip"
-QUESTIEDB_SHA256 = "1655d0cd8eb0354f3b0cbcc4b709cc51b14dfde514208b3c4f851b503f45e070"
+QUESTIEDB_TAG = "v1.1.13"
+QUESTIEDB_ASSET = "QuestieDB-1.1.13-Forever.zip"
+QUESTIEDB_SHA256 = "1ca5cf60cc62e85edf01d2c29a432a956d761dff00f59a25165abec1043a4c05"
 QUESTIEDB_URL = f"https://github.com/Questie/QuestieDB/releases/download/{QUESTIEDB_TAG}/{QUESTIEDB_ASSET}"
 
 
