@@ -475,8 +475,7 @@ L["UNAVAILABLE_IN_COMBAT"] = "Indisponible en combat"
 L["UNLISTED"] =
 	"Cette terre a des histoires que le guide ne connaît pas encore ; cherchez le « ! » au-dessus des donneurs de quêtes."
 L["UPDATED_TO"] = "mis à jour en %s. %s"
-L["WHATS_NEW"] =
-	"Les suites d'une chaîne qu'on ne peut suivre que d'une façon restent fermées une fois l'autre choisie." -- mt
+L["WHATS_NEW"] = "Le suivi des objectifs affiche le temps restant d'une quête à durée limitée." -- mt
 L["WHY_ALLIANCE"] = "Alliance uniquement"
 L["WHY_BREADCRUMB"] = "Seulement jusqu’à ce que vous preniez %s"
 L["WHY_CHOSE"] = "Vous avez choisi %s à la place"
