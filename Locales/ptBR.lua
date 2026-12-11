@@ -470,7 +470,7 @@ L["UNLISTED"] =
 	'Esta terra tem histórias que o guia ainda não conhece; procure o "!" sobre os recrutadores de missões.'
 L["UPDATED_TO"] = "atualizado para %s. %s"
 L["WHATS_NEW"] =
-	"Dados de missões atualizados para o QuestieDB 1.1.12, com um novo cartão de masmorra e cadeias que abrem em ordem." -- mt
+	"As missões seguintes de uma cadeia que só pode ser seguida de um jeito ficam fechadas quando você escolhe o outro." -- mt
 L["WHY_ALLIANCE"] = "Só Aliança"
 L["WHY_BREADCRUMB"] = "Só até você aceitar %s"
 L["WHY_CHOSE"] = "Você escolheu %s no lugar"

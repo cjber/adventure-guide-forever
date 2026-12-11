@@ -10,6 +10,16 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.13.7] - 2026-12-11
+
+### Changed
+
+- Ships with the same shared code as your other Forever addons, so they keep working together.
+
+### Fixed
+
+- **Follow-up quests of a chain you can only take one way stay closed once you pick the other way.** With the latest QuestieDB, quests such as the warlock's Devourer of Souls follow-ups are no longer suggested after you start the other city's version of the chain.
+
 ## [1.13.6] - 2026-12-10
 
 ### Changed
