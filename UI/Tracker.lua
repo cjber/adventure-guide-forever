@@ -573,11 +573,36 @@ function ModuleMixin:LayoutContentsBase()
 		return
 	end
 	local guiding = ns.Integrations.Guiding()
+	-- A live quest timer draws the game tracker's own countdown bar (#1078): the client's clock, ticking and colours,
+	-- anchored on the cached deadline so the bar and the route's order never disagree. A bar hangs under the block's
+	-- last line, so a block that names each quest draws each quest's own bar, and any other draws them all under its
+	-- first line. The entry is the route's snapshot's, so the tracker walks no quest log of its own (snapshot_spec).
+	---@param id integer
+	local function TimerBar(id)
+		local entry = ns.Snapshot().log[id]
+		if entry and entry.deadline and entry.timeAllowed then
+			block:AddTimerBar(entry.timeAllowed, entry.deadline - entry.timeAllowed)
+		end
+	end
+	-- The quests whose own lines the block draws; their bars go in that loop.
+	local listed = step.kind == "area" or step.kind == "dungeon" or (guiding and #step.quests > 1)
+	local placed = listed
+	-- The step's bars for a block with no quest lines, under the first line it lays out: AddTimerBar places nothing
+	-- above the block's first line, so a layout with no line yet waits for one.
+	local function Timers()
+		if placed or line == 0 then
+			return
+		end
+		placed = true
+		for _, questID in ipairs(step.quests) do
+			TimerBar(questID)
+		end
+	end
 	-- A dungeon card's current step says which chain it belongs to, and how far that chain has come. The story's
 	-- chapter already has its own line above, so this is only for a dungeon's chains.
 	local journey = ns.CurrentJourney()
 	local chain = journey and journey.kind == "dungeon" and step.chapter or nil
-	if step.kind == "area" or step.kind == "dungeon" or (guiding and #step.quests > 1) then
+	if listed then
 		for _, questID in ipairs(step.quests) do
 			line = line + 1
 			block:AddObjective(line, QuestLine(step, questID))
@@ -588,6 +613,7 @@ function ModuleMixin:LayoutContentsBase()
 					block:AddObjective(line, GRAY_FONT_COLOR:WrapTextInColorCode(ns.StepStyle.Step(step, text)))
 				end
 			end
+			TimerBar(questID)
 		end
 	end
 	if guiding then
@@ -595,13 +621,17 @@ function ModuleMixin:LayoutContentsBase()
 			line = line + 1
 			block:AddObjective(line, step.reason)
 		end
+		Timers()
 		if chain then
 			line = line + 1
 			block:AddObjective(line, GRAY_FONT_COLOR:WrapTextInColorCode(chain))
 		end
+		Timers()
 		line = GroupLines(block, step, line)
+		Timers()
 		line = NpcHint(block, step, line)
 		Preview(block, step, line)
+		Timers()
 		self:LayoutBlock(block)
 		return
 	end
@@ -618,6 +648,7 @@ function ModuleMixin:LayoutContentsBase()
 		line = line + 1
 		block:AddObjective(line, ns.StepStyle.Step(step, place))
 	end
+	Timers()
 	local resume = ns.Resume(step)
 	-- A lone hand-in, a turn-in or a town's, is titled "Turn in: %s" (L.TURN_IN), which already says it is ready.
 	local handIn = step.kind == "turnin"
@@ -639,11 +670,14 @@ function ModuleMixin:LayoutContentsBase()
 		line = line + 1
 		block:AddObjective(line, ns.StepStyle.Step(step, reason))
 	end
+	Timers()
 	if chain then
 		line = line + 1
 		block:AddObjective(line, GRAY_FONT_COLOR:WrapTextInColorCode(chain))
 	end
+	Timers()
 	line = GroupLines(block, step, line)
+	Timers()
 	local lit = false
 	for _, giver in ipairs(step.checklist or {}) do
 		line = line + 1
@@ -658,6 +692,7 @@ function ModuleMixin:LayoutContentsBase()
 	line = TravelLines(block, step, line)
 	line = NpcHint(block, step, line)
 	Preview(block, step, line)
+	Timers()
 	self:LayoutBlock(block)
 end
 

@@ -1163,6 +1163,18 @@ function harness.load(options)
 						end,
 					}
 				end
+				-- ObjectiveTrackerBlockMixin:AddTimerBar (#1078): under the last line, nil without one; each call is
+				-- recorded in block.timers as {key, duration, startTime}, in call order.
+				block.AddTimerBar = function(this, duration, startTime)
+					local key = this.last
+					if key == nil then
+						return nil
+					end
+					this.timers = this.timers or {}
+					this.timers[#this.timers + 1] = { key = key, duration = duration, startTime = startTime }
+					this.height = this.height + 25
+					return {}
+				end
 				self.liveBlocks[id] = block
 			end
 			block.used = true
@@ -1202,7 +1214,7 @@ function harness.load(options)
 			self.availableHeight, self.contentsHeight = h.trackerRoom or math.huge, 0
 			for _, block in pairs(self.liveBlocks) do
 				block.used, block.lines, block.order, block.dashes = false, {}, {}, {}
-				block.bars, block.last = nil, nil
+				block.bars, block.last, block.timers = nil, nil, nil
 				block.full, block.styles, block.height = {}, {}, 0
 				for _, line in pairs(block.frames) do
 					line.used = false

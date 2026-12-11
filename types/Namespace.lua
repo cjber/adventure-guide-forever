@@ -177,6 +177,7 @@
 ---@field failed? boolean the client marks it failed (C_QuestLog.IsFailed); never ready to hand in and never urgent
 ---@field deadline? number absolute GetTime() when its live quest timer runs out (C_QuestLog.GetTimeAllowed), cached
 --- per timer; nil when it has none, is expired, failed or was handed in
+---@field timeAllowed? number that timer's total seconds, set with `deadline`: the tracker's countdown bar's duration
 ---@field level integer
 ---@field groupSize? integer the group size the quest log suggests, when it is 2 or more (C_QuestLog.GetInfo suggestedGroup)
 ---@field map? integer where to go next, from C_QuestLog.GetNextWaypoint: the live client gives one only once finished

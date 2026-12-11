@@ -56,6 +56,7 @@ ns.Credits = {
 		{ name = "sirbobbydanger", what = "Your custom order stays with the right town visit" },
 		{ name = "vladsnz", what = "Move steps with a controller" },
 		{ name = "t0mj4nk1ns", what = "Outgrown zones offered with the setting on" },
+		{ name = "t0mj4nk1ns", what = "Time left shown on timed quests in the tracker" },
 		{
 			name = "BulletProof187",
 			what = "Tracked journeys start nearby and keep manual order through hand-in updates",

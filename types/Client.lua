@@ -324,6 +324,8 @@ InputUtil = nil
 ---@field AddObjective fun(self: AGFTrackerBlock, index: integer|string, text: string, ...: any)
 -- The stock ObjectiveTrackerProgressBarTemplate under the line added last.
 ---@field AddProgressBar fun(self: AGFTrackerBlock, id: string): {SetPercent: fun(self: table, percent: number)}?
+-- The stock ObjectiveTrackerTimerBarTemplate under the line added last, the game's own countdown; nil without a line.
+---@field AddTimerBar fun(self: AGFTrackerBlock, duration: number, startTime: number): table?
 
 -- Blizzard_ObjectiveTrackerModule.xml: the module's own header, with its title and collapse button.
 ---@class AGFTrackerHeader : Frame
