@@ -318,6 +318,31 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(len(regressions), 1)
         self.assertIn("dropped its group", regressions[0][1])
 
+    def test_a_place_the_new_corpus_names_only_by_an_area_is_a_report(self):
+        regressions, reports = self.compare(
+            {6: {"start": PLACE, "finish": PLACE}},
+            {6: {"unplaced": {"start": [1584], "finish": [1584]}}},
+        )
+        self.assertEqual(regressions, [])
+        for role in ("start", "finish"):
+            self.assertTrue(
+                any(
+                    f"lost its {role}: QuestieDB now names its giver only inside area 1584, with no spot" in line
+                    for line in reports
+                ),
+                reports,
+            )
+
+    def test_a_lost_place_the_new_corpus_does_not_leave_unplaced_is_a_regression(self):
+        regressions, reports = self.compare(
+            {6: {"start": PLACE, "finish": PLACE}},
+            {6: {"unplaced": {"start": [1584]}}},
+        )
+        self.assertEqual(regressions, [(6, 'quest 6 "Bounty on Garrick Padfoot": dropped its finish')])
+        self.assertTrue(
+            any("lost its start: QuestieDB now names its giver only inside area 1584" in line for line in reports)
+        )
+
     def test_a_lost_xp_is_a_regression(self):
         regressions, _ = self.compare({6: {"xp": 335, "finish": PLACE}}, {6: {"finish": PLACE}})
         self.assertEqual(len(regressions), 1)

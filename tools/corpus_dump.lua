@@ -2,8 +2,8 @@
 -- then one per book, with only the fields the guard compares. Run as:
 --   luajit tools/corpus_dump.lua <corpus-dir> <out.jsonl>
 -- <corpus-dir> holds quests.lua (a table keyed by quest id) and books.lua (a list), as tools/gen_corpus.py writes
--- them; absent fields are left out of the line. JSON is hand-rolled (LuaJIT ships no cjson) and object keys are
--- sorted, so the same corpus dumps byte for byte identically.
+-- them, and towns.lua for the `unplaced` roles when the corpus has it; absent fields are left out of the line. JSON is
+-- hand-rolled (LuaJIT ships no cjson) and object keys are sorted, so the same corpus dumps byte for byte identically.
 local corpus, output = ...
 if not corpus or not output then
 	error("usage: luajit tools/corpus_dump.lua <corpus-dir> <out.jsonl>")
@@ -92,6 +92,10 @@ local function dump_ids(ids)
 	return list
 end
 
+-- towns.lua's quest roles that QuestieDB names only by a placeholder spawn, read once the corpus is loaded. A corpus
+-- built before towns.lua carried them has no such excuse.
+local unplaced = {}
+
 local function dump_quest(id, quest)
 	return {
 		kind = "quest",
@@ -107,6 +111,7 @@ local function dump_quest(id, quest)
 		next = quest.next,
 		breadcrumb = quest.breadcrumb,
 		group = quest.group,
+		unplaced = unplaced[id],
 		-- The corpus's dungeon field is the dungeon's map id, not a flag.
 		dungeon = quest.dungeon,
 		raid = quest.raid,
@@ -131,6 +136,13 @@ end
 
 local quests = assert(dofile(corpus .. "/quests.lua"))
 local books = assert(dofile(corpus .. "/books.lua"))
+-- towns.lua is optional: a corpus built before it carried `unplaced` still dumps, with no such excuse.
+local townsFile = io.open(corpus .. "/towns.lua", "r")
+if townsFile then
+	townsFile:close()
+	local towns = dofile(corpus .. "/towns.lua")
+	unplaced = towns and towns.unplaced or {}
+end
 local ids = {}
 for id in pairs(quests) do
 	ids[#ids + 1] = id

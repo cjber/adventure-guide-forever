@@ -148,7 +148,9 @@ Write(directory .. "/quests.lua", {
 	"-- Alliance warrior. The live-policy marker `provider` is dropped, so the model's own gates decide.",
 	"-- Facts only the client supplies at runtime (objective counts, the timed flag and the elite tag) are not",
 	"-- here: a spec names the quests it needs them for in tests/fixtures/client.lua.",
-	"-- skill, rep: RequiredSkill/Values and RequiredMin/MaxRep; group: the quests exclusiveTo names, as one id;",
+	"-- skill, rep: RequiredSkill/Values and RequiredMin/MaxRep; group: the exclusive group's lowest id, for every",
+	"-- quest exclusiveTo names and every follower that inherits its closure; closedBy: the quests whose taking closes",
+	"-- it, where the links keep their direction;",
 	"-- breadcrumb: BreadcrumbForQuestId, open only while the quest it leads to is neither done nor in the log.",
 	"-- need: each objective's slot; 0 until the client's log gives its count. obj: where one is done, as",
 	"-- { slot, x, y, r[, map[, level]] }, x and y in thousandths of the map, level its mobs' lowest. xp: a start's XP.",
@@ -213,6 +215,60 @@ for id in pairs(givers) do
 	end
 end
 local homeRows, homeCount = Rows(homes)
+
+-- A quest role the release names but places nowhere: every giver of it stands only on a placeholder spawn, a point
+-- outside 0-100 (QuestieDB's "inside this area, spot unknown"), which the build drops for want of coordinates. Recorded
+-- per quest with the areas it names, so the refresh guard can tell that correction from a lost giver; nothing in the
+-- addon reads it.
+local function Unplaced(by)
+	if type(by) ~= "table" then
+		return nil
+	end
+	local areas = {}
+	for index, kind in ipairs({ "Npc", "Object" }) do
+		for _, id in ipairs(type(by[index]) == "table" and by[index] or {}) do
+			local values = lib[kind].GetAll(id, { "spawns" })
+			local spawns = values and type(values[1]) == "table" and values[1] or {}
+			local points = 0
+			for areaID, coordinates in pairs(spawns) do
+				for _, xy in ipairs(coordinates) do
+					local x, y = tonumber(xy[1]), tonumber(xy[2])
+					if x and y and x >= 0 and x <= 100 and y >= 0 and y <= 100 then
+						return nil
+					end
+					areas[areaID] = true
+					points = points + 1
+				end
+			end
+			if points == 0 then
+				return nil
+			end
+		end
+	end
+	local list = {}
+	for areaID in pairs(areas) do
+		list[#list + 1] = areaID
+	end
+	table.sort(list)
+	return list[1] and list or nil
+end
+local unplaced = {}
+for id, quest in pairs(data.quests) do
+	if not quest.start or not quest.finish then
+		local values = lib.Quest.GetAll(id, { "startedBy", "finishedBy" })
+		local record = {}
+		for role, index in pairs({ start = 1, finish = 2 }) do
+			local areas = not quest[role] and Unplaced(values and values[index])
+			if areas then
+				record[role] = areas
+			end
+		end
+		if next(record) then
+			unplaced[id] = record
+		end
+	end
+end
+local unplacedRows, unplacedCount = Rows(unplaced)
 local itemRows, itemCount = Rows(data.itemIDs or {})
 local skillRows, skillCount = Rows(skills)
 local factionRows, factionCount = Rows(factions)
@@ -225,6 +281,8 @@ Write(directory .. "/towns.lua", {
 	"-- giver NPCs that stand on more than one, so the specs' provider places their quests where the build did. NOT",
 	"-- shipped in the addon; in game the QuestieDB build composes hubs and NPC places (QuestieTowns.lua,",
 	"-- QuestieSource.lua).",
+	"-- unplaced: the quest roles QuestieDB names only by a placeholder spawn (an area with no spot), so the build has no",
+	"-- place for them: { [quest id] = { start = { areas }, finish = { areas } } }. Only tools/check_refresh.py reads it.",
 	"-- stylua: ignore",
 	"return {",
 	"\thubs = {",
@@ -235,6 +293,9 @@ Write(directory .. "/towns.lua", {
 	"\t},",
 	"\tnpcHomes = {",
 	homeRows,
+	"\t},",
+	"\tunplaced = {",
+	unplacedRows,
 	"\t},",
 	"\titemIDs = {",
 	itemRows,
@@ -249,11 +310,12 @@ Write(directory .. "/towns.lua", {
 })
 
 print(
-	("corpus: %d quests, %d hubs, %d npcs, %d homes, %d items, %d skills, %d factions"):format(
+	("corpus: %d quests, %d hubs, %d npcs, %d homes, %d unplaced, %d items, %d skills, %d factions"):format(
 		questCount,
 		hubCount,
 		npcCount,
 		homeCount,
+		unplacedCount,
 		itemCount,
 		skillCount,
 		factionCount
