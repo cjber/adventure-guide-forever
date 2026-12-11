@@ -10,6 +10,12 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.13.8] - 2026-12-11
+
+### Fixed
+
+- **The tracker shows the time left on a timed quest.** The step for a quest with a timer now carries the game's own countdown bar, so you can see how long remains without the quest log or the game's tracker. Thanks to t0mj4nk1ns on Discord for the report (#1078).
+
 ## [1.13.7] - 2026-12-11
 
 ### Changed
