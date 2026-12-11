@@ -102,6 +102,7 @@ Credit for the reports and requests behind the addon.
 | sirbobbydanger | Your custom order stays with the right town visit | CurseForge; #997 |
 | vladsnz | Move steps with a controller | CurseForge; #679 |
 | t0mj4nk1ns | Outgrown zones offered with the setting on | Discord; #1038 |
+| t0mj4nk1ns | Time left shown on timed quests in the tracker | Discord; #1078 |
 | BulletProof187 | Tracked journeys start nearby and keep manual order through hand-in updates | GitHub; #1054 |
 
 ## Inspired by

@@ -686,6 +686,9 @@ function State.Log()
 				questTimers[info.questID] = nil
 			end
 			local deadline = not failed and TimerDeadline(info.questID) or nil
+			-- The timer's total, read with the deadline: the tracker draws the game's own countdown bar as long as
+			-- this has as many seconds, anchored on the same cached deadline the route ordered by (#1078).
+			local timeAllowed = deadline and questTimers[info.questID].total or nil
 			-- The client can keep IsComplete false for a tick after an item objective's count fills (#410): a quest
 			-- whose every objective is done is ready to hand in, the same answer it gives a moment later.
 			if not complete and not failed and #objectives > 0 then
@@ -707,6 +710,7 @@ function State.Log()
 				objectives = objectives,
 				failed = failed,
 				deadline = deadline,
+				timeAllowed = timeAllowed,
 			}
 		end
 	end

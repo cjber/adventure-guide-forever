@@ -573,11 +573,53 @@ function ModuleMixin:LayoutContentsBase()
 		return
 	end
 	local guiding = ns.Integrations.Guiding()
+	-- A live quest timer draws the game tracker's own countdown bar (#1078): the client's clock, ticking and colours,
+	-- anchored on the cached deadline so the bar and the route's order never disagree. The entry is the route's
+	-- snapshot's, so the tracker walks no quest log of its own (snapshot_spec), and only a deadline still ahead of the
+	-- clock draws one, as the game's tracker draws a bar only while elapsed < total.
+	---@param id integer
+	---@return AGFLogQuest?
+	local function TimerEntry(id)
+		local entry = ns.Snapshot().log[id]
+		if entry and entry.deadline and entry.timeAllowed and entry.deadline > GetTime() then
+			return entry
+		end
+	end
+	-- The quests whose own lines the block draws; their bars go in that loop.
+	local listed = step.kind == "area" or step.kind == "dungeon" or (guiding and #step.quests > 1)
+	local placed = listed
+	-- One bar for a block with no quest lines, under the first line it lays out: the step's soonest deadline, the lower
+	-- quest ID on a tie. A second bar would anchor on the first, whose line has no block behind it, and the client's own
+	-- tick would raise once it ran out. AddTimerBar places nothing above the block's first line, so a line-less layout
+	-- waits for one.
+	local function Timers()
+		if placed or line == 0 then
+			return
+		end
+		placed = true
+		local soonest
+		for _, questID in ipairs(step.quests) do
+			local entry = TimerEntry(questID)
+			if
+				entry
+				and (
+					not soonest
+					or entry.deadline < soonest.deadline
+					or (entry.deadline == soonest.deadline and questID < soonest.id)
+				)
+			then
+				soonest = entry
+			end
+		end
+		if soonest then
+			block:AddTimerBar(soonest.timeAllowed, soonest.deadline - soonest.timeAllowed)
+		end
+	end
 	-- A dungeon card's current step says which chain it belongs to, and how far that chain has come. The story's
 	-- chapter already has its own line above, so this is only for a dungeon's chains.
 	local journey = ns.CurrentJourney()
 	local chain = journey and journey.kind == "dungeon" and step.chapter or nil
-	if step.kind == "area" or step.kind == "dungeon" or (guiding and #step.quests > 1) then
+	if listed then
 		for _, questID in ipairs(step.quests) do
 			line = line + 1
 			block:AddObjective(line, QuestLine(step, questID))
@@ -588,6 +630,10 @@ function ModuleMixin:LayoutContentsBase()
 					block:AddObjective(line, GRAY_FONT_COLOR:WrapTextInColorCode(ns.StepStyle.Step(step, text)))
 				end
 			end
+			local entry = TimerEntry(questID)
+			if entry then
+				block:AddTimerBar(entry.timeAllowed, entry.deadline - entry.timeAllowed)
+			end
 		end
 	end
 	if guiding then
@@ -595,13 +641,17 @@ function ModuleMixin:LayoutContentsBase()
 			line = line + 1
 			block:AddObjective(line, step.reason)
 		end
+		Timers()
 		if chain then
 			line = line + 1
 			block:AddObjective(line, GRAY_FONT_COLOR:WrapTextInColorCode(chain))
 		end
+		Timers()
 		line = GroupLines(block, step, line)
+		Timers()
 		line = NpcHint(block, step, line)
 		Preview(block, step, line)
+		Timers()
 		self:LayoutBlock(block)
 		return
 	end
@@ -618,6 +668,7 @@ function ModuleMixin:LayoutContentsBase()
 		line = line + 1
 		block:AddObjective(line, ns.StepStyle.Step(step, place))
 	end
+	Timers()
 	local resume = ns.Resume(step)
 	-- A lone hand-in, a turn-in or a town's, is titled "Turn in: %s" (L.TURN_IN), which already says it is ready.
 	local handIn = step.kind == "turnin"
@@ -639,11 +690,14 @@ function ModuleMixin:LayoutContentsBase()
 		line = line + 1
 		block:AddObjective(line, ns.StepStyle.Step(step, reason))
 	end
+	Timers()
 	if chain then
 		line = line + 1
 		block:AddObjective(line, GRAY_FONT_COLOR:WrapTextInColorCode(chain))
 	end
+	Timers()
 	line = GroupLines(block, step, line)
+	Timers()
 	local lit = false
 	for _, giver in ipairs(step.checklist or {}) do
 		line = line + 1
@@ -658,6 +712,7 @@ function ModuleMixin:LayoutContentsBase()
 	line = TravelLines(block, step, line)
 	line = NpcHint(block, step, line)
 	Preview(block, step, line)
+	Timers()
 	self:LayoutBlock(block)
 end
 
