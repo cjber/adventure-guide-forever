@@ -11,7 +11,9 @@ alternatives are reported without failing. A quest Horde-only in both corpora ke
 
 A lost place is only reported when forever-db puts that giver outside the map the old corpus placed it on (the new
 QuestieDB dropped a stand-in spawn), and a required quest that becomes an any-of link is only reported when
-forever-db lists it as one.
+forever-db lists it as one. One correction needs only the new corpus: a lost place when the new QuestieDB names every
+giver of that role only by a placeholder spawn inside an area (the corpus's `unplaced`), which is QuestieDB saying it
+stands in that area with no spot, so there are no coordinates to place.
 
 With forever-db supplied, four further corrections are reported rather than failed, each only with the data that
 makes it a correction:
@@ -300,11 +302,21 @@ def prerequisites(quest, quests, horde_quest):
     return required, alternatives, horde_only
 
 
+def placeholder_text(entry):
+    """The lost place's `unplaced` areas as a report's clause, or None when the new corpus excuses no such role."""
+    areas = entry or ()
+    if not areas:
+        return None
+    named = ", ".join(str(area) for area in areas)
+    return f"inside {'areas' if len(areas) > 1 else 'area'} {named}, with no spot"
+
+
 def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
     """The refresh's regressions, which fail it, and its other changes, which are only reported: a regression is a
     (quest id, line) pair, so its forever-db evidence can be printed once per quest. With `fdb` and `maps`, a lost
     place forever-db puts outside the old place's map is a report. With `fdb`, a retired quest, a dropped link the new
-    corpus matches forever-db on, an item-only start and a line folded into a both-sides quest are reports too."""
+    corpus matches forever-db on, an item-only start and a line folded into a both-sides quest are reports too. A place
+    the new QuestieDB names only by an area is a report with or without them."""
     regressions, reports = [], []
 
     def regression(quest_id, label, text):
@@ -320,12 +332,16 @@ def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
         # Each lost place that a source explains, with the report text to print for it.
         excused = {}
         for place in lost:
+            spotless = placeholder_text((now.get("unplaced") or {}).get(place))
+            if spotless:
+                excused[place] = f": QuestieDB now names its giver only {spotless}"
+                continue
             where = (
                 fdb and maps and left_place(fdb, maps, quest_id, "end" if place == "finish" else "start", was[place])
             )
             if where:
                 excused[place] = f" on map {was[place]['map']}: forever-db has the giver on {where}"
-        if fdb and "start" in lost and item_start(fdb, quest_id):
+        if fdb and "start" in lost and "start" not in excused and item_start(fdb, quest_id):
             excused["start"] = ": forever-db starts it from an item"
         every_place_gone = ("start" in was or "finish" in was) and not ("start" in now or "finish" in now)
         folded = fdb and every_place_gone and folded_into(fdb, quest_id, was, old_quests, new_quests)

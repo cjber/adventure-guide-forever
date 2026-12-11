@@ -432,6 +432,47 @@ equal(gates.ns.Data.quests[900005].rep.max, 9000, "requiredMaxRep: the value")
 equal(locked.group, gates.ns.Data.quests[900005].group, "exclusiveTo: one group holds both")
 equal(locked.group ~= nil, true, "exclusiveTo: a group id")
 equal(gates.ns.Data.quests[900006].start, nil, "two reputation factions leave no pickup")
+-- QuestieDB 1.1.13 lists exclusiveTo only on a chain's head. A follower of a mutually exclusive head is closed by
+-- the same quests, since taking one closes the head it requires, so it takes the head's mutual links; a one-way link
+-- (a breadcrumb closes once its target is taken, never the other way) and a several-way any-of close no follower.
+local chains = Fake()
+local function Mirrored(id, name, fields)
+	local quest = {
+		name = name,
+		questLevel = 20,
+		requiredLevel = 18,
+		startedBy = { { 197 } },
+		zoneOrSort = 12,
+	}
+	for key, value in pairs(fields or {}) do
+		quest[key] = value
+	end
+	chains.quests[id] = quest
+end
+Mirrored(900020, "Head A", { exclusiveTo = { 900021 } })
+Mirrored(900021, "Head B", { exclusiveTo = { 900020 } })
+Mirrored(900022, "Follower", { preQuestGroup = { 900023 } })
+Mirrored(900023, "Middle", { preQuestGroup = { 900020 } })
+Mirrored(900024, "Breadcrumb Head", { exclusiveTo = { 900025 } })
+Mirrored(900025, "Breadcrumb Target", { breadcrumbForQuestId = 900024 })
+Mirrored(900026, "Breadcrumb Follower", { preQuestGroup = { 900024 } })
+Mirrored(900027, "Any-of Head", { exclusiveTo = { 900028 } })
+Mirrored(900028, "Any-of Sibling", { exclusiveTo = { 900027 } })
+Mirrored(900029, "Any-of Follower", { preQuestSingle = { 900027, 900030 } })
+Mirrored(900030, "Other Alternative")
+local inherited = harness.load({ questiedb = chains, setup = Policy })
+equal(inherited.ns.QuestieStatus.state, "questie", "inherited exclusivity build ready")
+local heirs = inherited.ns.Data.quests
+equal(heirs[900023].group, heirs[900020].group, "a follower of a head takes its group")
+equal(heirs[900022].group, heirs[900020].group, "a follower two links down too")
+equal(table.concat(heirs[900023].closedBy or {}, ","), "900021", "the head's mutual sibling closes the follower")
+equal(table.concat(heirs[900022].closedBy or {}, ","), "900021", "and every follower behind it")
+equal(heirs[900024].group ~= nil, true, "a one-way link still names its own quest's group")
+equal(heirs[900026].group, nil, "a follower of a one-way link takes no group")
+equal(heirs[900026].closedBy, nil, "nor a closer")
+equal(heirs[900027].group ~= nil, true, "a mutual pair is a group")
+equal(heirs[900029].group, nil, "an any-of alternative closes no follower")
+equal(heirs[900029].closedBy, nil, "nor a closer either")
 -- A class quest's giver is its class's trainer only when QuestieDB's flags say it trains. A plain giver of the same
 -- class quest is never called a trainer, and a flagged trainer still names the quest's single class.
 local classes = Fake()

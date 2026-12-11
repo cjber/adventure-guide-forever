@@ -99,6 +99,13 @@ class CorpusTest(unittest.TestCase):
             self.assertIn(f"\t{key} = {{", towns)
         self.assertGreater(len(re.findall(r"^\t\t\[\d+\] = \{ name = ", towns, re.M)), 0)
 
+    def test_the_towns_record_the_quest_roles_the_release_places_nowhere(self):
+        """The refresh guard's excuse: a role QuestieDB names only by a placeholder spawn, with the areas it means."""
+        towns = TOWN_FIXTURE.read_text(encoding="utf-8")
+        self.assertIn("\tunplaced = {\n", towns)
+        for record in re.findall(r"^\t\t\[\d+\] = \{ (?:finish|start) = .*$", towns, re.M):
+            self.assertRegex(record, r"= \{ \d+(?:, \d+)* \} \},$")
+
     def test_the_books_carry_their_object_spawns_and_hand_in(self):
         books = BOOK_FIXTURE.read_text(encoding="utf-8")
         records = re.findall(r"^\t\{.*$", books, re.M)
