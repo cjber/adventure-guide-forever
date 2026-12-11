@@ -574,28 +574,45 @@ function ModuleMixin:LayoutContentsBase()
 	end
 	local guiding = ns.Integrations.Guiding()
 	-- A live quest timer draws the game tracker's own countdown bar (#1078): the client's clock, ticking and colours,
-	-- anchored on the cached deadline so the bar and the route's order never disagree. A bar hangs under the block's
-	-- last line, so a block that names each quest draws each quest's own bar, and any other draws them all under its
-	-- first line. The entry is the route's snapshot's, so the tracker walks no quest log of its own (snapshot_spec).
+	-- anchored on the cached deadline so the bar and the route's order never disagree. The entry is the route's
+	-- snapshot's, so the tracker walks no quest log of its own (snapshot_spec), and only a deadline still ahead of the
+	-- clock draws one, as the game's tracker draws a bar only while elapsed < total.
 	---@param id integer
-	local function TimerBar(id)
+	---@return AGFLogQuest?
+	local function TimerEntry(id)
 		local entry = ns.Snapshot().log[id]
-		if entry and entry.deadline and entry.timeAllowed then
-			block:AddTimerBar(entry.timeAllowed, entry.deadline - entry.timeAllowed)
+		if entry and entry.deadline and entry.timeAllowed and entry.deadline > GetTime() then
+			return entry
 		end
 	end
 	-- The quests whose own lines the block draws; their bars go in that loop.
 	local listed = step.kind == "area" or step.kind == "dungeon" or (guiding and #step.quests > 1)
 	local placed = listed
-	-- The step's bars for a block with no quest lines, under the first line it lays out: AddTimerBar places nothing
-	-- above the block's first line, so a layout with no line yet waits for one.
+	-- One bar for a block with no quest lines, under the first line it lays out: the step's soonest deadline, the lower
+	-- quest ID on a tie. A second bar would anchor on the first, whose line has no block behind it, and the client's own
+	-- tick would raise once it ran out. AddTimerBar places nothing above the block's first line, so a line-less layout
+	-- waits for one.
 	local function Timers()
 		if placed or line == 0 then
 			return
 		end
 		placed = true
+		local soonest
 		for _, questID in ipairs(step.quests) do
-			TimerBar(questID)
+			local entry = TimerEntry(questID)
+			if
+				entry
+				and (
+					not soonest
+					or entry.deadline < soonest.deadline
+					or (entry.deadline == soonest.deadline and questID < soonest.id)
+				)
+			then
+				soonest = entry
+			end
+		end
+		if soonest then
+			block:AddTimerBar(soonest.timeAllowed, soonest.deadline - soonest.timeAllowed)
 		end
 	end
 	-- A dungeon card's current step says which chain it belongs to, and how far that chain has come. The story's
@@ -613,7 +630,10 @@ function ModuleMixin:LayoutContentsBase()
 					block:AddObjective(line, GRAY_FONT_COLOR:WrapTextInColorCode(ns.StepStyle.Step(step, text)))
 				end
 			end
-			TimerBar(questID)
+			local entry = TimerEntry(questID)
+			if entry then
+				block:AddTimerBar(entry.timeAllowed, entry.deadline - entry.timeAllowed)
+			end
 		end
 	end
 	if guiding then

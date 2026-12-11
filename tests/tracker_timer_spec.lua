@@ -1,9 +1,9 @@
 -- Run from the repository root: luajit tests/tracker_timer_spec.lua
 --[[ A live quest timer in the guide's tracker row (#1078): the current step's block draws the game tracker's own
-     countdown bar (AddTimerBar) for each of its quests whose cached timer runs, anchored on the cached deadline so a
-     re-layout keeps it still. It goes under the quest's own lines when the block names each quest, else under the
-     first line the block lays out, in the normal and the guiding layout. An ordinary, expired or failed timer draws
-     none. ]]
+     countdown bar (AddTimerBar) for its running timers, anchored on the cached deadline so a re-layout keeps it still.
+     A block that names each quest draws each quest's own bar, under that quest's lines; any other draws one bar for
+     the soonest deadline, under the first line it lays out, since a second bar would anchor on the first bar. An
+     ordinary, expired or failed timer draws none. ]]
 local harness = dofile("tests/harness.lua")
 
 local checks = 0
@@ -17,6 +17,7 @@ end
 local NEAR = { id = 3902, title = "Scavenging Deathknell", level = 3, complete = false }
 local TIMED_A = { id = 367, title = "A New Plague", level = 6, complete = false }
 local TIMED_B = { id = 258, title = "A Hunter's Challenge", level = 17, complete = false }
+local TIMED_C = { id = 375, title = "The Chill of Death", level = 8, complete = false }
 local SHARED = { id = 385, title = "Crocolisk Hunting", level = 15, complete = false }
 
 local function Copy(source)
@@ -110,7 +111,7 @@ do
 		entry.deadline - entry.timeAllowed,
 		"area: it starts at the cached deadline minus the total"
 	)
-	equal(bars[1].key, 2, "area: it hangs under the timed quest's own line and objective")
+	equal(bars[1].parent, 2, "area: it hangs under the timed quest's own line and objective")
 	equal(block.lines[3]:find(SHARED.title, 1, true) ~= nil, true, "area: the ordinary quest's line follows it")
 	equal(#h.errors, 0, "area: no errors\n" .. table.concat(h.errors, "\n"))
 end
@@ -135,8 +136,34 @@ do
 		entry.deadline - entry.timeAllowed,
 		"turn-in: it starts at the cached deadline minus the total"
 	)
-	equal(bars[1].key, 1, "turn-in: it hangs under the block's first line")
+	equal(bars[1].parent, 1, "turn-in: it hangs under the block's first line")
 	equal(#h.errors, 0, "turn-in: no errors\n" .. table.concat(h.errors, "\n"))
+end
+
+-- (a) A step with no quest lines and two running timers draws one bar only, the soonest deadline's, under a real line:
+-- a second bar would anchor on the first bar, whose line has no block behind it.
+do
+	local h = Load({ Timer(Copy(TIMED_A), 900, 60), Timer(Copy(TIMED_C), 600, 20) })
+	local log = h.ns.State.Log()
+	equal(log[367].deadline > log[375].deadline, true, "two timers: the second deadline is sooner")
+	local step = {
+		key = "town:1420",
+		kind = "town",
+		title = "Deathknell",
+		quests = { 367, 375 },
+		handins = {},
+		pickups = {},
+		detail = "Two quests in progress",
+		zone = "Tirisfal Glades",
+		reason = "quests in progress",
+	}
+	local block, bars = BarStep(h, step)
+	equal(#bars, 1, "two timers: one bar only")
+	equal(bars[1].duration, 600, "two timers: the soonest deadline's total")
+	equal(bars[1].startTime, log[375].deadline - 600, "two timers: the soonest deadline anchors it")
+	equal(bars[1].parent, 1, "two timers: it hangs under a real line")
+	equal(type(block.lines[bars[1].parent]), "string", "two timers: that line is laid out, not a timer marker")
+	equal(#h.errors, 0, "two timers: no errors\n" .. table.concat(h.errors, "\n"))
 end
 
 -- (b) A second layout reuses the same anchor: elapsed advancing with the clock leaves the cached deadline, and so the
@@ -183,6 +210,18 @@ do
 	equal(#h.errors, 0, "expired: no errors\n" .. table.concat(h.errors, "\n"))
 end
 
+-- (d) A snapshot holding a deadline the clock has already passed draws no bar: the game's tracker draws none then.
+do
+	local h = Load({ With(NEAR, { objectives = Objective() }), Timer(Copy(TIMED_A), 600, 0) })
+	local step = Head(h)
+	local entry = h.ns.Snapshot().log[367]
+	equal(entry.deadline ~= nil, true, "stale: the snapshot still holds the deadline")
+	h.time = entry.deadline + 1
+	local _, bars = Bars(h, step.key)
+	equal(#bars, 0, "stale: a deadline the clock has passed draws no bar")
+	equal(#h.errors, 0, "stale: no errors\n" .. table.concat(h.errors, "\n"))
+end
+
 -- (d) A failed quest's timer draws no bar either.
 do
 	local h = Load({
@@ -226,7 +265,7 @@ do
 		entry.deadline - entry.timeAllowed,
 		"guiding: it starts at the cached deadline minus the total"
 	)
-	equal(bars[1].key, 1, "guiding: it hangs under the block's first line")
+	equal(bars[1].parent, 1, "guiding: it hangs under the block's first line")
 	equal(#h.errors, 0, "guiding: no errors\n" .. table.concat(h.errors, "\n"))
 end
 

@@ -1163,15 +1163,17 @@ function harness.load(options)
 						end,
 					}
 				end
-				-- ObjectiveTrackerBlockMixin:AddTimerBar (#1078): under the last line, nil without one; each call is
-				-- recorded in block.timers as {key, duration, startTime}, in call order.
+				-- ObjectiveTrackerBlockMixin:AddTimerBar (#1078): under the last region, nil without one; each call is
+				-- recorded in block.timers as {parent, duration, startTime}, in call order, and the bar becomes the last
+				-- region as the client makes it, so a second call in a row would anchor on the first bar.
 				block.AddTimerBar = function(this, duration, startTime)
 					local key = this.last
 					if key == nil then
 						return nil
 					end
 					this.timers = this.timers or {}
-					this.timers[#this.timers + 1] = { key = key, duration = duration, startTime = startTime }
+					this.timers[#this.timers + 1] = { parent = key, duration = duration, startTime = startTime }
+					this.last = "timer:" .. tostring(key)
 					this.height = this.height + 25
 					return {}
 				end
