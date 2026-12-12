@@ -644,10 +644,10 @@ local function AddGivers(mapID)
 			routed[id] = true
 		end
 	end
-	-- The settled route's snapshot, so a map refresh walks no quest log of its own; a fresh read only while a
-	-- rebuild is due (reading the route then would plan it in this frame).
-	local world = ns.RouteSettled() and ns.Snapshot()
-		or { player = ns.State.Player(), completed = ns.State.Completed(), log = ns.State.Log() }
+	-- The route's snapshot, so a map refresh walks no quest log of its own. While a rebuild is due it is the last
+	-- build's, and the commit redraws the pins: the client sends QUEST_LOG_UPDATE as the map opens, so a fresh read
+	-- here would walk the whole log in the frame the map shows.
+	local world = ns.Snapshot()
 	local givers = ns.Model.Givers(ns.Data, world.player, world.completed, world.log, mapID)
 	for _, giver in ipairs(givers) do
 		local covered = false

@@ -78,11 +78,31 @@ do
 	assert(#(h.Pins("AdventureGuideForeverGiverPinTemplate") or {}) > 0, "and still draw the givers")
 	h.ns.Invalidate()
 	pins.Refresh()
-	assert(Walks() == 1, "a refresh while a rebuild is due reads the log afresh, once")
+	assert(Walks() == 0, "a refresh while a rebuild is due draws from the last build's snapshot")
 	h.flush()
+	assert(Walks() == 1, "the rebuild walks the log once, and the pins it redraws walk none")
+	assert(#h.errors == 0, table.concat(h.errors, "\n"))
+end
+
+-- Opening the map on the guide: the client sends QUEST_LOG_UPDATE with the open, and the one walk it costs is the
+-- rebuild's. The guide's list and the giver pins each read the log again per redraw before, up to five walks of a
+-- full log in the frames the map opens in.
+do
+	local h, Walks = Load({ db = { showMapPins = true, showQuestGivers = true } })
+	h.ns.OpenPanel()
+	h.flush()
+	assert(h.ns.PanelShown(), "the guide opens on the map")
+	assert(Walks() == 0, "a first open over a settled route walks no quest log")
+	h.G.HideUIPanel(h.map)
+	h.flush()
+	assert(not h.ns.PanelShown(), "the guide closes with the map")
 	Walks()
-	pins.Refresh()
-	assert(Walks() == 0, "and the next settled route's snapshot again after it")
+	h.fire("QUEST_LOG_UPDATE")
+	h.ns.OpenPanel()
+	h.flush()
+	assert(h.ns.PanelShown(), "and opens again")
+	local walks = Walks()
+	assert(walks == 1, "an open with a quest log update walks the log once, for the rebuild, got " .. walks)
 	assert(#h.errors == 0, table.concat(h.errors, "\n"))
 end
 
