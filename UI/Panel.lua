@@ -780,11 +780,12 @@ end
 -- chosen journey's order is the player's. `hidden` (a search, or no
 -- card) hides them all.
 ---@param route AGFRoute
+---@param world AGFSnapshot
 ---@param top number
 ---@param hidden? boolean
 ---@param journey? AGFJourney
 ---@return number top below the last row shown
-local function LayoutRows(route, top, hidden, journey)
+local function LayoutRows(route, world, top, hidden, journey)
 	---@cast orderLine -?
 	local custom = not hidden and route.chosen and ns.Order.IsCustom()
 	orderLine:SetShown(custom)
@@ -825,7 +826,7 @@ local function LayoutRows(route, top, hidden, journey)
 	local future = not hidden
 			and #route.steps < ns.Model.MAX_STEPS
 			and journey
-			and ns.Widgets.GuideOutline(ns.Data, ns.State.Player(), ns.State.Completed(), journey, route.steps)
+			and ns.Widgets.GuideOutline(ns.Data, world.player, world.completed, journey, route.steps)
 		or {}
 	for index = 1, math.max(#laterRows, math.min(#future, math.max(0, ns.Model.MAX_STEPS - #route.steps))) do
 		local row = laterRows[index]
@@ -884,7 +885,7 @@ local function RefreshOverviewCard(card, journey, width)
 		card.Provider:SetPoint("TOPRIGHT", -OVERVIEW_INSET, -9)
 	end
 	-- Never hidden: the title's right edge hangs off it, and an empty one is no wider than nothing.
-	local levels, color = Overview.Levels(journey, ns.State.Player().level)
+	local levels, color = Overview.Levels(journey, ns.State.Level())
 	card.Level:ClearAllPoints()
 	if provider then
 		card.Level:SetPoint("RIGHT", card.Provider, "LEFT", -PROVIDER_GAP, 0)
@@ -1146,10 +1147,10 @@ local function LayoutJourneys(route)
 	emptyText:SetPoint("TOPLEFT", 10, -emptyTop - 8)
 	emptyText:SetMaxLines(0)
 	-- Honest coverage: quests here the data lacks, so the cards can't be every story.
-	local state = ns.State
+	local world = ns.Snapshot()
 	local sourceHint = ns.SourceHint and ns.SourceHint()
 	local unlisted = not searching
-		and (sourceHint ~= nil or ns.Model.Unlisted(ns.Data, state.Player().map, state.Completed(), state.Log()))
+		and (sourceHint ~= nil or ns.Model.Unlisted(ns.Data, (ns.State.Where()), world.completed, world.log))
 	local skipped = not searching and #ns.Skipped() or 0
 	top = LayoutOverview(route, top, not searching and not route.chosen)
 	local chosenJourneys = not searching and route.chosen and route.journeys or nil
@@ -1172,9 +1173,9 @@ local function LayoutJourneys(route)
 		RefreshCard(shownCard, shownJourney, "chosen")
 		shownCard:SetPoint("TOP", list, "TOP", 0, -top)
 		top = LayoutTrack(shownJourney, top + CARD_HEIGHT + CARD_GAP)
-		top = LayoutRows(route, top, false, shownJourney) + CARD_GAP
+		top = LayoutRows(route, world, top, false, shownJourney) + CARD_GAP
 	else
-		LayoutRows(route, top, true)
+		LayoutRows(route, world, top, true)
 		top = math.max(top, emptyTop + EMPTY_HEIGHT)
 	end
 	for index, card in ipairs(cards) do
@@ -1216,11 +1217,11 @@ local function RefreshHeader(route)
 	---@cast headerTitle -?
 	---@cast subtitle -?
 	---@cast headerBox -?
-	local player = ns.State.Player()
-	local zone = player.map and ns.State.ZoneName(player.map)
+	local map = ns.State.Where()
+	local zone = map and ns.State.ZoneName(map)
 	local where = not route.chosen and zone ~= nil
 	subtitle:SetShown(where)
-	subtitle:SetText(where and L.OVERVIEW_WHERE:format(zone, player.level) or "")
+	subtitle:SetText(where and L.OVERVIEW_WHERE:format(zone, ns.State.Level()) or "")
 	-- The title's span runs from the guide icon's right edge to the panel's right inset; its text is centred in it.
 	-- Anchored before the line is measured, since the line wraps inside this span.
 	headerTitle:ClearAllPoints()
