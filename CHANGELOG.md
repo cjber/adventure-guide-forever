@@ -10,6 +10,12 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.13.9] - 2026-12-12
+
+### Fixed
+
+- The world map opens with less of a hitch when your quest log is full. The guide and its quest-giver pins read your whole quest log again for each redraw as the map opened; they now share the one read the route was planned from.
+
 ## [1.13.8] - 2026-12-11
 
 ### Fixed
