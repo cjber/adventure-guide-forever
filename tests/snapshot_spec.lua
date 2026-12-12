@@ -81,6 +81,23 @@ do
 	assert(Walks() == 0, "a refresh while a rebuild is due draws from the last build's snapshot")
 	h.flush()
 	assert(Walks() == 1, "the rebuild walks the log once, and the pins it redraws walk none")
+	local function Offered()
+		local ids = {}
+		for _, pin in ipairs(h.Pins("AdventureGuideForeverGiverPinTemplate")) do
+			for _, quest in ipairs(pin.giver.quests) do
+				ids[#ids + 1] = quest
+			end
+		end
+		return ids
+	end
+	local offered = Offered()
+	local accepted = assert(offered[1], "a giver offers a quest")
+	h.log[#h.log + 1] = { id = accepted, title = "Accepted", level = 13, complete = false }
+	h.fire("QUEST_LOG_UPDATE")
+	h.flush()
+	for _, id in ipairs(Offered()) do
+		assert(id ~= accepted, "a quest accepted with the map open leaves its giver's pin at the rebuild")
+	end
 	assert(#h.errors == 0, table.concat(h.errors, "\n"))
 end
 

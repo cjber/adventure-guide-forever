@@ -780,11 +780,12 @@ end
 -- chosen journey's order is the player's. `hidden` (a search, or no
 -- card) hides them all.
 ---@param route AGFRoute
+---@param world AGFSnapshot
 ---@param top number
 ---@param hidden? boolean
 ---@param journey? AGFJourney
 ---@return number top below the last row shown
-local function LayoutRows(route, top, hidden, journey)
+local function LayoutRows(route, world, top, hidden, journey)
 	---@cast orderLine -?
 	local custom = not hidden and route.chosen and ns.Order.IsCustom()
 	orderLine:SetShown(custom)
@@ -825,7 +826,7 @@ local function LayoutRows(route, top, hidden, journey)
 	local future = not hidden
 			and #route.steps < ns.Model.MAX_STEPS
 			and journey
-			and ns.Widgets.GuideOutline(ns.Data, ns.Snapshot().player, ns.Snapshot().completed, journey, route.steps)
+			and ns.Widgets.GuideOutline(ns.Data, world.player, world.completed, journey, route.steps)
 		or {}
 	for index = 1, math.max(#laterRows, math.min(#future, math.max(0, ns.Model.MAX_STEPS - #route.steps))) do
 		local row = laterRows[index]
@@ -1172,9 +1173,9 @@ local function LayoutJourneys(route)
 		RefreshCard(shownCard, shownJourney, "chosen")
 		shownCard:SetPoint("TOP", list, "TOP", 0, -top)
 		top = LayoutTrack(shownJourney, top + CARD_HEIGHT + CARD_GAP)
-		top = LayoutRows(route, top, false, shownJourney) + CARD_GAP
+		top = LayoutRows(route, world, top, false, shownJourney) + CARD_GAP
 	else
-		LayoutRows(route, top, true)
+		LayoutRows(route, world, top, true)
 		top = math.max(top, emptyTop + EMPTY_HEIGHT)
 	end
 	for index, card in ipairs(cards) do
