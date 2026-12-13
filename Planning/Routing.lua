@@ -206,6 +206,23 @@ local function Order(selected, origin, where, away, planned, party, rank)
 	return steps
 end
 
+-- Only the final head can be "here". Restore the area's anchor if a previous order picked an entry node for it.
+---@param data AGFData
+---@param player AGFPlayer
+---@param head AGFStep?
+---@param held string?
+---@param camps table<string, table<string, true>>?
+local function MarkHead(data, player, head, held, camps)
+	if not head or head.kind ~= "area" then
+		return
+	end
+	local anchor = head.shapes and head.shapes[1]
+	head.here = anchor and Model.Here(data, player, { head }, held, camps) == 1 or nil
+	if head.here and anchor then
+		head.map, head.x, head.y = anchor.map, anchor.x, anchor.y
+	end
+end
+
 -- Chooses up to MAX_STEPS of `candidates` and orders them from the player (docs/design.md §4.1). `lead`, the story
 -- card's chapter, is chosen first, then ordered by cost like the rest. `join` adds to the chosen steps (hand-ins to
 -- their towns) before they are described and ordered, so it never adds a step. `log` titles the hand-ins.
@@ -338,11 +355,12 @@ local function Build(data, player, completed, log, candidates, prefs, mapName, l
 			prefs.optimisedRoute ~= true and Rank or nil
 		),
 		start
+	MarkHead(data, player, steps[1], State.heldHere, prefs.camps)
 	for _, step in ipairs(steps) do
 		if step.spots then
 			TownPoint(data, step, from)
 		elseif step.objectives then
-			Enter(data, step, from)
+			Enter(data, step, not step.here and from or nil)
 		end
 		Locate(data, step, mapName)
 		from = Position(data, step, docks)
@@ -709,6 +727,7 @@ end
 
 ns.Planner.Routing = {
 	Build = Build,
+	MarkHead = MarkHead,
 	HandInOnly = HandInOnly,
 	Ident = Ident,
 	Idents = Idents,

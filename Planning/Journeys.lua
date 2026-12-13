@@ -179,6 +179,7 @@ end
 ---@param original? AGFStep[]
 ---@return AGFStep[]
 local function Within(data, player, completed, log, steps, original)
+	local previousHead = (original or steps)[1]
 	local omitted = OmittedPickups(data, player, log, steps)
 	if omitted and original then
 		local previous = OmittedPickups(data, player, log, original)
@@ -206,6 +207,10 @@ local function Within(data, player, completed, log, steps, original)
 			end
 		end
 		kept[#kept + 1] = #step.quests > 0 and step or (step.kind == "trainer" and step) or nil
+	end
+	if previousHead and previousHead ~= kept[1] then
+		previousHead.here = nil
+		ns.Planner.Routing.MarkHead(data, player, kept[1], State.heldHere, State.camps)
 	end
 	return kept
 end
@@ -429,9 +434,6 @@ local function Carry(data, player, completed, log, ready, prefs, mapName, added,
 	committed = State.committedOrders and State.committedOrders["carry"]
 	if committed then
 		committed.pickups = #onWay > 0 and onWay or nil
-	end
-	if steps[1] and Model.Here(data, player, steps, State.heldHere, State.camps) == 1 then
-		steps[1].here = true
 	end
 	if #steps == 0 then
 		return nil
@@ -835,7 +837,7 @@ end
 ---@param mapName AGFMapName?
 ---@param instanceName (fun(id: integer): string?)?
 ---@param best integer
----@param entrances? table<integer, AGFLocation>
+---@param entrances? table<integer, AGFPoint>
 local function DungeonJourney(data, player, completed, log, eligible, prefs, mapName, instanceName, best, entrances)
 	local candidates, stops, belongs, preparation, summaries, chainOf = {}, {}, InDungeon(best), {}, {}, {}
 	local chains = Model.Chains(data, best)
@@ -951,7 +953,7 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 			leftBehind = leftBehind + 1
 		end
 	end
-	local entrance = entrances and entrances[best]
+	local entrance = (entrances or NONE)[best]
 	if (#unplaced > 0 or leftBehind > 0) and entrance and Model.ValidPlace(entrance) then
 		candidates[#candidates + 1] = {
 			kind = "dungeon",
@@ -1513,6 +1515,7 @@ end
 ---@param skippedQuests? table<string, integer[]> the build's AGFPlanInputs.skippedQuests
 ---@param lead? integer the map of the zone the story led with last build, while it still has useful work
 ---@param left? integer the map of the zone the story left the build before, which waits behind every other
+---@param entrances? table<integer, AGFPoint>
 ---@return AGFJourney[] journeys
 ---@return boolean stranded no next zone
 function Model.Journeys(

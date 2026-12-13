@@ -340,7 +340,8 @@ local function PreviousVisit(step, previous, used, fallback)
 	return best
 end
 
-local function FinishRoute(data, player, completed, log, route, last, prefs)
+---@param retained? boolean combat may have pruned or reordered steps from the last build
+local function FinishRoute(data, player, completed, log, route, last, prefs, retained)
 	local previous = {}
 	for _, card in ipairs(last and last.journeys or {}) do
 		previous[card.key] = card.steps
@@ -391,6 +392,12 @@ local function FinishRoute(data, player, completed, log, route, last, prefs)
 			if step.kind == "town" then
 				Model.TownChecklist(data, player, completed, log, step, old, prefs.skipped)
 			elseif step.kind == "area" then
+				-- A town with every giver skipped can expose a new head. Combat can also retain an old marker.
+				if #steps == 0 and (index > 1 or retained) then
+					ns.Planner.Routing.MarkHead(data, player, step, last and last.here, prefs.camps)
+				elseif #steps > 0 then
+					step.here = nil
+				end
 				Model.PlaceCamp(data, player, step, prefs.camps and prefs.camps[step.key])
 			end
 			Model.StepTitle(data, log, step)
@@ -401,6 +408,8 @@ local function FinishRoute(data, player, completed, log, route, last, prefs)
 		card.steps = steps
 		if card.key == route.journey then
 			route.steps = steps
+			local head = steps[1]
+			route.here = head and head.here and head.key or nil
 		end
 	end
 end

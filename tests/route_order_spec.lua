@@ -74,6 +74,28 @@ local planned = route(true)
 equal(nearest.journey, "zone:1", "nearest: the chosen card")
 equal(planned.journey, "zone:1", "planned: the chosen card")
 
+-- The player moves toward a giver while still within the held area's margin.
+-- With the log full, dropping the pickup makes the area the first visit again.
+do
+	local offer, work = quest(0.72, 6), quest(0.74, 5)
+	local world = {
+		quests = { [1] = offer, [10] = work },
+		maps = data.maps,
+		zones = data.zones,
+		hubs = data.hubs,
+		continents = data.continents,
+	}
+	local walker =
+		{ level = 18, maxLevel = 60, side = 2, raceBit = 2, classBit = 64, map = 1, x = 0.74, y = 0.5, logMax = 1 }
+	local prefs = { quests = true, skipped = {}, journey = "zone:1" }
+	local before = Model.Plan(world, walker, {}, log, prefs)
+	walker.x = 0.69
+	local rebuilt = Model.Plan(world, walker, {}, log, prefs, nil, nil, before, { held = before.steps[1].key })
+	equal(rebuilt.steps[1].key, "area:10:0", "full log: the held area leads after the pickup drops")
+	equal(rebuilt.steps[1].here, true, "full log: the player stands in the final head")
+	equal(rebuilt.here, rebuilt.steps[1].key, "full log: the next build keeps the area's margin")
+end
+
 local function area10(card)
 	for _, step in ipairs(card.steps) do
 		if step.key:find("^area:10:", 1) then

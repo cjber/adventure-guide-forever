@@ -478,7 +478,7 @@
 ---@field Story fun(data: AGFData, questID: integer): AGFStory? the chain the quest belongs to; nil when it is in none, or the way back forks
 ---@field Leads fun(data: AGFData, questID: integer): table<integer, true> the instances the quest's prerequisite chain leads into
 ---@field Chains fun(data: AGFData, instance: integer): AGFDungeonChain[] the instance's quests grouped into the prerequisite chains that reach them
----@field Journeys fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, prefs: AGFPrefs, mapName?: (AGFMapName), instanceName?: (fun(id: integer): string?), skippedQuests?: table<string, integer[]>, lead?: integer, left?: integer, entrances?: table<integer, AGFLocation>): AGFJourney[], boolean
+---@field Journeys fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, prefs: AGFPrefs, mapName?: (AGFMapName), instanceName?: (fun(id: integer): string?), skippedQuests?: table<string, integer[]>, lead?: integer, left?: integer, entrances?: table<integer, AGFPoint>): AGFJourney[], boolean
 ---@field Plan fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, prefs: AGFPrefs, mapName?: (AGFMapName), instanceName?: (fun(id: integer): string?), last?: AGFRoute, inputs?: AGFPlanInputs): AGFRoute
 ---@field Here fun(data: AGFData, where?: {map?: integer, x?: number, y?: number}, steps: AGFStep[], held?: string, camps?: table<string, table<string, true>>): integer? the open area step `where` stands in: the head when it is one, else the first; `held`, the key of the one stood in last, lets go past a margin; a spot `camps` passed over doesn't count
 ---@field NearAction fun(from?: AGFPosition, log: table<integer, AGFLogQuest>, steps: AGFStep[], at: (fun(step: AGFStep): AGFPosition?)): AGFStep? the ready hand-in or pickup beside the player that goes before the head, or nil
@@ -488,7 +488,7 @@
 -- What the player's order and skips ask of a build, as plain values (Shown.Build gathers them); Model.Plan
 -- reads no other module.
 ---@class AGFPlanInputs
----@field dungeonEntrances? table<integer, AGFLocation> known instance entrance points
+---@field dungeonEntrances? table<integer, AGFPoint> known instance entrance points
 ---@field skippedQuests? table<string, integer[]> the quests of each skipped giver, by skipped key: no route offers them
 ---@field forget? table<string, true> journeys whose committed order (`AGFRoute.orders`) this build lets go
 ---@field held? string the step the tracker holds (`ns.Guidance.CurrentStep`): a re-plan keeps it at the head (docs/design.md §4.2)
@@ -1566,7 +1566,7 @@
 -- One build's snapshot of the player (Shown.Build): Core.lua reads the client once and every stage shares it.
 ---@class AGFShownInput
 ---@field repaint? boolean only counts moved: Model.Repaint the last route instead of planning
----@field dungeonEntrances? table<integer, AGFLocation> known instance entrance points
+---@field dungeonEntrances? table<integer, AGFPoint> known instance entrance points
 ---@field data AGFData
 ---@field player AGFPlayer
 ---@field completed table<integer, boolean>
@@ -1941,6 +1941,7 @@
 ---@field TrainerSteps fun(data: AGFData, player: AGFPlayer, prefs: AGFPrefs, key: string): AGFStep[]
 
 ---@class AGFPlannerRouting
+---@field MarkHead fun(data: AGFData, player: AGFPlayer, head: AGFStep?, held: string?, camps: table<string, table<string, true>>?)
 ---@field HandInOnly fun(step: AGFStep): boolean
 ---@field Build fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, candidates: AGFStep[], prefs: AGFPrefs, mapName?: AGFMapName, lead?: AGFStep, join?: (fun(selected: AGFStep[]))): AGFStep[]
 ---@field Ident fun(step: AGFStep|AGFAnchor): string
@@ -1965,7 +1966,7 @@
 ---@field Card fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, prefs: AGFPrefs, mapName?: AGFMapName): AGFJourney?
 
 ---@class AGFPlannerDecoration
----@field FinishRoute fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, route: AGFRoute, last: AGFRoute?, prefs: AGFPrefs)
+---@field FinishRoute fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, route: AGFRoute, last: AGFRoute?, prefs: AGFPrefs, retained?: boolean)
 
 ---@class AGFPlannerPlan
 ---@field Route fun(journeys: AGFJourney[], prefs: AGFPrefs): AGFRoute

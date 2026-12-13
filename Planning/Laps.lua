@@ -92,7 +92,7 @@ local function Copy(fields)
 	for key, value in pairs(fields) do
 		copy[key] = value
 	end
-	return copy --[[@as T]]
+	return copy
 end
 
 ---@param standsIn AGFStep
@@ -1061,19 +1061,14 @@ local function CommitLap(lap)
 	if planned then
 		route = Stabilise(lap.data, route, rank, valid, at, origin)
 	end
-	local here = Model.Here(data, player, route, State.heldHere, State.camps)
-	local standsIn = here and route[here]
-	if not lap.held and here and standsIn then
-		if here > 1 then
+	if not lap.held then
+		local here = Model.Here(data, player, route, State.heldHere, State.camps)
+		if here and here > 1 then
 			-- A leading area can only keep work for quests the player already carries.
-			local lead = LeadingArea(standsIn)
-			route = Front(lap, route, standsIn, lead)
-			if route[1] == lead then
-				standsIn = lead
-			end
-		elseif not planned then
-			standsIn = LeadingArea(standsIn)
-			route[1] = standsIn
+			local area = route[here]
+			route = Front(lap, route, area, LeadingArea(area))
+		elseif here == 1 and not planned then
+			route[1] = LeadingArea(route[1])
 		end
 	end
 	-- In planned order a nearby giver leads only the carry card, after any area the player stands in.
@@ -1085,9 +1080,6 @@ local function CommitLap(lap)
 	end
 	-- An expiring quest can lead even a held step.
 	route = LeadUrgent(route, log, valid)
-	if standsIn then
-		standsIn.here = route[1] == standsIn or nil
-	end
 	if planned then
 		-- The order is committed before the visits merge, so the next build, which splits them again, keeps to it.
 		order = State.committedOrders and card and Idents(route) --[[@as AGFOrder?]]
@@ -1326,6 +1318,7 @@ local function Laps(data, player, completed, log, candidates, plan, prefs, mapNa
 	local into = {}
 	lap.route = ResolveVisits(lap, lap.route, into)
 	FinishLapOrder(lap.route, lap.skipped, lap.order, lap.card, lap.ordered, into)
+	ns.Planner.Routing.MarkHead(data, player, lap.route[1], State.heldHere, prefs.camps)
 	DescribeLap(lap)
 	return lap.route
 end
