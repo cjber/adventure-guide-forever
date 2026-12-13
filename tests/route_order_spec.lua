@@ -148,6 +148,54 @@ equal(calling.steps[1].handins[1], 10, "calling: joins the unrelated hand-in to 
 equal(#calling.steps[1].pickups, 0, "calling: the joined hand-in closes the pickup in that visit")
 equal(#calling.steps, 1, "calling: no objective or hand-in for the closed pickup")
 
+-- A joined hand-in closes the first class pickup. The available slot goes to the second in either view.
+local pair = {
+	maps = data.maps,
+	zones = data.zones,
+	hubs = data.hubs,
+	continents = data.continents,
+	quests = { [1] = callingData.quests[1], [2] = quest(0.52, "1:0"), [10] = callingData.quests[10] },
+}
+pair.quests[2].classes = player.classBit
+player.logMax = 2
+for _, selected in ipairs({ "carry", "calling" }) do
+	local result = Model.Plan(pair, player, {}, log, { quests = true, skipped = {}, journey = selected })
+	local offers
+	for _, card in ipairs(result.journeys) do
+		if card.key == "calling" then
+			offers = table.concat(card.steps[1].pickups, ",")
+		end
+	end
+	equal(offers, "2", selected .. ": the calling visit keeps the legal class pickup")
+end
+player.logMax = nil
+
+-- After the carried objective, the town first offers quest 1 and then takes quest 10.
+-- Combining those visits moves the hand-in ahead of the pickup it closes.
+local function townRoute(quests, carried, skipped)
+	local towns =
+		{ maps = data.maps, zones = data.zones, hubs = data.hubs, continents = data.continents, quests = quests }
+	return Model.Plan(towns, player, {}, carried, { quests = true, skipped = skipped or {}, journey = "zone:1" })
+end
+local pickup, closer = quest(0.52, 6), quest(0.52, 6)
+pickup.availableUntilCompleted, pickup.finish = 10, quest(0.89, 5).finish
+pickup.obj, pickup.need = nil, nil
+closer.obj[1][2] = 500
+local split = townRoute({ [1] = pickup, [10] = closer }, {
+	[10] = { id = 10, level = 18, objectives = { { type = "monster", have = 0, need = 5 } } },
+})
+equal(split.steps[2].pickups[1], 1, "same town: pickup survives before its closing return")
+equal(split.steps[3].handins[1], 10, "same town: the closing return stays separate")
+
+-- A skipped second visit never hands in quest 10, leaving the pickup in the next town open.
+local far, near = quest(0.9, 5), quest(0.51, 6)
+far.availableUntilCompleted, far.obj, far.need = 10, nil, nil
+near.obj, near.need = nil, nil
+local offers = { [1] = far, [10] = near }
+equal(nth(townRoute(offers, {}).steps, "town:5"), nil, "taking the return closes the later pickup")
+local skipped = townRoute(offers, {}, { ["town:6:2"] = true })
+equal(skipped.steps[2] and skipped.steps[2].pickups[1], 1, "skipping the return leaves the later pickup open")
+
 -- Replacement Phial (3375) stops being available when Restoring the Necklace (2361) is handed in.
 -- Another dungeon quest keeps the entrance on the card while the remaining pickup count changes.
 local dungeonData = {

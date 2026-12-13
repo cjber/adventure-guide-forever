@@ -151,6 +151,11 @@ function Model.ForCharacter(quest, player)
 		and (player.classBit == 0 or HasBit(quest.classes, player.classBit))
 end
 
+-- A quest can still appear in a future outline or dungeon chain after its cutoff only if it is already held.
+function Model.Remaining(quest, id, completed, log)
+	return not completed[id] and (log[id] ~= nil or not completed[quest.availableUntilCompleted])
+end
+
 -- Whether the player could ever take `quest`: it is open to their character, and the data places its start. The
 -- shortlist the zone choices and a dungeon card's leftovers share.
 ---@param quest AGFQuest

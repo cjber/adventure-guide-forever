@@ -13,8 +13,8 @@ alternatives are reported without failing. A quest Horde-only in both corpora ke
 A lost place is only reported when forever-db puts that giver outside the map the old corpus placed it on (the new
 QuestieDB dropped a stand-in spawn), and a required quest that becomes an any-of link is only reported when
 forever-db lists it as one. The corpus's `unplaced` records a lost place when every giver spawn of that role is
-an area without a spot or a point on the world map. A dropped exclusive group is reported when a completion cutoff
-connects the quest with every former peer, in either direction.
+an area without a spot or a point on the world map. The giver of the former place must still be among them.
+A completion cutoff can replace an exclusive group when every old closure of or by the quest keeps its direction.
 
 With forever-db supplied, four further corrections are reported rather than failed, each only with the data that
 makes it a correction:
@@ -316,12 +316,17 @@ def unplaced_text(entry):
 
 
 def group_replaced(quest_id, group, old_quests, new_quests):
-    """Every former peer must still exist and have a completion cutoff connecting the pair."""
-    peers = [other for other, row in old_quests.items() if other != quest_id and row.get("group") == group]
-    cutoff = new_quests[quest_id].get("availableUntilCompleted")
-    return bool(peers) and all(
-        other in new_quests and (cutoff == other or new_quests[other].get("availableUntilCompleted") == quest_id)
-        for other in peers
+    """Each directed closure of or by this quest must still connect the same two quests."""
+    edges = {
+        (closed, closer)
+        for closed, quest in old_quests.items()
+        if quest.get("group") == group
+        for closer in quest.get("closedBy") or ()
+        if quest_id in (closed, closer)
+    }
+    return bool(edges) and all(
+        closer in new_quests and new_quests.get(closed, {}).get("availableUntilCompleted") == closer
+        for closed, closer in edges
     )
 
 
@@ -330,7 +335,7 @@ def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
     (quest id, line) pair, so its forever-db evidence can be printed once per quest. With `fdb` and `maps`, a lost
     place forever-db puts outside the old place's map is a report. With `fdb`, a retired quest, a dropped link the new
     corpus matches forever-db on, an item-only start and a line folded into a both-sides quest are reports too. A place
-    with only placeholder areas or world-map points in the new corpus is a report with or without them."""
+    whose former giver still appears in the role with only placeholder areas or world-map points is also a report."""
     regressions, reports = [], []
 
     def regression(quest_id, label, text):
@@ -346,7 +351,8 @@ def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
         # Each lost place that a source explains, with the report text to print for it.
         excused = {}
         for place in lost:
-            location = unplaced_text((now.get("unplaced") or {}).get(place))
+            givers = (now.get("unplaced") or {}).get(place, {})
+            location = unplaced_text(givers.get(was[place].get("giver")))
             if location:
                 excused[place] = f": QuestieDB now names its giver only {location}"
                 continue

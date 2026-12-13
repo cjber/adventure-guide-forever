@@ -826,7 +826,7 @@ local function LayoutRows(route, world, top, hidden, journey)
 	local future = not hidden
 			and #route.steps < ns.Model.MAX_STEPS
 			and journey
-			and ns.Widgets.GuideOutline(ns.Data, world.player, world.completed, journey, route.steps)
+			and ns.Widgets.GuideOutline(ns.Data, world.player, world.completed, journey, route.steps, world.log)
 		or {}
 	for index = 1, math.max(#laterRows, math.min(#future, math.max(0, ns.Model.MAX_STEPS - #route.steps))) do
 		local row = laterRows[index]

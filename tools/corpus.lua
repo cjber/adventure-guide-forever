@@ -221,17 +221,17 @@ end
 local homeRows, homeCount = Rows(homes)
 
 -- Explain a missing role only when every giver has spawns and all are area placeholders or points on the
--- whole-world map. Keep the area IDs for each reason so the refresh guard can describe mixed roles accurately.
+-- whole-world map. Key the evidence by giver so a surviving giver cannot explain a different giver's loss.
 local function Unplaced(by)
 	if type(by) ~= "table" then
 		return nil
 	end
-	local byReason = {}
+	local giversByID = {}
 	for index, kind in ipairs({ "Npc", "Object" }) do
 		for _, id in ipairs(type(by[index]) == "table" and by[index] or {}) do
 			local values = lib[kind].GetAll(id, { "spawns" })
 			local spawns = values and type(values[1]) == "table" and values[1] or {}
-			local points = 0
+			local byReason = {}
 			for areaID, coordinates in pairs(spawns) do
 				for _, xy in ipairs(coordinates) do
 					local x, y = tonumber(xy[1]), tonumber(xy[2])
@@ -247,23 +247,23 @@ local function Unplaced(by)
 					end
 					byReason[reason] = byReason[reason] or {}
 					byReason[reason][areaID] = true
-					points = points + 1
 				end
 			end
-			if points == 0 then
+			if not next(byReason) then
 				return nil
 			end
+			for reason, areas in pairs(byReason) do
+				local list = {}
+				for areaID in pairs(areas) do
+					list[#list + 1] = areaID
+				end
+				table.sort(list)
+				byReason[reason] = list
+			end
+			giversByID[kind:lower() .. ":" .. id] = byReason
 		end
 	end
-	for reason, areas in pairs(byReason) do
-		local list = {}
-		for areaID in pairs(areas) do
-			list[#list + 1] = areaID
-		end
-		table.sort(list)
-		byReason[reason] = list
-	end
-	return next(byReason) and byReason or nil
+	return next(giversByID) and giversByID or nil
 end
 local unplaced = {}
 for id, quest in pairs(data.quests) do
@@ -294,7 +294,7 @@ Write(directory .. "/towns.lua", {
 	"-- giver NPCs that stand on more than one, so the specs' provider places their quests where the build did. NOT",
 	"-- shipped in the addon; in game the QuestieDB build composes hubs and NPC places (QuestieTowns.lua,",
 	"-- QuestieSource.lua).",
-	"-- unplaced: per quest and giver role (start or finish), noSpot lists areas with placeholder spawns, and worldMap",
+	"-- unplaced: per quest, role and NPC or object ID, noSpot lists areas with placeholder spawns, and worldMap",
 	"-- lists areas with points on the whole-world map. Only tools/check_refresh.py reads this evidence.",
 	"-- stylua: ignore",
 	"return {",

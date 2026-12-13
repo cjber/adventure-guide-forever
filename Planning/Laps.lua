@@ -31,7 +31,6 @@ local PartyCost = ns.Model.PartyCost
 local Planned = ns.Planner.Steps.Planned
 local Position = ns.Planner.Travel.Position
 local QuestLevel = ns.Planner.Steps.QuestLevel
-local Recommit = ns.Planner.Routing.Recommit
 local Stabilise = ns.Planner.Routing.Stabilise
 local StopTier = ns.Model.StopTier
 local Tell = ns.Planner.Steps.Tell
@@ -804,12 +803,13 @@ local function Verify(lap, steps)
 end
 
 -- Whether `steps` may be walked in order: every objective after its quest's pickup, a hand-in the route comes back
--- for after all its objectives there, pickups before any hand-in that closes them, and the log never past its limit.
+-- for after all its objectives there, and pickups before any hand-in that closes them. The raw route includes
+-- optional offers at each town. Only Verify knows which of those occupy a slot in the final order.
 ---@param lap AGFLapState
 ---@param steps AGFStep[]
 local function Holds(lap, steps)
-	local log, cap, count = lap.log, lap.cap, lap.count
-	local have, did, total, handed, left = {}, {}, {}, {}, count
+	local log = lap.log
+	local have, did, total, handed = {}, {}, {}, {}
 	for _, step in ipairs(steps) do
 		for _, objective in ipairs(step.objectives or NONE) do
 			total[objective.id] = (total[objective.id] or 0) + 1
@@ -823,11 +823,11 @@ local function Holds(lap, steps)
 			then
 				return false
 			end
-			handed[id], left = true, left - 1
+			handed[id] = true
 		end
 		for _, id in ipairs(step.pickups or NONE) do
-			have[id], left = true, left + 1
-			if left > cap or handed[lap.data.quests[id].availableUntilCompleted] then
+			have[id] = true
+			if handed[lap.data.quests[id].availableUntilCompleted] then
 				return false
 			end
 		end
@@ -952,14 +952,7 @@ local function CommitLap(lap)
 	end
 	local order, ordered = nil, lap.ordered
 	if planned then
-		local verified, survived, plain = Verify(lap, Recommit(route, rank)), {}, {}
-		for _, step in ipairs(verified) do
-			survived[step] = true
-		end
-		for _, step in ipairs(route) do
-			plain[#plain + 1] = survived[step] and step or nil
-		end
-		route = Stabilise(verified, plain, rank, function(steps)
+		route = Stabilise(route, rank, function(steps)
 			return Holds(lap, steps)
 		end, at, origin)
 		-- The area the player stands in leads over the committed order; the town the player stands in already leads
@@ -1003,7 +996,6 @@ local function CommitLap(lap)
 			ordered[index] = { step = step, pickups = step.pickups, handins = step.handins }
 		end
 	else
-		route = Verify(lap, route)
 		-- Nearest first already puts the area the player stands in at the head; a merged visit keeps only the work
 		-- they can do now, not objectives for quests the route has yet to pick up elsewhere. A later area they stand in
 		-- leads only when no step is held (docs/design.md §4.2): a held step stays until it is done or skipped.
@@ -1090,13 +1082,16 @@ end
 local function MergeLapVisits(lap)
 	local route, skipped, order, card, ordered = lap.route, lap.skipped, lap.order, lap.card, lap.ordered
 	local into = {}
-	-- Two visits to one town in a row are one, unless the second hands in what the first handed out.
+	-- A later hand-in must not move ahead of its own pickup or a pickup it closes.
 	for index = #route, 2, -1 do
 		local a, b = route[index - 1], route[index]
 		if a.kind == "town" and b.kind == "town" and a.key == b.key then
 			local apart = false
 			for _, id in ipairs(b.handins) do
 				apart = apart or a.spots[id] ~= nil
+				for _, pickup in ipairs(a.pickups) do
+					apart = apart or lap.data.quests[pickup].availableUntilCompleted == id
+				end
 			end
 			if not apart then
 				local lists = { handins = {}, pickups = {} }

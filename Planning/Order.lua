@@ -10,8 +10,8 @@ ns.Order = Order
 local skippedQuests = {}
 
 -- Dependencies are between complete stops: a town can never be split to make a move fit.
-function Order.Dependencies(steps, data)
-	local quests = (data or ns.Data).quests
+function Order.Dependencies(data, steps)
+	local quests = data.quests
 	local pickups, work, hands, edges = {}, {}, {}, {}
 	for index, step in ipairs(steps) do
 		edges[index] = {}
@@ -60,9 +60,9 @@ local function After(step, occupied)
 	return occupied - #hands + #(step.pickups or {})
 end
 
-function Order.Valid(steps, cap, log, data)
+function Order.Valid(data, steps, cap, log)
 	local occupied = Occupied(log)
-	for index, parents in ipairs(Order.Dependencies(steps, data)) do
+	for index, parents in ipairs(Order.Dependencies(data, steps)) do
 		occupied = After(steps[index], occupied)
 		if cap and occupied > cap then
 			return false
@@ -76,7 +76,7 @@ function Order.Valid(steps, cap, log, data)
 	return true
 end
 
-function Order.Merge(steps, keys, cap, log, data)
+function Order.Merge(data, steps, keys, cap, log)
 	if not keys or #keys == 0 then
 		return steps
 	end
@@ -84,7 +84,7 @@ function Order.Merge(steps, keys, cap, log, data)
 	for index, key in ipairs(keys) do
 		priority[key] = priority[key] or index
 	end
-	local edges, occupied = Order.Dependencies(steps, data), Occupied(log)
+	local edges, occupied = Order.Dependencies(data, steps), Occupied(log)
 	for _ = 1, #steps do
 		local best, rank
 		for index, step in ipairs(steps) do
@@ -121,14 +121,14 @@ local function Moved(steps, from, to)
 	return result
 end
 
-function Order.CanMove(from, to)
+function Order.CanMove(data, from, to)
 	local route = ns.Route()
 	if not route.chosen then
 		return false
 	end
 	local moved = Moved(route.steps, from, to)
 	local world = ns.Snapshot()
-	return moved ~= nil and Order.Valid(moved, world.player.logMax, world.log)
+	return moved ~= nil and Order.Valid(data, moved, world.player.logMax, world.log)
 end
 
 local function Changed()
@@ -137,7 +137,7 @@ local function Changed()
 end
 
 function Order.Move(from, to)
-	if not Order.CanMove(from, to) then
+	if not Order.CanMove(ns.Data, from, to) then
 		return false
 	end
 	local route, prefs = ns.Route(), ns.Prefs()

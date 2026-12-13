@@ -73,12 +73,13 @@ function json(value)
 	return error("cannot serialize a " .. kind)
 end
 
--- A place keeps only where it is: the corpus's hub, name and npc stay in the corpus, not in the guard's view.
+-- A lost place can be explained by the same NPC or object going unplaced in the new corpus.
 local function dump_place(place)
 	if not place then
 		return nil
 	end
-	return { map = place.map, x = place.x, y = place.y, z = place.z }
+	local giver = place.npc and "npc:" .. place.npc or place.object and "object:" .. place.object
+	return { map = place.map, x = place.x, y = place.y, z = place.z, giver = giver }
 end
 
 local function dump_ids(ids)
@@ -111,6 +112,7 @@ local function dump_quest(id, quest)
 		breadcrumb = quest.breadcrumb,
 		availableUntilCompleted = quest.availableUntilCompleted,
 		group = quest.group,
+		closedBy = dump_ids(quest.closedBy),
 		unplaced = unplaced[id],
 		-- The corpus's dungeon field is the dungeon's map id, not a flag.
 		dungeon = quest.dungeon,

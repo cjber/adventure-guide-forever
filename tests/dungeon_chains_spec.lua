@@ -209,4 +209,65 @@ equal(
 )
 equal(At("entrance:36"), #rcard.steps, "the reported card still sends the player to the entrance last")
 
+-- The Blackrock Depths chain offers A Taste of Flame at Cyrus until Trinkets is handed in.
+local function CorpusQuests(ids)
+	local world = harness.data()
+	local subset = {}
+	for _, id in ipairs(ids) do
+		subset[id] = assert(world.quests[id])
+	end
+	world.quests = subset
+	return world
+end
+local blackrock = CorpusQuests({ 3463, 3481, 4022, 4023, 4024 })
+local cyrus = blackrock.quests[4023].start
+local visitor =
+	{ level = 55, maxLevel = 60, side = 1, raceBit = 1, classBit = 1, map = cyrus.map, x = cyrus.x, y = cyrus.y }
+local function LogQuest(world, id, complete)
+	local quest = world.quests[id]
+	return { id = id, level = quest.level, title = quest.title, complete = complete, objectives = {} }
+end
+local readyTrinkets = { [3481] = LogQuest(blackrock, 3481, true) }
+local depth = Model.Plan(blackrock, visitor, { [3463] = true }, readyTrinkets, {
+	quests = true,
+	dungeons = true,
+	journey = "dungeon:230",
+	skipped = {},
+})
+local atCyrus, atHoard
+for index, step in ipairs(depth.steps) do
+	atCyrus = Has(step, "pickups", 4023) and index or atCyrus
+	for _, id in ipairs(Model.Handins(step)) do
+		atHoard = id == 3481 and index or atHoard
+	end
+end
+equal(atCyrus ~= nil and atHoard ~= nil and atCyrus < atHoard, true, "Cyrus offers 4023 before handing in 3481")
+
+-- Uldaman's Replacement Phial is the only remaining member of a completed necklace chain.
+local uldaman = CorpusQuests({ 2198, 2199, 2200, 2201, 2204, 2361, 3375, 2240 })
+local restored = { [2198] = true, [2199] = true, [2200] = true, [2201] = true, [2204] = true, [2361] = true }
+local ulog = { [2240] = LogQuest(uldaman, 2240, true) }
+local function PhialChain()
+	local plan = Model.Plan(uldaman, visitor, restored, ulog, {
+		quests = true,
+		dungeons = true,
+		journey = "dungeon:70",
+		skipped = {},
+	})
+	for _, journey in ipairs(plan.journeys) do
+		if journey.key == "dungeon:70" then
+			for _, chain in ipairs(journey.chains or {}) do
+				if chain.title == "Replacement Phial" then
+					return chain.label
+				end
+			end
+			return nil
+		end
+	end
+	error("missing Uldaman card")
+end
+equal(PhialChain(), nil, "the closed Replacement Phial no longer advertises an unfinished chain")
+ulog[3375] = LogQuest(uldaman, 3375, false)
+equal(PhialChain(), "Replacement Phial, 7 of 7", "a phial already in the log keeps its chain")
+
 print(("dungeon_chains_spec: %d checks passed"):format(checks))

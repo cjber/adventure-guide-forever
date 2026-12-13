@@ -127,6 +127,42 @@ do
 	end
 	equal(calling ~= nil, true, "nearest: a calling card")
 	equal(calling.reason, "A task for your class: Near quest", "nearest: it leads with the near quest")
+
+	-- Joining a ready hand-in to the nearest class pickup closes it before the player can accept it.
+	data = {
+		zones = data.zones,
+		maps = { [1] = { name = "Zone", continent = 0, cx = 0, cy = 0, sx = 1000, sy = 1000 } },
+		quests = { [2] = data.quests[2], [9] = data.quests[9], [10] = quest(0.2, "Ready quest") },
+	}
+	data.quests[10].classes = nil
+	data.quests[10].finish.hub, data.quests[9].start.hub = "1:0", "1:0"
+	data.quests[9].availableUntilCompleted = 10
+	local log = {
+		[10] = {
+			id = 10,
+			title = "Ready quest",
+			level = 10,
+			complete = true,
+			objectives = {},
+			poi = data.quests[10].finish,
+		},
+	}
+	prefs.journey = "calling"
+	local function Joined(done)
+		local plan = Model.Plan(data, player, done, log, prefs)
+		for _, journey in ipairs(plan.journeys) do
+			if journey.key == "calling" then
+				return journey
+			end
+		end
+		error("missing calling card")
+	end
+	calling = Joined({})
+	equal(calling.reason, "A task for your class: Far quest", "joined hand-in: the surviving pickup leads")
+	equal(calling.count, "1 quest for your class", "joined hand-in: count only the surviving pickup")
+	calling = Joined({ [2] = true })
+	equal(calling.reason, nil, "a hand-in alone has no class pickup to name")
+	equal(calling.count, "0 quests for your class", "a hand-in alone has no class pickup to count")
 end
 
 print(("calling_spec: %d checks passed"):format(checks))

@@ -124,6 +124,12 @@ local function Walk(where, steps, player, completed, log, held)
 		for _, id in ipairs(step.pickups or {}) do
 			check(not log[id] and not picked[id], label .. ": picks " .. id .. " up once")
 			local quest = data.quests[id]
+			if quest.availableUntilCompleted then
+				check(
+					not (completed[quest.availableUntilCompleted] or handed[quest.availableUntilCompleted]),
+					label .. ": picks up " .. id .. " before its closing hand-in"
+				)
+			end
 			for _, other in ipairs(groups[quest.group] or {}) do
 				if not directed[quest.group] then
 					check(

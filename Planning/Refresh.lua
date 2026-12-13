@@ -175,7 +175,7 @@ local function Retained(journey, prune, log, cap, data)
 	if #steps > 0 then
 		local was = steps[1]
 		local ordered = LeadUrgent(steps, log, function(route)
-			return ns.Order.Valid(route, cap, log, data)
+			return ns.Order.Valid(data, route, cap, log)
 		end)
 		ordered = ClearHere(ordered, was, true)
 		changed = changed or ordered ~= steps
@@ -330,7 +330,7 @@ function Model.Refresh(data, player, completed, log, prefs, last, mapName, input
 		-- and the urgency line is read again from the live log rather than copied from the last full build.
 		local was = carry.steps[1]
 		carry.steps = LeadUrgent(carry.steps, log, function(steps)
-			return ns.Order.Valid(steps, player.logMax, log, data)
+			return ns.Order.Valid(data, steps, player.logMax, log)
 		end)
 		carry.steps = ClearHere(carry.steps, was, false)
 		for index, step in ipairs(carry.steps) do

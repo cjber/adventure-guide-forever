@@ -20,7 +20,7 @@ def quest(**fields):
     return row
 
 
-PLACE = {"map": 1429, "x": 0.4817, "y": 0.4294, "z": 83}
+PLACE = {"giver": "npc:100", "map": 1429, "x": 0.4817, "y": 0.4294, "z": 83}
 
 
 class CompareTest(unittest.TestCase):
@@ -320,7 +320,7 @@ class CompareTest(unittest.TestCase):
 
     def test_completion_link_replaces_a_group_for_both_members(self):
         regressions, reports = self.compare(
-            {654: {"group": 654}, 841: {"group": 654}},
+            {654: {"group": 654}, 841: {"group": 654, "closedBy": [654]}},
             {654: {}, 841: {"availableUntilCompleted": 654}},
         )
         self.assertEqual(regressions, [])
@@ -328,11 +328,26 @@ class CompareTest(unittest.TestCase):
 
     def test_every_other_member_needs_a_completion_link(self):
         old = {member: {"group": 654} for member in (654, 841, 900)}
+        old[841]["closedBy"], old[900]["closedBy"] = [654, 900], [654]
         regressions, reports = self.compare(
             old, {654: {}, 841: {"availableUntilCompleted": 654}, 900: {"availableUntilCompleted": 654}}
         )
         self.assertEqual([quest_id for quest_id, _ in regressions], [841, 900])
         self.assertTrue(any("quest 654 " in line and "replaced its group" in line for line in reports))
+
+    def test_reversed_cutoff_does_not_replace_the_old_closure(self):
+        regressions, _ = self.compare(
+            {654: {"group": 654}, 841: {"group": 654, "closedBy": [654]}},
+            {654: {"availableUntilCompleted": 841}, 841: {}},
+        )
+        self.assertEqual([quest_id for quest_id, _ in regressions], [654, 841])
+
+    def test_one_cutoff_cannot_replace_mutual_closures(self):
+        regressions, _ = self.compare(
+            {654: {"group": 654, "closedBy": [841]}, 841: {"group": 654, "closedBy": [654]}},
+            {654: {}, 841: {"availableUntilCompleted": 654}},
+        )
+        self.assertEqual([quest_id for quest_id, _ in regressions], [654, 841])
 
     def test_a_lost_completion_link_is_a_regression(self):
         regressions, _ = self.compare({841: {"availableUntilCompleted": 654}}, {841: {}})
@@ -343,7 +358,14 @@ class CompareTest(unittest.TestCase):
     def test_world_map_only_and_mixed_spawns_are_reported_accurately(self):
         regressions, reports = self.compare(
             {6: {"start": PLACE, "finish": PLACE}},
-            {6: {"unplaced": {"start": {"worldMap": [10089]}, "finish": {"worldMap": [10089], "noSpot": [1584]}}}},
+            {
+                6: {
+                    "unplaced": {
+                        "start": {"npc:100": {"worldMap": [10089]}},
+                        "finish": {"npc:100": {"worldMap": [10089], "noSpot": [1584]}},
+                    }
+                }
+            },
         )
         self.assertEqual(regressions, [])
         start, finish = reports
@@ -356,7 +378,7 @@ class CompareTest(unittest.TestCase):
     def test_a_place_the_new_corpus_names_only_by_an_area_is_a_report(self):
         regressions, reports = self.compare(
             {6: {"start": PLACE, "finish": PLACE}},
-            {6: {"unplaced": {"start": {"noSpot": [1584]}, "finish": {"noSpot": [1584]}}}},
+            {6: {"unplaced": {"start": {"npc:100": {"noSpot": [1584]}}, "finish": {"npc:100": {"noSpot": [1584]}}}}},
         )
         self.assertEqual(regressions, [])
         for role in ("start", "finish"):
@@ -368,10 +390,18 @@ class CompareTest(unittest.TestCase):
                 reports,
             )
 
+    def test_unplaced_evidence_is_specific_to_the_old_giver_kind_and_id(self):
+        new = {6: {"finish": PLACE, "unplaced": {"start": {"object:100": {"noSpot": [1584]}}}}}
+        regressions, _ = self.compare({6: {"start": PLACE, "finish": PLACE}}, new)
+        self.assertEqual(len(regressions), 1)
+        regressions, reports = self.compare({6: {"start": {**PLACE, "giver": "object:100"}, "finish": PLACE}}, new)
+        self.assertEqual(regressions, [])
+        self.assertTrue(any("with no spot" in line for line in reports))
+
     def test_a_lost_place_the_new_corpus_does_not_leave_unplaced_is_a_regression(self):
         regressions, reports = self.compare(
             {6: {"start": PLACE, "finish": PLACE}},
-            {6: {"unplaced": {"start": {"noSpot": [1584]}}}},
+            {6: {"unplaced": {"start": {"npc:100": {"noSpot": [1584]}}}}},
         )
         self.assertEqual(regressions, [(6, 'quest 6 "Bounty on Garrick Padfoot": dropped its finish')])
         self.assertTrue(

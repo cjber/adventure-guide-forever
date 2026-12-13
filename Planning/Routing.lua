@@ -411,46 +411,24 @@ local function Length(route, from, at)
 	return total
 end
 
--- The steps the committed order holds back in that order, and the new ones after them, before the route is checked
--- in order: so the log's limit leaves the committed pickups as they were. Stabilise then puts the new ones in place.
----@param route AGFStep[]
----@param rank table<string, integer>
----@return AGFStep[]
-local function Recommit(route, rank)
-	local held, fresh, at, ranks = {}, {}, {}, Ranks(route, rank)
-	for index, step in ipairs(route) do
-		at[step] = ranks[index]
-		table.insert(ranks[index] and held or fresh, step)
-	end
-	table.sort(held, function(a, b)
-		return at[a] < at[b]
-	end)
-	for _, step in ipairs(fresh) do
-		held[#held + 1] = step
-	end
-	return held
-end
-
 -- The route in the card's committed order (docs/design.md §4.3), so a rebuild never shuffles what the player follows:
 -- the steps the order holds keep their places, each new one goes where it adds the fewest yards after the head, and
--- the fresh order (`plain`, after the same head) replaces it only when that saves SETTLE_SHARE of the rest and
+-- the fresh order (after the same head) replaces it only when that saves SETTLE_SHARE of the rest and
 -- SETTLE_YARDS. A route that shares no step with the order (its lap ended), or whose steps the order cannot hold, is
--- the fresh one, else `route` as Recommit left it.
----@param route AGFStep[] the steps, the committed ones first in their order (Recommit)
----@param plain AGFStep[] the same steps in the fresh order
+-- the fresh one.
+---@param route AGFStep[] the fresh route
 ---@param rank table<string, integer> each identity's place in the committed order
 ---@param holds fun(steps: AGFStep[]): boolean
 ---@param at fun(step: AGFStep): AGFPosition?
 ---@return AGFStep[]
-local function Stabilise(route, plain, rank, holds, at, origin)
-	local fallback = holds(plain) and plain or route
+local function Stabilise(route, rank, holds, at, origin)
 	local ranks, kept, fresh, place = Ranks(route, rank), {}, {}, {}
 	for index, step in ipairs(route) do
 		place[step] = ranks[index]
 		table.insert(place[step] and kept or fresh, step)
 	end
 	if #kept == 0 then
-		return fallback
+		return route
 	end
 	table.sort(kept, function(a, b)
 		return place[a] < place[b]
@@ -474,18 +452,18 @@ local function Stabilise(route, plain, rank, holds, at, origin)
 			end
 		end
 		if not best then
-			return fallback
+			return route
 		end
 		table.insert(kept, best, step)
 	end
 	if not holds(kept) then
-		return fallback
+		return route
 	end
 	local head, alt = kept[1], { kept[1] }
-	for _, step in ipairs(plain) do
+	for _, step in ipairs(route) do
 		alt[#alt + 1] = step ~= head and step or nil
 	end
-	alt = holds(alt) and alt or fallback
+	alt = holds(alt) and alt or route
 	local from = alt[1] ~= head and origin or nil
 	local was, now = Length(kept, from, at), Length(alt, from, at)
 	return was - now >= math.max(SETTLE_SHARE * was, SETTLE_YARDS) and alt or kept
@@ -704,6 +682,5 @@ ns.Planner.Routing = {
 	Ident = Ident,
 	Idents = Idents,
 	NearAction = Model.NearAction,
-	Recommit = Recommit,
 	Stabilise = Stabilise,
 }

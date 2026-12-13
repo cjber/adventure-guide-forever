@@ -42,8 +42,9 @@ end
 ---@param completed table<integer, boolean>
 ---@param journey AGFJourney
 ---@param steps AGFStep[]
+---@param log table<integer, AGFLogQuest>
 ---@return integer[]
-function Widgets.GuideOutline(data, player, completed, journey, steps)
+function Widgets.GuideOutline(data, player, completed, journey, steps, log)
 	if journey.instance then
 		local active, future, seen = {}, {}, {}
 		for _, step in ipairs(steps) do
@@ -53,24 +54,27 @@ function Widgets.GuideOutline(data, player, completed, journey, steps)
 		end
 		local ids = {}
 		for id, quest in pairs(data.quests) do
-			if quest.dungeon == journey.instance and not quest.raid and ns.Dungeons.ForCharacter(quest, player) then
+			if
+				quest.dungeon == journey.instance
+				and not quest.raid
+				and ns.Dungeons.ForCharacter(quest, player)
+				and ns.Model.Remaining(quest, id, completed, log)
+			then
 				ids[#ids + 1] = id
 			end
 		end
 		table.sort(ids)
 		for _, id in ipairs(ids) do
-			if not completed[id] then
-				for _, before in ipairs(ns.Dungeons.Chain(data, id, function() end)) do
-					local quest = data.quests[before]
-					if
-						quest
-						and not seen[before]
-						and not active[before]
-						and not completed[before]
-						and ns.Dungeons.ForCharacter(quest, player)
-					then
-						future[#future + 1], seen[before] = before, true
-					end
+			for _, before in ipairs(ns.Dungeons.Chain(data, id, function() end)) do
+				local quest = data.quests[before]
+				if
+					quest
+					and not seen[before]
+					and not active[before]
+					and ns.Model.Remaining(quest, before, completed, log)
+					and ns.Dungeons.ForCharacter(quest, player)
+				then
+					future[#future + 1], seen[before] = before, true
 				end
 			end
 		end
@@ -99,7 +103,7 @@ function Widgets.GuideOutline(data, player, completed, journey, steps)
 			and Matches(quest.classes, player.classBit)
 			and not quest.repeatable
 			and not quest.dungeon
-			and not completed[id]
+			and ns.Model.Remaining(quest, id, completed, log)
 			and not active[id]
 		then
 			candidates[id] = quest

@@ -51,7 +51,7 @@ local function Reorder(route, input)
 	for _, card in ipairs(route.journeys) do
 		local keys = orders[card.key]
 		if keys then
-			card.steps = ns.Order.Merge(card.steps, keys, player.logMax, input.log, input.data)
+			card.steps = ns.Order.Merge(input.data, card.steps, keys, player.logMax, input.log)
 			-- As the plan reckoned it: the area it held, and the spots "Next spot" passed over.
 			local here = ns.Model.Here(input.data, player, card.steps, route.here, input.prefs.camps)
 			for index, step in ipairs(card.steps) do
@@ -97,7 +97,7 @@ local function Hold(route, input, held)
 			moved[#moved + 1] = step
 		end
 	end
-	if not ns.Order.Valid(moved, input.player.logMax, input.log, input.data) then
+	if not ns.Order.Valid(input.data, moved, input.player.logMax, input.log) then
 		return
 	end
 	route.steps = moved

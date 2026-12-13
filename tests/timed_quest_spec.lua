@@ -126,7 +126,11 @@ for _, planned in ipairs({ false, true }) do
 	equal(table.concat(first.quests, " "), "258 385", label .. ": the crocolisk objectives share the timed stop")
 	local optional = assert(ByKey(h.ns.Route(), "area:86758:4"), label .. ": the optional work has a later stop")
 	equal(table.concat(optional.quests, " "), "86758", label .. ": the optional stop holds only its own work")
-	equal(h.ns.Order.Valid(h.ns.Route().steps, h.player.logMax, h.ns.State.Log()), true, label .. ": legal order")
+	equal(
+		h.ns.Order.Valid(h.ns.Data, h.ns.Route().steps, h.player.logMax, h.ns.State.Log()),
+		true,
+		label .. ": legal order"
+	)
 	h.ns.Invalidate()
 	h.flush()
 	equal(Head(h).key, first.key, label .. ": the committed rebuild keeps the timed objective first")
@@ -173,7 +177,7 @@ do
 	equal(first.quests[1], 367, "hand-in: it leads")
 	equal(first.hurry, true, "hand-in: marked urgent")
 	local player, log = h.ns.State.Player(), h.ns.State.Log()
-	equal(h.ns.Order.Valid(h.ns.Route().steps, player.logMax, log), true, "hand-in: the order stays legal")
+	equal(h.ns.Order.Valid(h.ns.Data, h.ns.Route().steps, player.logMax, log), true, "hand-in: the order stays legal")
 end
 
 -- (c) Several timers: the earliest exact deadline leads, and elapsed advancing or jittering keeps that order.
@@ -425,9 +429,9 @@ do
 		[10] = { id = 10, complete = true, deadline = 500 },
 		[20] = { id = 20, complete = true },
 	}
-	local merged = h.ns.Order.Merge({ timed, ordinary }, { "turnin:20", "turnin:10" }, 40, log)
+	local merged = h.ns.Order.Merge(h.ns.Data, { timed, ordinary }, { "turnin:20", "turnin:10" }, 40, log)
 	equal(merged[1], ordinary, "custom: the player's saved order leads")
-	equal(h.ns.Order.Valid(merged, 40, log), true, "custom: dependencies still hold")
+	equal(h.ns.Order.Valid(h.ns.Data, merged, 40, log), true, "custom: dependencies still hold")
 end
 
 -- (i) Combat refresh: an active timer leads in the carry journey; a quest that fails mid-fight loses the stale line.

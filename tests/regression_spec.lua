@@ -202,7 +202,7 @@ test("rebuilds preserve absent custom positions", function()
 			steps[#steps + 1] = { key = key, kind = "trainer", quests = {} }
 		end
 		local result = {}
-		for _, step in ipairs(ns.Order.Merge(steps, keys)) do
+		for _, step in ipairs(ns.Order.Merge(ns.Data, steps, keys)) do
 			result[#result + 1] = step.key
 		end
 		return table.concat(result, ",")

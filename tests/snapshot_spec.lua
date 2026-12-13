@@ -47,7 +47,7 @@ do
 	assert(block.lines[1]:find("[13] The Zhevra", 1, true), "the tracker names the quest from the snapshot")
 	assert(block.lines[2]:find("[23] Gann's Reclamation", 1, true), "and the next")
 	assert(Walks() == 0, "without walking the quest log per line")
-	ns.Order.CanMove(1, 2)
+	ns.Order.CanMove(ns.Data, 1, 2)
 	assert(Walks() == 0, "nor does a drag's check")
 
 	-- A change to the log invalidates the route, and the next build brings the next snapshot, read once.

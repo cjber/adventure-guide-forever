@@ -105,21 +105,32 @@ class CorpusTest(unittest.TestCase):
         quests, _ = check_refresh.dump(CORPUS)
         for quest, role in ((84137, "finish"), (84138, "start"), (84212, "finish"), (84213, "start")):
             with self.subTest(quest=quest):
-                self.assertEqual(quests[quest].get("unplaced"), {role: {"worldMap": [10089]}})
-        self.assertEqual(quests[1051]["unplaced"]["start"], {"noSpot": [796]})
+                self.assertEqual(quests[quest].get("unplaced"), {role: {"npc:228956": {"worldMap": [10089]}}})
+        self.assertEqual(quests[1051]["unplaced"]["start"], {"npc:3981": {"noSpot": [796]}})
 
         # Both givers have coordinates. Only Sebastian's world-map point explains a lost start.
         # The Alterac Valley giver (5892) is on uiMap 1459, so losing its placement must still fail.
-        before = {quest: {"start": {"map": 1446}} for quest in (84138, 5892)}
+        before = {84138: {"start": {"map": 1446, "giver": "npc:228956"}}, 5892: {"start": {"map": 1446}}}
         after = {quest: quests[quest] for quest in before}
         regressions, reports = check_refresh.compare(before, {}, after, {})
         self.assertEqual([quest for quest, _ in regressions], [5892])
         self.assertTrue(any("world map" in line and "84138" in line for line in reports))
         for quest in quests.values():
-            for evidence in quest.get("unplaced", {}).values():
-                self.assertTrue(evidence and evidence.keys() <= {"noSpot", "worldMap"})
-                for areas in evidence.values():
-                    self.assertTrue(areas and all(isinstance(area, int) for area in areas))
+            for role in quest.get("unplaced", {}).values():
+                for giver, evidence in role.items():
+                    self.assertRegex(giver, r"^(npc|object):[1-9][0-9]*$")
+                    self.assertTrue(evidence and evidence.keys() <= {"noSpot", "worldMap"})
+                    for areas in evidence.values():
+                        self.assertTrue(areas and all(isinstance(area, int) for area in areas))
+        self.assertEqual(quests[176]["start"]["giver"], "object:68")
+
+    def test_unplaced_giver_does_not_excuse_losing_a_different_placed_giver(self):
+        quests, _ = check_refresh.dump(CORPUS)
+        for quest in (84138, 1051):  # Sebastian's world-map point and an area-only giver.
+            with self.subTest(quest=quest):
+                before = {quest: {"start": {"map": 1446, "giver": "npc:999999"}, "finish": {"map": 1446}}}
+                regressions, _ = check_refresh.compare(before, {}, {quest: quests[quest]}, {})
+                self.assertTrue(any("dropped its start" in line for _, line in regressions), regressions)
 
     def test_the_books_carry_their_object_spawns_and_hand_in(self):
         books = BOOK_FIXTURE.read_text(encoding="utf-8")
