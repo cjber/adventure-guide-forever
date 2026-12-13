@@ -138,11 +138,13 @@ end
 -- A journey from the last full build less what went since: a quest the player has taken, done or ruled out (a group
 -- choice), or handed in, leaves its town, which goes only once it is empty or skipped; the full build after combat
 -- brings back anything else. The same table when nothing went.
+---@param data AGFData
+---@param journey AGFJourney
 ---@param prune fun(step: AGFStep): AGFStep? the step, a copy less the quests gone, or nil when none is left
 ---@param log table<integer, AGFLogQuest>
 ---@param cap? integer the quests the log may hold
 ---@return AGFJourney?
-local function Retained(journey, prune, log, cap, data)
+local function Retained(data, journey, prune, log, cap)
 	local steps, changed, chapterGone = {}, false, false
 	local chapterID = journey.story and journey.story.members[journey.story.chapter]
 	for _, step in ipairs(journey.steps) do
@@ -313,7 +315,7 @@ function Model.Refresh(data, player, completed, log, prefs, last, mapName, input
 		local kept = journey.kind ~= "carry"
 				and journey.kind ~= "turnins"
 				and not dismissed[journey.key]
-				and Retained(journey, Prune, log, player.logMax, data)
+				and Retained(data, journey, Prune, log, player.logMax)
 			or nil
 		if kept and kept.kind == "story" then
 			zone = kept.zone
@@ -341,7 +343,7 @@ function Model.Refresh(data, player, completed, log, prefs, last, mapName, input
 	-- Rebuild the subset from the live completion and destination facts during combat too.
 	local turnins = ns.Planner.Journeys.Turnins(data, player, completed, log, Ready(data, log), prefs, mapName)
 	if turnins then
-		turnins = Retained(turnins, function(step)
+		turnins = Retained(data, turnins, function(step)
 			return step
 		end, log, player.logMax)
 		if turnins then

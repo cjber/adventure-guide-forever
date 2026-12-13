@@ -169,15 +169,31 @@ do
 			{ id = 367, title = TIMED_A.title, level = 6, complete = true, map = 1420, x = 0.4, y = 0.43 },
 		},
 	})
+	local ns = h.ns
+	local prefs = With(ns.Prefs(), { journey = "turnins" })
+	local player, completed = ns.State.Player(), ns.State.Completed()
+	local last = ns.Model.Plan(ns.Data, player, completed, ns.State.Log(), prefs)
+	equal(last.journey, "turnins", "turnins: the full plan selects the hand-in card")
+	equal(last.steps[1].quests[1], NEAR.id, "turnins: the nearer hand-in leads before the timer starts")
+	equal(last.steps[2].quests[1], TIMED_A.id, "turnins: the future timed hand-in starts second")
 	Timer(h.log[2], 600, 0)
+	local refreshed = ns.Model.Refresh(ns.Data, player, completed, ns.State.Log(), prefs, last)
+	equal(refreshed.journey, "turnins", "turnins: the combat refresh keeps the hand-in card")
+	equal(#refreshed.steps, 2, "turnins: both hand-ins remain")
+	equal(refreshed.steps[1].quests[1], TIMED_A.id, "turnins: the timed hand-in moves to the front")
+	equal(refreshed.steps[2].quests[1], NEAR.id, "turnins: the ordinary hand-in follows")
+	equal(refreshed.steps[1].hurry, true, "turnins: the leading hand-in has a live timer")
 	h.fire("QUEST_LOG_UPDATE")
 	h.flush()
 	local first = Head(h)
 	equal(first.kind, "turnin", "hand-in: the timed turn-in is a turn-in step")
 	equal(first.quests[1], 367, "hand-in: it leads")
 	equal(first.hurry, true, "hand-in: marked urgent")
-	local player, log = h.ns.State.Player(), h.ns.State.Log()
-	equal(h.ns.Order.Valid(h.ns.Data, h.ns.Route().steps, player.logMax, log), true, "hand-in: the order stays legal")
+	equal(
+		ns.Order.Valid(ns.Data, ns.Route().steps, player.logMax, ns.State.Log()),
+		true,
+		"hand-in: the order stays legal"
+	)
 end
 
 -- (c) Several timers: the earliest exact deadline leads, and elapsed advancing or jittering keeps that order.
