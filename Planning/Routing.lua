@@ -490,9 +490,6 @@ local function Stabilise(data, route, rank, holds, at, origin)
 		table.insert(kept, best or 1, step)
 	end
 	if #kept < #route or not holds(kept, route) then
-		if holds(route, route) then
-			return route
-		end
 		-- Keep the prior order with fresh stops at its end if that is a legal fallback.
 		local fallback = {}
 		for _, step in ipairs(kept) do

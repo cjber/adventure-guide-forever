@@ -96,6 +96,51 @@ do
 	equal(rebuilt.here, rebuilt.steps[1].key, "full log: the next build keeps the area's margin")
 end
 
+-- Finishing quest 5 already closes the later offer of quest 1. Bringing carried work
+-- or an unrelated urgent hand-in to the front still allows the same pickups.
+do
+	local world = {
+		quests = { [1] = quest(0.92, 6), [5] = quest(0.55, 5), [20] = quest(0.52, 7) },
+		maps = data.maps,
+		zones = data.zones,
+		hubs = { [5] = data.hubs[5], [6] = data.hubs[6], [7] = { name = "Return Town" } },
+		continents = data.continents,
+	}
+	world.quests[1].availableUntilCompleted = 5
+	local walker = { level = 18, maxLevel = 60, side = 2, map = 1, x = 0.52, y = 0.5, logMax = 2 }
+	local carried = { [20] = { id = 20, level = 18, objectives = log[10].objectives } }
+	local prefs = { quests = true, skipped = {}, journey = "zone:1", optimisedRoute = true }
+	local work = Model.Plan(world, walker, {}, carried, prefs)
+	equal(work.steps[1].key, "area:20:0", "unrelated cutoff: the carried objective underfoot leads")
+	equal(work.steps[1].here, true, "unrelated cutoff: the player stands in the leading area")
+
+	world.quests[21] = quest(0.95, 7)
+	carried[21] = { id = 21, level = 18, complete = true, objectives = {}, expiring = true }
+	walker.logMax = 3
+	local urgent = Model.Plan(world, walker, {}, carried, prefs)
+	equal(urgent.steps[1].key, "turnin:21", "unrelated cutoff: the urgent hand-in leads")
+end
+
+-- The town has two givers, but the one beside the player loses its pickup to the
+-- log cap. The remaining giver is far away and cannot take priority over local work.
+do
+	local world = {
+		quests = { [1] = quest(0.68, 5), [4] = quest(0.78, 5), [20] = quest(0.79, 5) },
+		maps = data.maps,
+		zones = data.zones,
+		hubs = data.hubs,
+		continents = data.continents,
+	}
+	world.quests[1].obj, world.quests[1].need = nil, nil
+	local walker = { level = 18, maxLevel = 60, side = 2, map = 1, x = 0.78, y = 0.5, logMax = 2 }
+	local carried = { [20] = { id = 20, level = 18, objectives = log[10].objectives } }
+	local plan = Model.Plan(world, walker, {}, carried, { quests = true, skipped = {}, journey = "zone:1" })
+	equal(plan.steps[1].key, "area:20:0", "one slot: a trimmed nearby pickup cannot front a distant giver")
+	equal(plan.steps[1].here, true, "one slot: the carried work beside the player leads")
+	local visit = plan.steps[nth(plan.steps, "town:5")]
+	equal(table.concat(visit.pickups, ","), "1", "one slot: the town offers only the distant pickup")
+end
+
 local function area10(card)
 	for _, step in ipairs(card.steps) do
 		if step.key:find("^area:10:", 1) then
@@ -154,6 +199,25 @@ for _, waypoint in ipairs({ false, true }) do
 end
 equal(table.concat(laterPickups, ", "), "", "no chapter pickup after a closing hand-in")
 equal(table.concat(previewPickups, ", "), "", "carry preview drops the added pickup after a closing hand-in")
+
+-- One slot and two pickups in one town. Fronting the urgent hand-in trades quest 1
+-- for quest 2, keeping the count but losing the chance to do quest 1.
+do
+	local world = {
+		quests = { [1] = quest(0.50, 5), [2] = quest(0.50, 5), [10] = quest(0.90, 6) },
+		maps = data.maps,
+		zones = data.zones,
+		hubs = data.hubs,
+		continents = data.continents,
+	}
+	world.quests[1].availableUntilCompleted = 10
+	local walker = { level = 18, maxLevel = 60, side = 2, map = 1, x = 0.50, y = 0.5, logMax = 2 }
+	local carried = { [10] = { id = 10, level = 18, complete = true, objectives = {}, expiring = true } }
+	local prefs = { quests = true, skipped = {}, journey = "zone:1", optimisedRoute = true }
+	local steps = Model.Plan(world, walker, {}, carried, prefs).steps
+	equal(steps[1].key, "town:5", "one slot: the pickup precedes its closing urgent hand-in")
+	equal(steps[1].pickups[1], 1, "one slot: the original pickup survives")
+end
 
 -- A calling card joins unrelated ready hand-ins to towns it visits for class pickups.
 local callingData = {
