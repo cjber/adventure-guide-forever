@@ -77,8 +77,6 @@ function Model.Plan(data, player, completed, log, prefs, mapName, instanceName, 
 	route.orders, State.committedOrders, State.planDocks, State.heldHere, State.camps, State.held =
 		State.committedOrders, nil, nil, nil, nil, nil
 	FinishRoute(data, player, completed, log, route, last, prefs)
-	local head = route.steps[1]
-	route.here = head and head.here and head.key or nil
 	return route
 end
 

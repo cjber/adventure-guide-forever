@@ -474,6 +474,7 @@ L["UPDATED_TO"] = "actualizado a %s. %s"
 L["WHATS_NEW"] = "El rastreador de objetivos muestra el tiempo restante de una misión con tiempo límite." -- mt
 L["WHY_ALLIANCE"] = "Solo Alianza"
 L["WHY_BREADCRUMB"] = "Solo hasta que aceptes %s"
+L["WHY_UNTIL_COMPLETED"] = "Solo hasta que completes %s"
 L["WHY_CHOSE"] = "Elegiste %s en su lugar"
 L["WHY_COMPLETED"] = "Completada: %s"
 L["WHY_DONE"] = "Ya la has hecho"

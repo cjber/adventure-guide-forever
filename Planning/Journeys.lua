@@ -142,22 +142,62 @@ local function Cleanup(data, player, log)
 	}
 end
 
--- Build's route within the log's limit (Laps keeps its own): walked in order, a pickup past it waits, and a town left
--- with nothing goes.
+-- Hand-ins free slots and close later pickups. Record only the pickups the route cannot take.
+---@param data AGFData
+---@param player AGFPlayer
+---@param log table<integer, AGFLogQuest>
 ---@param steps AGFStep[]
----@return AGFStep[]
-local function Within(data, player, completed, log, steps)
-	local left, cap, kept = 0, player.logMax or math.huge, {}
+---@return table<integer, boolean>?
+local function OmittedPickups(data, player, log, steps)
+	local left, cap, handed, omitted = 0, player.logMax or math.huge, {}, nil
 	for _ in pairs(log) do
 		left = left + 1
 	end
 	for _, step in ipairs(steps) do
-		if step.kind == "town" then
-			left = left - #step.handins
+		for _, id in ipairs(Model.Handins(step)) do
+			handed[id], left = true, left - 1
+		end
+		for _, id in ipairs(step.pickups or NONE) do
+			local cutoff = data.quests[id].availableUntilCompleted
+			if left < cap and not (cutoff and handed[cutoff]) then
+				left = left + 1
+			else
+				omitted = omitted or {}
+				omitted[id] = true
+			end
+		end
+	end
+	return omitted
+end
+
+-- Accept a proposed order only if each pickup it omits was also unavailable in the original route.
+---@param data AGFData
+---@param player AGFPlayer
+---@param completed table<integer, boolean>
+---@param log table<integer, AGFLogQuest>
+---@param steps AGFStep[]
+---@param original? AGFStep[]
+---@return AGFStep[]
+local function Within(data, player, completed, log, steps, original)
+	local previousHead = (original or steps)[1]
+	local omitted = OmittedPickups(data, player, log, steps)
+	if omitted and original then
+		local previous = OmittedPickups(data, player, log, original)
+		for id in pairs(omitted) do
+			if not (previous and previous[id]) then
+				steps, omitted = original, previous
+				break
+			end
+		end
+	end
+	local kept = {}
+	for _, step in ipairs(steps) do
+		if omitted and step.kind == "town" then
+			---@cast step AGFTownStep
 			local pickups = {}
 			for _, id in ipairs(step.pickups) do
-				if left < cap then
-					pickups[#pickups + 1], left = id, left + 1
+				if not omitted[id] then
+					pickups[#pickups + 1] = id
 				end
 			end
 			if #pickups < #step.pickups then
@@ -167,6 +207,10 @@ local function Within(data, player, completed, log, steps)
 			end
 		end
 		kept[#kept + 1] = #step.quests > 0 and step or (step.kind == "trainer" and step) or nil
+	end
+	if previousHead and previousHead ~= kept[1] then
+		previousHead.here = nil
+		ns.Planner.Routing.MarkHead(data, player, kept[1], State.heldHere, State.camps)
 	end
 	return kept
 end
@@ -391,9 +435,6 @@ local function Carry(data, player, completed, log, ready, prefs, mapName, added,
 	if committed then
 		committed.pickups = #onWay > 0 and onWay or nil
 	end
-	if steps[1] and Model.Here(data, player, steps, State.heldHere, State.camps) == 1 then
-		steps[1].here = true
-	end
 	if #steps == 0 then
 		return nil
 	end
@@ -508,17 +549,25 @@ end
 
 -- The finished quests in `ready` join the chosen towns they are handed in at, hand-ins first; none adds a town.
 ---@param ready table<integer, AGFPlace>
----@return fun(selected: AGFStep[])
+---@return (fun(selected: AGFStep[]))?
 local function HandIns(ready)
+	if not next(ready) then
+		return nil
+	end
+	local ids = {}
+	for id in pairs(ready) do
+		ids[#ids + 1] = id
+	end
+	table.sort(ids)
 	return function(selected)
-		local towns, ids = {}, {}
+		---@type table<string, AGFTownStep>
+		local towns = {}
 		for _, step in ipairs(selected) do
-			towns[step.key] = step.kind == "town" and step or nil
+			if step.kind == "town" then
+				---@cast step AGFTownStep
+				towns[step.key] = step
+			end
 		end
-		for id in pairs(ready) do
-			ids[#ids + 1] = id
-		end
-		table.sort(ids)
 		for _, id in ipairs(ids) do
 			local town = towns["town:" .. Hub(ready[id])]
 			if town and not town.spots[id] then
@@ -779,44 +828,57 @@ end
 -- by the data otherwise; an instance the data doesn't name gets no card. Its count is every quest filed under the
 -- instance that it lists, and its reason counts the log's quests filed under the instance, which end inside it:
 -- "2 of your quests end inside Wailing Caverns".
----@param instanceName? fun(id: integer): string?
+---@param data AGFData
+---@param player AGFPlayer
+---@param completed table<integer, boolean>
+---@param log table<integer, AGFLogQuest>
+---@param eligible integer[]
+---@param prefs AGFPrefs
+---@param mapName AGFMapName?
+---@param instanceName (fun(id: integer): string?)?
 ---@param best integer
+---@param entrances? table<integer, AGFPoint>
 local function DungeonJourney(data, player, completed, log, eligible, prefs, mapName, instanceName, best, entrances)
-	local candidates, stops, belongs, preparation, groups, chainOf = {}, {}, InDungeon(best), {}, {}, {}
+	local candidates, stops, belongs, preparation, summaries, chainOf = {}, {}, InDungeon(best), {}, {}, {}
 	local chains = Model.Chains(data, best)
 	-- Every prerequisite chain that reaches one of the instance's quests, through every branch: the card offers the
 	-- reachable next step of each, so following it ends with all of the dungeon's quests in the log.
 	for _, chain in ipairs(chains) do
-		local group = { direct = chain.direct, members = {}, set = {}, done = 0, total = 0 }
-		for _, id in ipairs(chain.members) do
-			local quest = data.quests[id]
-			if quest and not quest.raid then
-				group.members[#group.members + 1] = id
-				group.set[id], preparation[id] = true, true
-				group.total = group.total + 1
-				if completed[id] or log[id] then
-					group.done = group.done + 1
+		local titleID
+		for _, id in ipairs(chain.direct) do
+			if Model.Remaining(data.quests[id], id, completed, log) then
+				titleID = id
+				break
+			end
+		end
+		if titleID then
+			local done, total = 0, 0
+			for _, id in ipairs(chain.members) do
+				local quest = data.quests[id]
+				if quest and not quest.raid and (completed[id] or Model.Remaining(quest, id, completed, log)) then
+					preparation[id] = true
+					total = total + 1
+					if completed[id] or log[id] then
+						done = done + 1
+					end
 				end
 			end
-		end
-		local alive = false
-		for _, id in ipairs(group.direct) do
-			alive = alive or (data.quests[id] ~= nil and not completed[id])
-		end
-		-- A quest with no prerequisite is a single quest, not a chain.
-		if alive and group.total > 1 then
-			local titleID
-			for _, id in ipairs(group.direct) do
-				local quest = data.quests[id]
-				titleID = titleID or (quest and not completed[id] and id or nil)
-			end
-			local title = data.quests[titleID or group.direct[1]]
-			title = title and title.title ~= "" and title.title or data.instances[best].name
-			group.title = title
-			group.label = ns.L.CHAIN_PROGRESS:format(title, group.done, group.total)
-			groups[#groups + 1] = group
-			for id in pairs(group.set) do
-				chainOf[id] = group
+			-- A quest with no prerequisite is a single quest, not a chain.
+			if total > 1 then
+				local title = data.quests[titleID].title
+				title = title ~= "" and title or data.instances[best].name
+				local summary = {
+					title = title,
+					done = done,
+					total = total,
+					label = ns.L.CHAIN_PROGRESS:format(title, done, total),
+				}
+				summaries[#summaries + 1] = summary
+				for _, id in ipairs(chain.members) do
+					if preparation[id] then
+						chainOf[id] = summary
+					end
+				end
 			end
 		end
 	end
@@ -841,7 +903,7 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 	end
 	for _, chain in ipairs(chains) do
 		for _, id in ipairs(chain.direct) do
-			if not completed[id] and not log[id] and not Dropped(id) then
+			if not log[id] and not Dropped(id) and Model.Remaining(data.quests[id], id, completed, log) then
 				Lead(id, {})
 			end
 		end
@@ -882,8 +944,8 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 		if
 			quest.dungeon == best
 			and not quest.raid
-			and not completed[id]
 			and not log[id]
+			and Model.Remaining(quest, id, completed, log)
 			and not Dropped(id)
 			and (engaged or not Hard(quest, player))
 			and Model.CouldTake(quest, player)
@@ -891,8 +953,8 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 			leftBehind = leftBehind + 1
 		end
 	end
-	local entrance = entrances and entrances[best]
-	if (#unplaced > 0 or leftBehind > 0) and Model.ValidPlace(entrance) then
+	local entrance = (entrances or NONE)[best]
+	if (#unplaced > 0 or leftBehind > 0) and entrance and Model.ValidPlace(entrance) then
 		candidates[#candidates + 1] = {
 			kind = "dungeon",
 			key = "entrance:" .. best,
@@ -915,10 +977,7 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 	for _, step in ipairs(TrainerSteps(data, player, prefs, "dungeon:" .. best)) do
 		candidates[#candidates + 1] = step
 	end
-	local steps = Within(data, player, completed, log, Build(data, player, completed, log, candidates, prefs, mapName))
-	if #steps == 0 then
-		return nil
-	end
+	local steps = Build(data, player, completed, log, candidates, prefs, mapName)
 	-- The visit into the dungeon waits for every chain and pickup (docs/design.md §2.21): gathering the reachable quests
 	-- comes before going in, and a hand-in outside comes first too, so the work done inside (the entrance, or a
 	-- carried quest's objectives, which the client places at the door) closes the card. It says how much is left behind
@@ -939,12 +998,6 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 			end
 		end
 		return #ids > 0
-	end
-	local lastSteps = {}
-	for index = #steps, 1, -1 do
-		if InsideTarget(steps[index]) then
-			table.insert(lastSteps, 1, table.remove(steps, index))
-		end
 	end
 	-- The steps that open another of the dungeon's quests lead the card, then the rest (#574): a hand-in or objective
 	-- of a quest on a chain the player has not finished comes before the dungeon's own work. Each group keeps the
@@ -974,33 +1027,42 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 		opening, other = {}, {}
 	end
 	local continent
+	local insideSteps, entrancesLast = {}, {}
 	for _, step in ipairs(steps) do
-		local map = data.maps and data.maps[step.map]
-		local at = map and map.continent
-		if continent ~= nil and at ~= continent then
-			Flush()
+		if InsideTarget(step) then
+			table.insert(step.entrance and entrancesLast or insideSteps, step)
+		else
+			local map = data.maps and data.maps[step.map]
+			local at = map and map.continent
+			if continent ~= nil and at ~= continent then
+				Flush()
+			end
+			continent = at
+			table.insert(OpensStep(step) and opening or other, step)
 		end
-		continent = at
-		table.insert(OpensStep(step) and opening or other, step)
 	end
 	Flush()
-	-- The entrance, which says how much is left behind, stays the last of them.
-	for _, wantEntrance in ipairs({ false, true }) do
-		for _, step in ipairs(lastSteps) do
-			if (step.entrance ~= nil) == wantEntrance then
-				ordered[#ordered + 1] = step
-			end
+	for _, last in ipairs({ insideSteps, entrancesLast }) do
+		for _, step in ipairs(last) do
+			ordered[#ordered + 1] = step
 		end
 	end
-	steps = ordered
+	if ns.Order.Valid(data, ordered) then
+		steps = Within(data, player, completed, log, ordered, steps)
+	else
+		steps = Within(data, player, completed, log, steps)
+	end
+	if #steps == 0 then
+		return nil
+	end
 	-- Each chain is a labelled group on the steps that hold its quests; a single quest keeps no label.
 	for _, step in ipairs(steps) do
 		local labels, seen = {}, {}
 		for _, id in ipairs(step.quests or NONE) do
-			local group = chainOf[id]
-			if group and not seen[group] then
-				seen[group] = true
-				labels[#labels + 1] = group.label
+			local summary = chainOf[id]
+			if summary and not seen[summary] then
+				seen[summary] = true
+				labels[#labels + 1] = summary.label
 			end
 		end
 		if #labels > 0 then
@@ -1014,7 +1076,7 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 	for _, chain in ipairs(chains) do
 		for _, id in ipairs(chain.direct) do
 			local quest = data.quests[id]
-			if quest and not completed[id] and Model.ForCharacter(quest, player) then
+			if quest and Model.Remaining(quest, id, completed, log) and Model.ForCharacter(quest, player) then
 				listed = listed + 1
 			end
 		end
@@ -1027,15 +1089,6 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 	local reason = inside == 1 and L.DUNGEON_INSIDE_ONE:format(name)
 		or inside > 1 and L.DUNGEON_INSIDE:format(inside, name)
 		or nil
-	local summaries = {}
-	for _, group in ipairs(groups) do
-		summaries[#summaries + 1] = {
-			title = group.title,
-			done = group.done,
-			total = group.total,
-			label = group.label,
-		}
-	end
 	local subline = Count(L.DUNGEON_QUESTS_ONE, L.DUNGEON_QUESTS, listed)
 	return {
 		kind = "dungeon",
@@ -1304,27 +1357,44 @@ end
 -- Your calling (docs/design.md §2.2): the class quests the player can take now, as one card. It leads with the
 -- nearest of them, a chain's current chapter included (§2.3), and its reason names that quest: "Your class trainer
 -- has a task" only when the data proves its giver trains the player's class.
+---@param data AGFData
+---@param player AGFPlayer
+---@param completed table<integer, boolean>
+---@param log table<integer, AGFLogQuest>
 ---@param ready table<integer, AGFPlace>
+---@param eligible integer[]
+---@param prefs AGFPrefs
+---@param mapName? AGFMapName
 ---@return AGFJourney?
 local function CallingJourney(data, player, completed, log, ready, eligible, prefs, mapName)
 	local laps = prefs.journey == "calling"
 	local L, belongs = ns.L, ForClass(player.classBit)
 	local chain, leadID, continues = NearestLead(data, player, completed, eligible, belongs)
-	local calling, quests, lead =
+	local calling =
 		Pickups(data, player, completed, log, ready, eligible, belongs, "calling", prefs, mapName, leadID, nil, laps)
 	if not calling then
 		return nil
 	end
+	local pickups, offered = {}, {}
+	for _, step in ipairs(calling.steps) do
+		for _, id in ipairs(Model.Pickups(step)) do
+			pickups[#pickups + 1], offered[id] = id, step
+		end
+	end
+	if not leadID or not offered[leadID] then
+		chain, leadID, continues = NearestLead(data, player, completed, pickups, belongs)
+	end
 	calling.kind, calling.key, calling.title = "calling", "calling", L.JOURNEY_CALLING
-	calling.subline = Count(L.CALLING_QUESTS_ONE, L.CALLING_QUESTS, quests)
+	calling.subline = Count(L.CALLING_QUESTS_ONE, L.CALLING_QUESTS, #pickups)
 	calling.count = calling.subline
 	---@cast calling AGFJourney
-	if lead then
+	if leadID and offered[leadID] then
 		local quest = data.quests[leadID]
-		local trainer = quest.start.trainer and 2 ^ (quest.start.trainer - 1) == player.classBit
+		local class = quest.start and quest.start.trainer
+		local trainer = class and 2 ^ (class - 1) == player.classBit
 		calling.reason = (trainer and L.CALLING_TRAINER or L.CALLING_TASK):format(quest.title)
 		if chain then
-			Chapter(calling, chain, lead, continues)
+			Chapter(calling, chain, offered[leadID], continues)
 		end
 	end
 	return calling
@@ -1445,6 +1515,7 @@ end
 ---@param skippedQuests? table<string, integer[]> the build's AGFPlanInputs.skippedQuests
 ---@param lead? integer the map of the zone the story led with last build, while it still has useful work
 ---@param left? integer the map of the zone the story left the build before, which waits behind every other
+---@param entrances? table<integer, AGFPoint>
 ---@return AGFJourney[] journeys
 ---@return boolean stranded no next zone
 function Model.Journeys(

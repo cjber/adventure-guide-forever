@@ -3,7 +3,7 @@
   "producers": [
     {
       "source": "UI/Panel.lua",
-      "sha256": "6480b8d5e1845d37d06fa07e799af23955ff157c57ad7e2d23e4ce52f0cb7327",
+      "sha256": "142ca9e68032888ec8a4f9838f72427d2cfe8a6de32ccfd57b1c05b0bb4e5c34",
       "review": "Read the full panel builders, refresh paths and callers in Overview, Widgets and GuideOutline. Explicit CreateFontString templates fix Tag, order tag, emptyText, unlistedText, queuedText, subtitle and fold-row fonts, with no later font override. Journey-card Travel inherits GameFontHighlightSmall from Panel.xml. SearchBoxTemplate inherits InputBoxInstructionsTemplate in pinned client Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml; Instructions uses GameFontDisableSmall, and its scripts change visibility/color/text, not fonts. SharedButtonSmallTemplate in Shared/Button/ThreeSliceButtonTemplate.xml supplies all three Stop button font states. Reset and Skipped buttons explicitly set normal and highlight fonts and have no disabling caller. Bound each confirmed button state. Excluded tooltips, menus, chat, search input, dynamic journey/step/provider titles and data/helper output not separately reviewed. Formatted bindings cover the locale format only, not substituted game data.",
       "bindings": [
         {
@@ -183,7 +183,7 @@
     },
     {
       "source": "UI/Overview.lua",
-      "sha256": "1c86eba9d4d7d93f78cc6375a5b2aabc6a1726e7ab93e1a61959bc2d573449e6",
+      "sha256": "0889c73cd5df70d0a419939a6e314c6828ccc314fee8c7a012077ac51ac0bbca",
       "review": "Read GROUPS/LABELS, HubLine, DropLine, CleanupLine, Progress, Stops, Levels and VisitWarning, their exports and Panel.lua consumers. LayoutGroup sends group.label to Game15Font_Shadow header.Name. Hub/drop/cleanup/warning formats reach card.Reason (GameFontHighlightSmall in both Panel.xml and CreateOverviewCard). Progress and Stops reach overview card.Foot (GameFontDisableSmall); Levels reaches card.Level (GameFontNormal). No consumer changes these fonts. Checklist text, arbitrary helper arguments, Counts output without a confirmed rendering caller, tooltip/menu-only phrases, dynamic game data and group notes sent to runtime-rebound tracker fonts are excluded.",
       "bindings": [
         {
@@ -324,7 +324,7 @@
     },
     {
       "source": "UI/GuideOutline.lua",
-      "sha256": "d3b92db1ceec4eca27fea4431087e6e75ec5dc982b2eac385a84573d9036488d",
+      "sha256": "ffe5bbef481d8a23bb47df7841cf4e9b0a9874a82ae8ff8d2df34a9264f99620",
       "review": "Read GuideOutline and OutlineDetail and Panel.lua LayoutRows calls to Widgets.SetStepRow. Both local phrase returns go to the row.Detail created by Widgets.RowText as GameFontHighlightSmall; no font override follows. Quest titles, eligibility data and tooltips are excluded.",
       "bindings": [
         {

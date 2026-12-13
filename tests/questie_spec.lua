@@ -400,6 +400,7 @@ gated.quests[900004] = {
 	zoneOrSort = 12,
 	requiredSkill = { 197, 230 },
 	requiredMinRep = { 576, 3000 },
+	availableUntilCompleted = 900006,
 	exclusiveTo = { 900005 },
 }
 gated.quests[900005] = {
@@ -423,6 +424,7 @@ gated.quests[900006] = {
 local gates = harness.load({ questiedb = gated, setup = Policy })
 equal(gates.ns.QuestieStatus.state, "questie", "gated build ready")
 local locked = gates.ns.Data.quests[900004]
+equal(locked.availableUntilCompleted, 900006, "build reads the quest whose completion closes this pickup")
 equal(locked.skill.id, 197, "requiredSkill: the line")
 equal(locked.skill.value, 230, "requiredSkill: the rank")
 equal(locked.rep.faction, 576, "requiredMinRep: the faction")

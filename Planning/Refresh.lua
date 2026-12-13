@@ -32,31 +32,6 @@ local function Copy(source)
 	return copy
 end
 
--- Laps clears the "here" hold when a hurry displaces the area the player stands in; the combat reorder must too.
--- Carry steps are fresh (clear in place); retained steps belong to the last route, so they get a copy instead.
----@param steps AGFStep[]
----@param was AGFStep? the head before the reorder
----@param copy boolean retained steps are shared with the last route
----@return AGFStep[]
-local function ClearHere(steps, was, copy)
-	local head = steps[1]
-	if not was or was == head or not was.here then
-		return steps
-	end
-	if not copy then
-		was.here = nil
-		return steps
-	end
-	local moved = Copy(was) --[[@as AGFStep]]
-	moved.here = nil
-	for index, step in ipairs(steps) do
-		if step == was then
-			steps[index] = moved
-		end
-	end
-	return steps
-end
-
 -- The step with its urgency line read again from the live log (AGF709), so a cheap in-combat refresh neither keeps a
 -- stale hurry for a quest that failed, expired or was handed in, nor loses an active timer the carry journey picked
 -- up. A copy is returned only when the answer moved; an unchanged step stays the same table.
@@ -138,11 +113,13 @@ end
 -- A journey from the last full build less what went since: a quest the player has taken, done or ruled out (a group
 -- choice), or handed in, leaves its town, which goes only once it is empty or skipped; the full build after combat
 -- brings back anything else. The same table when nothing went.
+---@param data AGFData
+---@param journey AGFJourney
 ---@param prune fun(step: AGFStep): AGFStep? the step, a copy less the quests gone, or nil when none is left
 ---@param log table<integer, AGFLogQuest>
 ---@param cap? integer the quests the log may hold
 ---@return AGFJourney?
-local function Retained(journey, prune, log, cap)
+local function Retained(data, journey, prune, log, cap)
 	local steps, changed, chapterGone = {}, false, false
 	local chapterID = journey.story and journey.story.members[journey.story.chapter]
 	for _, step in ipairs(journey.steps) do
@@ -171,13 +148,11 @@ local function Retained(journey, prune, log, cap)
 		steps[#steps + 1] = kept
 	end
 	-- A story step whose quest timer is active leads within its journey too, not only the carry one; the cheap order
-	-- check keeps its pickups and hand-ins in place. A displaced "here" head is cleared like Laps does after Hurry.
+	-- check keeps its pickups and hand-ins in place.
 	if #steps > 0 then
-		local was = steps[1]
 		local ordered = LeadUrgent(steps, log, function(route)
-			return ns.Order.Valid(route, cap, log)
+			return ns.Order.Valid(data, route, cap, log)
 		end)
-		ordered = ClearHere(ordered, was, true)
 		changed = changed or ordered ~= steps
 		steps = ordered
 	end
@@ -313,7 +288,7 @@ function Model.Refresh(data, player, completed, log, prefs, last, mapName, input
 		local kept = journey.kind ~= "carry"
 				and journey.kind ~= "turnins"
 				and not dismissed[journey.key]
-				and Retained(journey, Prune, log, player.logMax)
+				and Retained(data, journey, Prune, log, player.logMax)
 			or nil
 		if kept and kept.kind == "story" then
 			zone = kept.zone
@@ -328,11 +303,9 @@ function Model.Refresh(data, player, completed, log, prefs, last, mapName, input
 	if carry then
 		-- A timer that started (or a bag item picked up) leads in a fight too: the cheap order check is Order.Valid,
 		-- and the urgency line is read again from the live log rather than copied from the last full build.
-		local was = carry.steps[1]
 		carry.steps = LeadUrgent(carry.steps, log, function(steps)
-			return ns.Order.Valid(steps, player.logMax, log)
+			return ns.Order.Valid(data, steps, player.logMax, log)
 		end)
-		carry.steps = ClearHere(carry.steps, was, false)
 		for index, step in ipairs(carry.steps) do
 			carry.steps[index] = Urgency(log, step)
 		end
@@ -341,7 +314,7 @@ function Model.Refresh(data, player, completed, log, prefs, last, mapName, input
 	-- Rebuild the subset from the live completion and destination facts during combat too.
 	local turnins = ns.Planner.Journeys.Turnins(data, player, completed, log, Ready(data, log), prefs, mapName)
 	if turnins then
-		turnins = Retained(turnins, function(step)
+		turnins = Retained(data, turnins, function(step)
 			return step
 		end, log, player.logMax)
 		if turnins then
@@ -353,6 +326,6 @@ function Model.Refresh(data, player, completed, log, prefs, last, mapName, input
 	route.stranded, route.orders, route.lead = last.stranded, last.orders, last.lead
 	route.left, route.continent = last.left, last.continent
 	route.plannedMap, route.worldEntry = last.plannedMap, last.worldEntry
-	FinishRoute(data, player, completed, log, route, last, prefs)
+	FinishRoute(data, player, completed, log, route, last, prefs, true)
 	return route
 end

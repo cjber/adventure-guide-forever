@@ -210,6 +210,7 @@ ns.L = {
 	WHY_ONE_OF = "Requires one of: %s",
 	WHY_CHOSE = "You chose %s instead",
 	WHY_BREADCRUMB = "Only until you take %s",
+	WHY_UNTIL_COMPLETED = "Only until you finish %s",
 	WHY_EARLIER_QUEST = "an earlier quest",
 	-- Skill and reputation gates: a skill line and its rank; a standing (the client's word) and a faction.
 	WHY_SKILL = "Requires %s %d",

@@ -160,7 +160,7 @@ end
 ---@param heldRow? AGFDraggableRow
 local function DimRefused(heldIndex, rows, heldRow)
 	for _, row in ipairs(rows) do
-		if row ~= heldRow and row.index and row:IsShown() and not ns.Order.CanMove(heldIndex, row.index) then
+		if row ~= heldRow and row.index and row:IsShown() and not ns.Order.CanMove(ns.Data, heldIndex, row.index) then
 			row:SetAlpha(DIMMED)
 		end
 	end
@@ -401,12 +401,12 @@ local function OrderEntries(root, step, index)
 		local button = root:CreateButton(move[1], function()
 			Order.Move(index, to)
 		end)
-		button:SetEnabled(to >= 1 and Order.CanMove(index, to))
+		button:SetEnabled(to >= 1 and Order.CanMove(ns.Data, index, to))
 	end
 	-- A controller cannot drag, so the same step is picked up here and put down with a click on another row.
 	local canMove = false
 	for to = 1, #ns.Route().steps do
-		if to ~= index and Order.CanMove(index, to) then
+		if to ~= index and Order.CanMove(ns.Data, index, to) then
 			canMove = true
 			break
 		end
@@ -465,15 +465,15 @@ local function Draggable(row, rows, redraw)
 	end)
 	row:SetScript("OnDragStop", function(self)
 		ResetCursor()
-		local target
+		local from, to = self.index, nil
 		for _, other in ipairs(rows) do
 			if other ~= self and other.index and other:IsShown() and other:IsMouseOver() then
-				target = other
+				to = other.index
 			end
 		end
 		redraw()
-		if self.index and target and ns.Order.CanMove(self.index, target.index) then
-			ns.Order.Move(self.index, target.index)
+		if from and to and ns.Order.CanMove(ns.Data, from, to) then
+			ns.Order.Move(from, to)
 		end
 	end)
 end
@@ -570,7 +570,7 @@ local function RowClick(self, mouseButton)
 		elseif self.index == held then
 			Overview.ReleaseOrder()
 			return
-		elseif self.index and ns.Order.CanMove(held, self.index) then
+		elseif self.index and ns.Order.CanMove(ns.Data, held, self.index) then
 			Overview.ReleaseOrder()
 			ns.Order.Move(held, self.index)
 			return

@@ -94,7 +94,7 @@ do
 	local refused, target
 	for _, row in ipairs(Rows(h)) do
 		if row.index and row.index ~= 1 and row:IsShown() then
-			if ns.Order.CanMove(1, row.index) then
+			if ns.Order.CanMove(ns.Data, 1, row.index) then
 				target = target or row
 			else
 				refused = refused or row

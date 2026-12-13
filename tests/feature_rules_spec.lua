@@ -75,7 +75,7 @@ end
 
 local h = harness.load({})
 local M, O = h.ns.Model, h.ns.Order
-eq(O.CanMove(1, 2), false, "unchosen journey cannot move")
+eq(O.CanMove(h.ns.Data, 1, 2), false, "unchosen journey cannot move")
 eq(O.Move(1, 2), false, "unchosen move is refused without changing preferences")
 eq(h.ns.Prefs().customOrders, nil, "refused move does not persist an order")
 local pick, work, hand, extra =
@@ -84,15 +84,15 @@ pick.pickups, pick.handins = { 1 }, {}
 work.objectives = { { id = 1, slot = 0, need = 2, have = 0 } }
 hand.pickups, hand.handins = {}, { 1 }
 local steps = { pick, work, hand, extra }
-eq(O.Valid(steps), true)
-eq(O.Valid({ work, pick, hand }), false, "pickup before work")
-eq(O.Valid({ pick, hand, work }), false, "work before turn-in")
-local merged = O.Merge(steps, { "hand", "extra", "pick", "work", "gone" })
+eq(O.Valid(h.ns.Data, steps), true)
+eq(O.Valid(h.ns.Data, { work, pick, hand }), false, "pickup before work")
+eq(O.Valid(h.ns.Data, { pick, hand, work }), false, "work before turn-in")
+local merged = O.Merge(h.ns.Data, steps, { "hand", "extra", "pick", "work", "gone" })
 eq(merged[1], extra, "unrelated custom priority kept")
 eq(merged[2], pick)
 eq(merged[3], work)
 eq(merged[4], hand)
-eq(O.Merge(steps, { "extra" })[2], pick, "new work appends in suggested order")
+eq(O.Merge(h.ns.Data, steps, { "extra" })[2], pick, "new work appends in suggested order")
 -- Persistence, exact moves and reset.
 do
 	local route = { journey = "test", chosen = true, journeys = {}, steps = steps, orders = {} }
@@ -102,11 +102,11 @@ do
 		return route
 	end
 	h.ns.Prefs().journey = "test"
-	eq(O.CanMove(2, 1), false)
-	eq(O.CanMove(4, 1), true)
+	eq(O.CanMove(h.ns.Data, 2, 1), false)
+	eq(O.CanMove(h.ns.Data, 4, 1), true)
 	eq(O.Move(4, 1), true)
 	eq(O.IsCustom(), true)
-	eq(O.Merge(steps, h.ns.Prefs().customOrders.test)[1], extra)
+	eq(O.Merge(h.ns.Data, steps, h.ns.Prefs().customOrders.test)[1], extra)
 	O.Reset()
 	eq(O.IsCustom(), false)
 	h.ns.Route = originalRoute
@@ -282,8 +282,12 @@ do
 	local turn = step("turn", "turnin", { 99 })
 	local pickup = step("new", "town", { 100 })
 	pickup.pickups, pickup.handins = { 100 }, {}
-	eq(O.Valid({ pickup, turn }, 1, { [99] = {} }), false, "log capacity blocks an otherwise valid move")
-	eq(O.Merge({ turn, pickup }, { "new", "turn" }, 1, { [99] = {} })[1], turn, "capacity repairs saved order")
+	eq(O.Valid(h.ns.Data, { pickup, turn }, 1, { [99] = {} }), false, "log capacity blocks an otherwise valid move")
+	eq(
+		O.Merge(h.ns.Data, { turn, pickup }, { "new", "turn" }, 1, { [99] = {} })[1],
+		turn,
+		"capacity repairs saved order"
+	)
 end
 
 clean(h)

@@ -206,6 +206,23 @@ local function Order(selected, origin, where, away, planned, party, rank)
 	return steps
 end
 
+-- Only the final head can be "here". Restore the area's anchor if a previous order picked an entry node for it.
+---@param data AGFData
+---@param player AGFPlayer
+---@param head AGFStep?
+---@param held string?
+---@param camps table<string, table<string, true>>?
+local function MarkHead(data, player, head, held, camps)
+	if not head or head.kind ~= "area" then
+		return
+	end
+	local anchor = head.shapes and head.shapes[1]
+	head.here = anchor and Model.Here(data, player, { head }, held, camps) == 1 or nil
+	if head.here and anchor then
+		head.map, head.x, head.y = anchor.map, anchor.x, anchor.y
+	end
+end
+
 -- Chooses up to MAX_STEPS of `candidates` and orders them from the player (docs/design.md §4.1). `lead`, the story
 -- card's chapter, is chosen first, then ordered by cost like the rest. `join` adds to the chosen steps (hand-ins to
 -- their towns) before they are described and ordered, so it never adds a step. `log` titles the hand-ins.
@@ -338,11 +355,12 @@ local function Build(data, player, completed, log, candidates, prefs, mapName, l
 			prefs.optimisedRoute ~= true and Rank or nil
 		),
 		start
+	MarkHead(data, player, steps[1], State.heldHere, prefs.camps)
 	for _, step in ipairs(steps) do
 		if step.spots then
 			TownPoint(data, step, from)
 		elseif step.objectives then
-			Enter(data, step, from)
+			Enter(data, step, not step.here and from or nil)
 		end
 		Locate(data, step, mapName)
 		from = Position(data, step, docks)
@@ -411,54 +429,54 @@ local function Length(route, from, at)
 	return total
 end
 
--- The steps the committed order holds back in that order, and the new ones after them, before the route is checked
--- in order: so the log's limit leaves the committed pickups as they were. Stabilise then puts the new ones in place.
----@param route AGFStep[]
----@param rank table<string, integer>
----@return AGFStep[]
-local function Recommit(route, rank)
-	local held, fresh, at, ranks = {}, {}, {}, Ranks(route, rank)
-	for index, step in ipairs(route) do
-		at[step] = ranks[index]
-		table.insert(ranks[index] and held or fresh, step)
-	end
-	table.sort(held, function(a, b)
-		return at[a] < at[b]
-	end)
-	for _, step in ipairs(fresh) do
-		held[#held + 1] = step
-	end
-	return held
-end
-
 -- The route in the card's committed order (docs/design.md §4.3), so a rebuild never shuffles what the player follows:
 -- the steps the order holds keep their places, each new one goes where it adds the fewest yards after the head, and
--- the fresh order (`plain`, after the same head) replaces it only when that saves SETTLE_SHARE of the rest and
+-- the fresh order (after the same head) replaces it only when that saves SETTLE_SHARE of the rest and
 -- SETTLE_YARDS. A route that shares no step with the order (its lap ended), or whose steps the order cannot hold, is
--- the fresh one, else `route` as Recommit left it.
----@param route AGFStep[] the steps, the committed ones first in their order (Recommit)
----@param plain AGFStep[] the same steps in the fresh order
+-- the fresh one. A new stop may precede the committed head when the route cannot keep it anywhere later.
+---@param data AGFData
+---@param route AGFStep[] the fresh route
 ---@param rank table<string, integer> each identity's place in the committed order
----@param holds fun(steps: AGFStep[]): boolean
+---@param holds fun(steps: AGFStep[], original: AGFStep[]): boolean checks the complete reorder
 ---@param at fun(step: AGFStep): AGFPosition?
+---@param origin AGFPosition
 ---@return AGFStep[]
-local function Stabilise(route, plain, rank, holds, at, origin)
-	local fallback = holds(plain) and plain or route
+local function Stabilise(data, route, rank, holds, at, origin)
 	local ranks, kept, fresh, place = Ranks(route, rank), {}, {}, {}
 	for index, step in ipairs(route) do
 		place[step] = ranks[index]
 		table.insert(place[step] and kept or fresh, step)
 	end
 	if #kept == 0 then
-		return fallback
+		return route
 	end
 	table.sort(kept, function(a, b)
 		return place[a] < place[b]
 	end)
+	-- A partial route need only respect dependencies between stops already inserted. A missing
+	-- pickup may be the next fresh stop, including when its objective is in the committed head.
+	local edges = #fresh > 0 and ns.Order.Dependencies(data, route) or {}
+	local indexOf = {}
+	for index, step in ipairs(route) do
+		indexOf[step] = index
+	end
 	for _, step in ipairs(fresh) do
+		local first, last, index = 1, #kept + 1, indexOf[step]
+		for position, other in ipairs(kept) do
+			local peer = indexOf[other]
+			if edges[index][peer] then
+				first = position + 1
+			end
+			if edges[peer][index] then
+				last = math.min(last, position)
+			end
+		end
+		if first > last then
+			break
+		end
 		local best, bestAdded
 		local p, r = at(step), step.r or 0
-		for k = 2, #kept + 1 do
+		for k = math.max(first, 2), last do
 			local prev, nextStop = kept[k - 1], kept[k]
 			local added = Gap(at(prev), prev.r or 0, p, r)
 			if nextStop then
@@ -466,29 +484,35 @@ local function Stabilise(route, plain, rank, holds, at, origin)
 				added = added + Gap(p, r, q, rn) - Gap(at(prev), prev.r or 0, q, rn)
 			end
 			if not bestAdded or added < bestAdded - 1e-6 then
-				table.insert(kept, k, step)
-				if holds(kept) then
-					best, bestAdded = k, added
-				end
-				table.remove(kept, k)
+				best, bestAdded = k, added
 			end
 		end
-		if not best then
-			return fallback
-		end
-		table.insert(kept, best, step)
+		table.insert(kept, best or 1, step)
 	end
-	if not holds(kept) then
-		return fallback
+	if #kept < #route or not holds(kept, route) then
+		-- Keep the prior order with fresh stops at its end if that is a legal fallback.
+		local fallback = {}
+		for _, step in ipairs(kept) do
+			if place[step] then
+				fallback[#fallback + 1] = step
+			end
+		end
+		for _, step in ipairs(fresh) do
+			fallback[#fallback + 1] = step
+		end
+		return holds(fallback, route) and fallback or route
 	end
 	local head, alt = kept[1], { kept[1] }
-	for _, step in ipairs(plain) do
+	for _, step in ipairs(route) do
 		alt[#alt + 1] = step ~= head and step or nil
 	end
-	alt = holds(alt) and alt or fallback
+	alt = holds(alt, kept) and alt or route
 	local from = alt[1] ~= head and origin or nil
 	local was, now = Length(kept, from, at), Length(alt, from, at)
-	return was - now >= math.max(SETTLE_SHARE * was, SETTLE_YARDS) and alt or kept
+	if was - now >= math.max(SETTLE_SHARE * was, SETTLE_YARDS) and (alt ~= route or holds(alt, kept)) then
+		return alt
+	end
+	return kept
 end
 
 -- Whether `where` stands in area `step`, `margin` yards past its edge: within one of its shapes, the data's objective
@@ -700,10 +724,10 @@ end
 
 ns.Planner.Routing = {
 	Build = Build,
+	MarkHead = MarkHead,
 	HandInOnly = HandInOnly,
 	Ident = Ident,
 	Idents = Idents,
 	NearAction = Model.NearAction,
-	Recommit = Recommit,
 	Stabilise = Stabilise,
 }

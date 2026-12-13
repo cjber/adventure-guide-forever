@@ -152,6 +152,23 @@ equal(
 	"the entrance counts only the instance's quests this player could take"
 )
 
+-- A full log still takes the Defias hand-in before entering the Deadmines. Its freed slot takes one pickup.
+local fullPlayer, fullDone, fullLog, fullPrefs, fullInputs = characters.Resolve(data, fixture)
+fullPlayer.logMax, fullPlayer.maxQuestLevelOffset = 4, 10
+local fullPlan = Model.Plan(data, fullPlayer, fullDone, fullLog, fullPrefs, nil, nil, nil, fullInputs)
+local function DungeonSteps(plan)
+	for _, journey in ipairs(plan.journeys) do
+		if journey.key == "dungeon:36" then
+			return journey.steps
+		end
+	end
+	error("missing Deadmines card")
+end
+local full = DungeonSteps(fullPlan)
+equal(full[1].key, "turnin:65", "the full log frees a slot before entering the Deadmines")
+equal(full[#full].key, "entrance:36", "the full log enters after its pickups")
+equal(#Model.Pickups(full[2]), 1, "the freed slot is used for one of the two offered pickups")
+
 -- #574: the reported Deadmines card. Oh Brother's two objectives are under way, and the card used to put them (and
 -- the Sentinel Hill pickup) before the Defias Brotherhood hand-in that opens the next part of its chain. The pinned
 -- corpus leaves a dungeon quest's own objectives unplaced, so the spec supplies the two kill areas the client shows.
@@ -208,5 +225,116 @@ equal(
 	"the Defias Brotherhood hand-in comes before the Kobold Digger objective"
 )
 equal(At("entrance:36"), #rcard.steps, "the reported card still sends the player to the entrance last")
+
+-- The Blackrock Depths chain offers A Taste of Flame at Cyrus until Trinkets is handed in.
+local function CorpusQuests(ids)
+	local world = harness.data()
+	local subset = {}
+	for _, id in ipairs(ids) do
+		subset[id] = assert(world.quests[id])
+	end
+	world.quests = subset
+	return world
+end
+local blackrock = CorpusQuests({ 3463, 3481, 4022, 4023, 4024 })
+local cyrus = blackrock.quests[4023].start
+local visitor =
+	{ level = 55, maxLevel = 60, side = 1, raceBit = 1, classBit = 1, map = cyrus.map, x = cyrus.x, y = cyrus.y }
+local function LogQuest(world, id, complete)
+	local quest = world.quests[id]
+	return { id = id, level = quest.level, title = quest.title, complete = complete, objectives = {} }
+end
+local readyTrinkets = { [3481] = LogQuest(blackrock, 3481, true) }
+local depth = Model.Plan(blackrock, visitor, { [3463] = true }, readyTrinkets, {
+	quests = true,
+	dungeons = true,
+	journey = "dungeon:230",
+	skipped = {},
+})
+local atCyrus, atHoard
+for index, step in ipairs(depth.steps) do
+	atCyrus = Has(step, "pickups", 4023) and index or atCyrus
+	for _, id in ipairs(Model.Handins(step)) do
+		atHoard = id == 3481 and index or atHoard
+	end
+end
+equal(atCyrus ~= nil and atHoard ~= nil and atCyrus < atHoard, true, "Cyrus offers 4023 before handing in 3481")
+
+-- Uldaman's Replacement Phial is the only remaining member of a completed necklace chain.
+local uldaman = CorpusQuests({ 2198, 2199, 2200, 2201, 2204, 2361, 3375, 2240 })
+local restored = { [2198] = true, [2199] = true, [2200] = true, [2201] = true, [2204] = true, [2361] = true }
+local ulog = { [2240] = LogQuest(uldaman, 2240, true) }
+local function PhialChain()
+	local plan = Model.Plan(uldaman, visitor, restored, ulog, {
+		quests = true,
+		dungeons = true,
+		journey = "dungeon:70",
+		skipped = {},
+	})
+	for _, journey in ipairs(plan.journeys) do
+		if journey.key == "dungeon:70" then
+			for _, chain in ipairs(journey.chains or {}) do
+				if chain.title == "Replacement Phial" then
+					return chain.label
+				end
+			end
+			return nil
+		end
+	end
+	error("missing Uldaman card")
+end
+equal(PhialChain(), nil, "the closed Replacement Phial no longer advertises an unfinished chain")
+ulog[3375] = LogQuest(uldaman, 3375, false)
+equal(PhialChain(), "Replacement Phial, 7 of 7", "a phial already in the log keeps its chain")
+
+-- With one slot free, the nearby pickup fits before the hand-in town. Promoting that town would give both
+-- slots to its own pickups and displace the nearby quest, even though either order would accept two quests.
+local near = { map = 1, x = 0.1, y = 0.5, name = "Near", hub = "near" }
+local town = { map = 1, x = 0.85, y = 0.5, name = "Town", hub = "1:0" }
+local twoTowns = {
+	quests = {},
+	zones = { [1] = { name = "Zone", min = 10, max = 20 } },
+	maps = { [1] = { name = "Zone", continent = 0, cx = 0, cy = 0, sx = 1000, sy = 1000 } },
+	continents = { [0] = { x = 0, y = 0 } },
+	instances = { [36] = { name = "Deadmines" } },
+}
+for _, id in ipairs({ 1, 2, 3, 10, 11 }) do
+	local place = id == 1 and near or town
+	twoTowns.quests[id] = {
+		title = "Quest " .. id,
+		level = 15,
+		min = 10,
+		side = 1,
+		zone = 1,
+		dungeon = 36,
+		start = place,
+		finish = place,
+	}
+end
+twoTowns.quests[11].pre = { 10 }
+local twoLog = { [10] = LogQuest(twoTowns, 10, true) }
+twoLog[10].poi = town
+local twoPlayer = {
+	side = 1,
+	raceBit = 1,
+	classBit = 1,
+	level = 15,
+	maxLevel = 60,
+	logMax = 2,
+	map = near.map,
+	x = near.x,
+	y = near.y,
+}
+local two = DungeonSteps(
+	Model.Plan(
+		twoTowns,
+		twoPlayer,
+		{},
+		twoLog,
+		{ quests = true, dungeons = true, skipped = {}, journey = "dungeon:36" }
+	)
+)
+equal(table.concat(Model.Pickups(two[1]), ","), "1", "promotion preserves the nearby pickup in the original order")
+equal(table.concat(Model.Pickups(two[2]), ","), "2", "one more pickup fits at the hand-in town")
 
 print(("dungeon_chains_spec: %d checks passed"):format(checks))

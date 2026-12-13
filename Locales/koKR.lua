@@ -481,6 +481,7 @@ L["UPDATED_TO"] = "%s(으)로 업데이트됨. %s"
 L["WHATS_NEW"] = "목표 추적기에 시간 제한 퀘스트의 남은 시간이 표시됩니다." -- mt
 L["WHY_ALLIANCE"] = "얼라이언스 전용"
 L["WHY_BREADCRUMB"] = "%s 수락 전까지만"
+L["WHY_UNTIL_COMPLETED"] = "%s 완료 전까지만"
 L["WHY_CHOSE"] = "대신 선택함: %s"
 L["WHY_COMPLETED"] = "완료함: %s"
 L["WHY_DONE"] = "이미 완료했습니다"

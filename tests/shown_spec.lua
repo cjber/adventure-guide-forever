@@ -82,7 +82,7 @@ do
 			moved[at] = step
 		end
 		table.insert(moved, 1, table.remove(moved, index))
-		if not movable and ns.Order.Valid(moved, input.player.logMax, input.log) then
+		if not movable and ns.Order.Valid(input.data, moved, input.player.logMax, input.log) then
 			movable = index
 		end
 	end
@@ -120,8 +120,30 @@ do
 	input.prefs.customOrders = { [journey] = backwards }
 	local repaired = Shown.Build(input)
 	eq(#repaired.steps, #steps, "a repaired order drops nothing")
-	eq(ns.Order.Valid(repaired.steps, input.player.logMax, input.log), true, "a saved order never breaks a dependency")
+	eq(
+		ns.Order.Valid(input.data, repaired.steps, input.player.logMax, input.log),
+		true,
+		"a saved order never breaks a dependency"
+	)
 	eq(Keys(repaired) ~= Keys(suggested), true, "what the dependencies allow of the saved order is kept")
+end
+
+-- A saved or manually moved hand-in must leave an earlier pickup available.
+do
+	local ns = Case("orc18_barrens")
+	local pickup = { key = "pickup", kind = "town", quests = { 841 }, pickups = { 841 } }
+	local hand = { key = "hand", kind = "turnin", quests = { 654 } }
+	local other = { quests = { [841] = { availableUntilCompleted = 654 } } }
+	ns.Data.quests[841].availableUntilCompleted = nil
+	ns.Route = function()
+		return { chosen = true, steps = { pickup, hand } }
+	end
+	ns.Snapshot = function()
+		return { player = {}, log = {} }
+	end
+	eq(ns.Order.CanMove(other, 2, 1), false, "drag uses the route catalogue for the cutoff")
+	eq(ns.Order.Valid(other, { hand, pickup }), false, "manual order keeps the pickup before its cutoff")
+	eq(ns.Order.Merge(other, { pickup, hand }, { ns.Model.Visit(hand) })[1], pickup, "saved order preserves the cutoff")
 end
 
 -- A new pickup at the same hub can take the first town key while the previous pickup moves to a later visit.
@@ -151,7 +173,7 @@ do
 	local route = { journey = journey, journeys = { card } }
 	ns.Planner.Decoration.FinishRoute(input.data, input.player, input.completed, input.log, route, last, input.prefs)
 	eq(ns.Model.Visit(route.steps[2]), key, "the continuing pickup retains its visit identity")
-	local ordered = ns.Order.Merge(route.steps, { key }, input.player.logMax, input.log)
+	local ordered = ns.Order.Merge(input.data, route.steps, { key }, input.player.logMax, input.log)
 	eq(ordered[1].quests[1], 871, "a new visit cannot steal the continuing pickup's saved position")
 end
 

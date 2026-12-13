@@ -29,13 +29,24 @@ local steps = {
 	{ quests = { 179 }, title = "Complete Dwarven Outfitters", kind = "work" },
 	{ quests = { 179 }, title = "Turn in Dwarven Outfitters", kind = "turnin" },
 }
-local function outline(completed, active)
-	return table.concat(ns.Widgets.GuideOutline(data, player, completed or {}, journey, active or steps), ",")
+local function outline(completed, active, log)
+	return table.concat(
+		ns.Widgets.GuideOutline(data, player, completed or {}, journey, active or steps, log or {}),
+		","
+	)
 end
 equal(outline(), "3114,233,234", "fresh gnome sees follow-ups after its active quest")
 equal(outline({ [3114] = true, [233] = true }), "234", "completed quests omitted")
 equal(outline({}, {}), "179,3114,233,234", "prerequisite precedes lower-level successor")
-equal(#ns.Widgets.GuideOutline(data, player, {}, { key = "carry" }, steps), 0, "non-zone route has no invented outline")
+equal(
+	#ns.Widgets.GuideOutline(data, player, {}, { key = "carry" }, steps, {}),
+	0,
+	"non-zone route has no invented outline"
+)
+data.quests[233].availableUntilCompleted = 10
+equal(outline({ [10] = true }), "3114,234", "closed zone quest omitted")
+equal(outline({ [10] = true }, nil, { [233] = {} }), "3114,233,234", "held zone quest remains")
+data.quests[233].availableUntilCompleted = nil
 data.quests[233].preAny = { 234 }
 equal(outline(), "3114,234,233", "cyclic provider data terminates deterministically")
 data.quests[233].preAny = { 179, 99999, -42 }

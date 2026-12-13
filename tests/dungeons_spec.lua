@@ -17,13 +17,20 @@ local data = {
 	},
 }
 local journey = { key = "dungeon:36", instance = 36 }
-local function outline(done, steps)
-	return table.concat(ns.Widgets.GuideOutline(data, player, done or {}, journey, steps or {}), ",")
+local function outline(done, steps, log)
+	return table.concat(ns.Widgets.GuideOutline(data, player, done or {}, journey, steps or {}, log or {}), ",")
 end
 equal(outline(), "1,2,3", "full prerequisite outline precedes dungeon quest")
 equal(outline({ [1] = true }), "2,3", "completed prerequisite omitted")
 equal(outline({}, { { quests = { 1 } } }), "2,3", "active prerequisite is already in route")
 equal(outline({ [3] = true }), "", "completed dungeon quest has no leftover prerequisites")
+data.quests[3].availableUntilCompleted = 10
+equal(outline({ [10] = true }), "", "a closed dungeon quest leaves no future chain")
+equal(outline({ [10] = true }, {}, { [3] = {} }), "1,2,3", "a held dungeon quest keeps its chain")
+data.quests[3].availableUntilCompleted, data.quests[2].availableUntilCompleted = nil, 10
+equal(outline({ [10] = true }), "1,3", "a closed prerequisite is absent from the future outline")
+equal(outline({ [10] = true }, {}, { [2] = {} }), "1,2,3", "a held prerequisite stays in the outline")
+data.quests[2].availableUntilCompleted = nil
 data.quests[1].pre = { 3 }
 equal(outline(), "1,2,3", "cyclic data stays bounded")
 
@@ -170,7 +177,7 @@ equal(hall and #hall.steps > 0, true, "Forever dungeon: its card has a way in")
 -- #536: every quest filed under the instance is listed, including one the guide cannot send the player outside for.
 -- An Ancient Grudge (96395) has no giver: the data files it under the Hall, so it is picked up inside and the guide
 -- lists it there instead of dropping it from the journey.
-local future = forever.ns.Widgets.GuideOutline(forever.ns.Data, foreverPlayer, {}, hall, hall.steps)
+local future = forever.ns.Widgets.GuideOutline(forever.ns.Data, foreverPlayer, {}, hall, hall.steps, {})
 local listed = {}
 for _, id in ipairs(future) do
 	listed[id] = true

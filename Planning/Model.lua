@@ -151,6 +151,12 @@ function Model.ForCharacter(quest, player)
 		and (player.classBit == 0 or HasBit(quest.classes, player.classBit))
 end
 
+-- A quest can still appear in a future outline or dungeon chain after its cutoff only if it is already held.
+function Model.Remaining(quest, id, completed, log)
+	local cutoff = quest.availableUntilCompleted
+	return not completed[id] and (log[id] ~= nil or not cutoff or not completed[cutoff])
+end
+
 -- Whether the player could ever take `quest`: it is open to their character, and the data places its start. The
 -- shortlist the zone choices and a dungeon card's leftovers share.
 ---@param quest AGFQuest
@@ -602,6 +608,8 @@ local function WhyText(data, key, arg, names)
 		return L.WHY_ONE_OF:format(table.concat(titles, L.LIST_SEPARATOR))
 	elseif key == "group" then
 		return L.WHY_CHOSE:format(Title(data, arg, names))
+	elseif key == "availableUntilCompleted" then
+		return L.WHY_UNTIL_COMPLETED:format(Title(data, arg, names))
 	elseif key == "breadcrumb" then
 		return L.WHY_BREADCRUMB:format(Title(data, arg, names))
 	elseif key == "skill" then
@@ -673,6 +681,10 @@ local function Check(data, player, completed, log, id, groups, lines, names)
 		if not Line(data, lines, met, "classes", quest.classes, names) then
 			return false
 		end
+	end
+	local cutoff = quest.availableUntilCompleted
+	if cutoff and not Line(data, lines, not completed[cutoff], "availableUntilCompleted", cutoff, names) then
+		return false
 	end
 	-- A skill line the player hasn't learned has rank 0; a faction the client gives no standing for (the other side's)
 	-- meets neither a minimum nor a maximum, since the data can't say where it stands.
@@ -752,6 +764,7 @@ local function SimpleOpen(quest, player, completed, log, id)
 		and not quest.preAny
 		and not quest.group
 		and not quest.breadcrumb
+		and not quest.availableUntilCompleted
 		and not (player.notOffered and player.notOffered[id] == player.level)
 end
 
@@ -813,10 +826,9 @@ function Model.Why(data, player, completed, log, questID, names)
 end
 
 -- What taking `questID` closes for good (docs/design.md §2.26): the other members of its exclusive group that name it
--- in their closedBy. Left out: a quest done or in the log, one already closed by another quest done or in the log
--- (or by its breadcrumb target), one the character can never take (side, race, class, a repeatable, or a start the
--- data cannot place), a follow-up that needs another member of the group first (its lead is the loss), and another
--- version of the same quest (the same title). Ascending; empty when nothing is lost.
+-- in their closedBy. Skip quests already closed, done or in the log, and quests the character can never take
+-- (side, race, class, repeatable or missing start). A follow-up that needs a lost lead and another version of the
+-- same quest (the same title) add no warning. Results are in ascending quest ID order.
 ---@param data AGFData
 ---@param player AGFPlayer
 ---@param completed table<integer, boolean>
@@ -829,7 +841,8 @@ function Model.Closes(data, player, completed, log, questID)
 	local members = quest and quest.group and Index(data).groups[quest.group] or NONE
 	for _, id in ipairs(members) do
 		local other = data.quests[id]
-		local named, closed, follows = false, false, false
+		local cutoff = other.availableUntilCompleted
+		local named, closed, follows = false, cutoff ~= nil and completed[cutoff] == true, false
 		for _, by in ipairs(id ~= questID and other.closedBy or NONE) do
 			named = named or by == questID
 			closed = closed or completed[by] == true or log[by] ~= nil

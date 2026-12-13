@@ -4300,7 +4300,7 @@ function harness.planner(ns)
 		local path = line:gsub("\\", "/")
 		if path == "Planning/Model.lua" then
 			planner = true
-		elseif path == "Planning/Order.lua" then
+		elseif path == "Planning/Shown.lua" then
 			break
 		end
 		if planner then
@@ -4309,14 +4309,12 @@ function harness.planner(ns)
 	end
 end
 
--- The route as shown, without the UI: harness.model's files, then the player's order and Shown.Build.
+-- The route as shown, without the UI: harness.model's files, then Shown.Build.
 ---@param ns table
 ---@return AGFShown
 function harness.shown(ns)
 	harness.model(ns)
-	for _, path in ipairs({ "Planning/Order.lua", "Planning/Shown.lua" }) do
-		assert(loadfile(path))(ADDON, ns)
-	end
+	assert(loadfile("Planning/Shown.lua"))(ADDON, ns)
 	return ns.Shown
 end
 
@@ -4375,9 +4373,11 @@ function harness.questieMirror(data)
 	for instance in pairs(data.instances) do
 		fake.zones.instances[instance] = 100000 + instance
 	end
-	local ids = {}
-	for id in pairs(data.quests) do
+	local ids, objectCount = {}, 0
+	for id, quest in pairs(data.quests) do
 		ids[#ids + 1] = id
+		objectCount =
+			math.max(objectCount, quest.start and quest.start.object or 0, quest.finish and quest.finish.object or 0)
 	end
 	table.sort(ids)
 	-- An exclusive group is a component id in the model; QuestieDB names the other members directly.
@@ -4409,11 +4409,13 @@ function harness.questieMirror(data)
 			end
 		end
 	end
-	local objects, objectCount, homes = {}, 0, {}
-	-- A place's giver: its NPC, else an object named by where it stands.
+	local objects, homes = {}, {}
+	-- Preserve the selected NPC or object ID. Hand-written fixtures may identify an object only by its place.
 	local function Giver(place)
 		local rows, id = fake.npcs, place.npc
-		if not id then
+		if place.object then
+			rows, id = fake.objects, place.object
+		elseif not id then
 			local key = ("%s|%d|%s|%s"):format(place.name, place.map, place.x, place.y)
 			if not objects[key] then
 				objectCount = objectCount + 1
@@ -4461,6 +4463,7 @@ function harness.questieMirror(data)
 			exclusiveTo = exclusiveTo[id],
 			nextQuestInChain = quest.next,
 			breadcrumbForQuestId = quest.breadcrumb,
+			availableUntilCompleted = quest.availableUntilCompleted,
 			specialFlags = quest.repeatable and 1 or 0,
 		}
 	end

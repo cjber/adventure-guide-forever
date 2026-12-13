@@ -57,6 +57,7 @@
 ---@field preAny? integer[] one of these must be completed first
 ---@field group? integer exclusive group: completing one member closes the others
 ---@field closedBy? integer[] the members of its group whose taking closes this one (QuestieDB exclusiveTo), ascending
+---@field availableUntilCompleted? integer the quest whose hand-in closes this pickup
 ---@field breadcrumb? integer the quest this breadcrumb leads to: open only while that is neither done nor in the log
 ---@field next? integer the chain's follow-up
 ---@field repeatable? boolean
@@ -324,6 +325,13 @@
 ---@field shapes? AGFNode[] an area's objective nodes, each its own ring, merged into it
 ---@field here? true step 1 is the area the player stands in, objectives open: nothing guides to it, only on past it
 
+-- Steps.Visit initializes these fields together for every town.
+---@class AGFTownStep: AGFStep
+---@field kind "town"
+---@field pickups integer[]
+---@field handins integer[]
+---@field spots table<integer, AGFPlace>
+
 ---@class AGFSkipped
 ---@field key string
 ---@field title string
@@ -451,6 +459,7 @@
 ---@field EXPLORE_SLOT integer the data's need slot for an explore objective (tools/gen_quests.py)
 ---@field ValidPlace fun(place?: {map?: integer, x?: number, y?: number}): boolean? true when `place` has a positive map and x, y in 0..1
 ---@field ForCharacter fun(quest: AGFQuest, player: AGFPlayer): boolean its side, race and class fit the character, whatever the data says of its start
+---@field Remaining fun(quest: AGFQuest, id: integer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>): boolean unfinished and still available or held
 ---@field CouldTake fun(quest: AGFQuest, player: AGFPlayer): boolean the player could ever take it: the side, race and class fit, and the data places its start
 ---@field Shortlisted fun(quest: AGFQuest, player: AGFPlayer, showOutgrown?: boolean): boolean the static half of the zone choices' offer rule: its level and colour fit, and the player could ever take it
 ---@field Choosable fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, id: integer, pinned: table<integer, boolean>, showOutgrown?: boolean, groups: table<integer, integer[]>, engaged?: table<integer, boolean>): boolean the other half of that rule for one build: not done or ruled out, not past the level ceiling, and open now
@@ -469,7 +478,7 @@
 ---@field Story fun(data: AGFData, questID: integer): AGFStory? the chain the quest belongs to; nil when it is in none, or the way back forks
 ---@field Leads fun(data: AGFData, questID: integer): table<integer, true> the instances the quest's prerequisite chain leads into
 ---@field Chains fun(data: AGFData, instance: integer): AGFDungeonChain[] the instance's quests grouped into the prerequisite chains that reach them
----@field Journeys fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, prefs: AGFPrefs, mapName?: (AGFMapName), instanceName?: (fun(id: integer): string?), skippedQuests?: table<string, integer[]>, lead?: integer, left?: integer, entrances?: table<integer, AGFLocation>): AGFJourney[], boolean
+---@field Journeys fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, prefs: AGFPrefs, mapName?: (AGFMapName), instanceName?: (fun(id: integer): string?), skippedQuests?: table<string, integer[]>, lead?: integer, left?: integer, entrances?: table<integer, AGFPoint>): AGFJourney[], boolean
 ---@field Plan fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, prefs: AGFPrefs, mapName?: (AGFMapName), instanceName?: (fun(id: integer): string?), last?: AGFRoute, inputs?: AGFPlanInputs): AGFRoute
 ---@field Here fun(data: AGFData, where?: {map?: integer, x?: number, y?: number}, steps: AGFStep[], held?: string, camps?: table<string, table<string, true>>): integer? the open area step `where` stands in: the head when it is one, else the first; `held`, the key of the one stood in last, lets go past a margin; a spot `camps` passed over doesn't count
 ---@field NearAction fun(from?: AGFPosition, log: table<integer, AGFLogQuest>, steps: AGFStep[], at: (fun(step: AGFStep): AGFPosition?)): AGFStep? the ready hand-in or pickup beside the player that goes before the head, or nil
@@ -479,7 +488,7 @@
 -- What the player's order and skips ask of a build, as plain values (Shown.Build gathers them); Model.Plan
 -- reads no other module.
 ---@class AGFPlanInputs
----@field dungeonEntrances? table<integer, AGFLocation> known instance entrance points
+---@field dungeonEntrances? table<integer, AGFPoint> known instance entrance points
 ---@field skippedQuests? table<string, integer[]> the quests of each skipped giver, by skipped key: no route offers them
 ---@field forget? table<string, true> journeys whose committed order (`AGFRoute.orders`) this build lets go
 ---@field held? string the step the tracker holds (`ns.Guidance.CurrentStep`): a re-plan keeps it at the head (docs/design.md §4.2)
@@ -901,6 +910,7 @@
 ---@field WHY_COMPLETED string format: the prerequisite's title
 ---@field WHY_ONE_OF string format: the titles, joined
 ---@field WHY_CHOSE string format: the exclusive sibling's title
+---@field WHY_UNTIL_COMPLETED string format: the quest whose completion closes this pickup
 ---@field WHY_BREADCRUMB string format: the title of the quest a breadcrumb leads to
 ---@field WHY_EARLIER_QUEST string a prerequisite the data has no title for
 ---@field WHY_RACES string format: race names, joined (the client's ITEM_RACES_ALLOWED)
@@ -1233,6 +1243,7 @@
 
 ---@class AGFPlace
 ---@field npc? integer the creature entry of an NPC giver, the ID in its UnitGUID; nil for an object
+---@field object? integer the game object entry of an object giver
 
 ---@class AGFStrings
 ---@field NPC_JOURNEY string format: the chosen journey's title, on a unit tooltip of an NPC its steps visit
@@ -1533,15 +1544,15 @@
 ---@field customOrders? table<string, string[]>
 
 ---@class AGFOrderModule
----@field CanMove fun(from: integer, to: integer): boolean
+---@field CanMove fun(data: AGFData, from: integer, to: integer): boolean
 ---@field Move fun(from: integer, to: integer): boolean
 ---@field Reset fun()
 ---@field IsCustom fun(): boolean
 ---@field SkipGiver fun(stepKey: string, giverKey: string): boolean
 ---@field SkippedQuests fun(): table<string, integer[]>
----@field Dependencies fun(steps: AGFStep[]): table<integer, table<integer, boolean>>
----@field Valid fun(steps: AGFStep[], cap?: integer, log?: table<integer, AGFLogQuest>): boolean
----@field Merge fun(steps: AGFStep[], keys?: string[], cap?: integer, log?: table<integer, AGFLogQuest>): AGFStep[]
+---@field Dependencies fun(data: AGFData, steps: AGFStep[]): table<integer, table<integer, boolean>>
+---@field Valid fun(data: AGFData, steps: AGFStep[], cap?: integer, log?: table<integer, AGFLogQuest>): boolean
+---@field Merge fun(data: AGFData, steps: AGFStep[], keys?: string[], cap?: integer, log?: table<integer, AGFLogQuest>): AGFStep[]
 
 -- One rebuild's read of the client (Core.lua's BuildRoute): the route is planned from it, and it is kept beside the
 -- cached route for the views that draw that route (ns.Snapshot). Read-only.
@@ -1555,7 +1566,7 @@
 -- One build's snapshot of the player (Shown.Build): Core.lua reads the client once and every stage shares it.
 ---@class AGFShownInput
 ---@field repaint? boolean only counts moved: Model.Repaint the last route instead of planning
----@field dungeonEntrances? table<integer, AGFLocation> known instance entrance points
+---@field dungeonEntrances? table<integer, AGFPoint> known instance entrance points
 ---@field data AGFData
 ---@field player AGFPlayer
 ---@field completed table<integer, boolean>
@@ -1729,7 +1740,7 @@
 ---@field QUESTIE_POLICY string
 
 ---@class AGFWidgets
----@field GuideOutline fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, journey: AGFJourney, steps: AGFStep[]): integer[]
+---@field GuideOutline fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, journey: AGFJourney, steps: AGFStep[], log: table<integer, AGFLogQuest>): integer[]
 ---@field OutlineDetail fun(data: AGFData, journey: AGFJourney, id: integer): string how a future row is labelled, including a dungeon quest picked up inside
 
 ---@class AGFStrings
@@ -1930,20 +1941,20 @@
 ---@field TrainerSteps fun(data: AGFData, player: AGFPlayer, prefs: AGFPrefs, key: string): AGFStep[]
 
 ---@class AGFPlannerRouting
+---@field MarkHead fun(data: AGFData, player: AGFPlayer, head: AGFStep?, held: string?, camps: table<string, table<string, true>>?)
 ---@field HandInOnly fun(step: AGFStep): boolean
 ---@field Build fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, candidates: AGFStep[], prefs: AGFPrefs, mapName?: AGFMapName, lead?: AGFStep, join?: (fun(selected: AGFStep[]))): AGFStep[]
 ---@field Ident fun(step: AGFStep|AGFAnchor): string
 ---@field Idents fun(route: AGFStep[]): string[]
 ---@field NearAction fun(from?: AGFPosition, log: table<integer, AGFLogQuest>, steps: AGFStep[], at: (fun(step: AGFStep): AGFPosition?)): AGFStep? the ready hand-in or pickup beside the player that goes before the head, or nil
----@field Recommit fun(route: AGFStep[], rank: table<string, integer>): AGFStep[]
----@field Stabilise fun(route: AGFStep[], plain: AGFStep[], rank: table<string, integer>, holds: (fun(steps: AGFStep[]): boolean), at: (fun(step: AGFStep): AGFPosition?), origin: AGFPosition): AGFStep[]
+---@field Stabilise fun(data: AGFData, route: AGFStep[], rank: table<string, integer>, holds: (fun(steps: AGFStep[], original: AGFStep[]): boolean), at: (fun(step: AGFStep): AGFPosition?), origin: AGFPosition): AGFStep[]
 
 ---@class AGFPlannerLaps
 ---@field Empty fun(data: AGFData, player: AGFPlayer, prefs: AGFPrefs, card: string): AGFStep[]?
 ---@field Laps fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, candidates: AGFStep[], plan: AGFPlanAreas, prefs: AGFPrefs, mapName: AGFMapName?, leadID: integer?, join: (fun(selected: AGFStep[]))?, card: string): AGFStep[]?
 ---@field Pickable fun(quest: AGFQuest): boolean
 ---@field Urgent fun(log: table<integer, AGFLogQuest>, step: AGFStep): AGFLogQuest?
----@field LeadUrgent fun(steps: AGFStep[], log: table<integer, AGFLogQuest>, valid: fun(steps: AGFStep[]): boolean): AGFStep[]
+---@field LeadUrgent fun(steps: AGFStep[], log: table<integer, AGFLogQuest>, valid: fun(steps: AGFStep[], original: AGFStep[]): boolean): AGFStep[]
 
 ---@class AGFPlannerJourneys
 ---@field Added fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, prefs: AGFPrefs, elsewhere: (fun(quest: AGFQuest): boolean)): integer[]
@@ -1955,7 +1966,7 @@
 ---@field Card fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, prefs: AGFPrefs, mapName?: AGFMapName): AGFJourney?
 
 ---@class AGFPlannerDecoration
----@field FinishRoute fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, route: AGFRoute, last: AGFRoute?, prefs: AGFPrefs)
+---@field FinishRoute fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, route: AGFRoute, last: AGFRoute?, prefs: AGFPrefs, retained?: boolean)
 
 ---@class AGFPlannerPlan
 ---@field Route fun(journeys: AGFJourney[], prefs: AGFPrefs): AGFRoute

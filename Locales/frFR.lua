@@ -478,6 +478,7 @@ L["UPDATED_TO"] = "mis à jour en %s. %s"
 L["WHATS_NEW"] = "Le suivi des objectifs affiche le temps restant d'une quête à durée limitée." -- mt
 L["WHY_ALLIANCE"] = "Alliance uniquement"
 L["WHY_BREADCRUMB"] = "Seulement jusqu’à ce que vous preniez %s"
+L["WHY_UNTIL_COMPLETED"] = "Seulement jusqu’à ce que vous terminiez %s"
 L["WHY_CHOSE"] = "Vous avez choisi %s à la place"
 L["WHY_COMPLETED"] = "Terminée : %s"
 L["WHY_DONE"] = "Vous l’avez déjà faite"
