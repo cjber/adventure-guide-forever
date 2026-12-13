@@ -421,6 +421,7 @@ end
 ---@param rank table<string, integer> each identity's place in the committed order
 ---@param holds fun(steps: AGFStep[], original: AGFStep[]): boolean checks the complete reorder
 ---@param at fun(step: AGFStep): AGFPosition?
+---@param origin AGFPosition
 ---@return AGFStep[]
 local function Stabilise(data, route, rank, holds, at, origin)
 	local ranks, kept, fresh, place = Ranks(route, rank), {}, {}, {}
@@ -442,7 +443,6 @@ local function Stabilise(data, route, rank, holds, at, origin)
 		indexOf[step] = index
 	end
 	for _, step in ipairs(fresh) do
-		---@cast edges -false
 		local first, last, index = 1, #kept + 1, indexOf[step]
 		for position, other in ipairs(kept) do
 			local peer = indexOf[other]

@@ -325,6 +325,13 @@
 ---@field shapes? AGFNode[] an area's objective nodes, each its own ring, merged into it
 ---@field here? true step 1 is the area the player stands in, objectives open: nothing guides to it, only on past it
 
+-- Steps.Visit initializes these fields together for every town.
+---@class AGFTownStep: AGFStep
+---@field kind "town"
+---@field pickups integer[]
+---@field handins integer[]
+---@field spots table<integer, AGFPlace>
+
 ---@class AGFSkipped
 ---@field key string
 ---@field title string

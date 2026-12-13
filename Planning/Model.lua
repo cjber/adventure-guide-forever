@@ -153,7 +153,8 @@ end
 
 -- A quest can still appear in a future outline or dungeon chain after its cutoff only if it is already held.
 function Model.Remaining(quest, id, completed, log)
-	return not completed[id] and (log[id] ~= nil or not completed[quest.availableUntilCompleted])
+	local cutoff = quest.availableUntilCompleted
+	return not completed[id] and (log[id] ~= nil or not cutoff or not completed[cutoff])
 end
 
 -- Whether the player could ever take `quest`: it is open to their character, and the data places its start. The
@@ -840,7 +841,8 @@ function Model.Closes(data, player, completed, log, questID)
 	local members = quest and quest.group and Index(data).groups[quest.group] or NONE
 	for _, id in ipairs(members) do
 		local other = data.quests[id]
-		local named, closed, follows = false, completed[other.availableUntilCompleted] == true, false
+		local cutoff = other.availableUntilCompleted
+		local named, closed, follows = false, cutoff ~= nil and completed[cutoff] == true, false
 		for _, by in ipairs(id ~= questID and other.closedBy or NONE) do
 			named = named or by == questID
 			closed = closed or completed[by] == true or log[by] ~= nil

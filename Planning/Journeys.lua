@@ -143,6 +143,9 @@ local function Cleanup(data, player, log)
 end
 
 -- Hand-ins free slots and close later pickups. Record only the pickups the route cannot take.
+---@param data AGFData
+---@param player AGFPlayer
+---@param log table<integer, AGFLogQuest>
 ---@param steps AGFStep[]
 ---@return table<integer, boolean>?
 local function OmittedPickups(data, player, log, steps)
@@ -155,7 +158,8 @@ local function OmittedPickups(data, player, log, steps)
 			handed[id], left = true, left - 1
 		end
 		for _, id in ipairs(step.pickups or NONE) do
-			if left < cap and not handed[data.quests[id].availableUntilCompleted] then
+			local cutoff = data.quests[id].availableUntilCompleted
+			if left < cap and not (cutoff and handed[cutoff]) then
 				left = left + 1
 			else
 				omitted = omitted or {}
@@ -167,6 +171,10 @@ local function OmittedPickups(data, player, log, steps)
 end
 
 -- Accept a proposed order only if each pickup it omits was also unavailable in the original route.
+---@param data AGFData
+---@param player AGFPlayer
+---@param completed table<integer, boolean>
+---@param log table<integer, AGFLogQuest>
 ---@param steps AGFStep[]
 ---@param original? AGFStep[]
 ---@return AGFStep[]
@@ -184,6 +192,7 @@ local function Within(data, player, completed, log, steps, original)
 	local kept = {}
 	for _, step in ipairs(steps) do
 		if omitted and step.kind == "town" then
+			---@cast step AGFTownStep
 			local pickups = {}
 			for _, id in ipairs(step.pickups) do
 				if not omitted[id] then
@@ -549,9 +558,13 @@ local function HandIns(ready)
 	end
 	table.sort(ids)
 	return function(selected)
+		---@type table<string, AGFTownStep>
 		local towns = {}
 		for _, step in ipairs(selected) do
-			towns[step.key] = step.kind == "town" and step or nil
+			if step.kind == "town" then
+				---@cast step AGFTownStep
+				towns[step.key] = step
+			end
 		end
 		for _, id in ipairs(ids) do
 			local town = towns["town:" .. Hub(ready[id])]
@@ -813,8 +826,16 @@ end
 -- by the data otherwise; an instance the data doesn't name gets no card. Its count is every quest filed under the
 -- instance that it lists, and its reason counts the log's quests filed under the instance, which end inside it:
 -- "2 of your quests end inside Wailing Caverns".
----@param instanceName? fun(id: integer): string?
+---@param data AGFData
+---@param player AGFPlayer
+---@param completed table<integer, boolean>
+---@param log table<integer, AGFLogQuest>
+---@param eligible integer[]
+---@param prefs AGFPrefs
+---@param mapName AGFMapName?
+---@param instanceName (fun(id: integer): string?)?
 ---@param best integer
+---@param entrances? table<integer, AGFLocation>
 local function DungeonJourney(data, player, completed, log, eligible, prefs, mapName, instanceName, best, entrances)
 	local candidates, stops, belongs, preparation, summaries, chainOf = {}, {}, InDungeon(best), {}, {}, {}
 	local chains = Model.Chains(data, best)
@@ -931,7 +952,7 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 		end
 	end
 	local entrance = entrances and entrances[best]
-	if (#unplaced > 0 or leftBehind > 0) and Model.ValidPlace(entrance) then
+	if (#unplaced > 0 or leftBehind > 0) and entrance and Model.ValidPlace(entrance) then
 		candidates[#candidates + 1] = {
 			kind = "dungeon",
 			key = "entrance:" .. best,
@@ -1334,7 +1355,14 @@ end
 -- Your calling (docs/design.md §2.2): the class quests the player can take now, as one card. It leads with the
 -- nearest of them, a chain's current chapter included (§2.3), and its reason names that quest: "Your class trainer
 -- has a task" only when the data proves its giver trains the player's class.
+---@param data AGFData
+---@param player AGFPlayer
+---@param completed table<integer, boolean>
+---@param log table<integer, AGFLogQuest>
 ---@param ready table<integer, AGFPlace>
+---@param eligible integer[]
+---@param prefs AGFPrefs
+---@param mapName? AGFMapName
 ---@return AGFJourney?
 local function CallingJourney(data, player, completed, log, ready, eligible, prefs, mapName)
 	local laps = prefs.journey == "calling"
@@ -1351,20 +1379,20 @@ local function CallingJourney(data, player, completed, log, ready, eligible, pre
 			pickups[#pickups + 1], offered[id] = id, step
 		end
 	end
-	if not offered[leadID] then
+	if not leadID or not offered[leadID] then
 		chain, leadID, continues = NearestLead(data, player, completed, pickups, belongs)
 	end
-	local lead = offered[leadID]
 	calling.kind, calling.key, calling.title = "calling", "calling", L.JOURNEY_CALLING
 	calling.subline = Count(L.CALLING_QUESTS_ONE, L.CALLING_QUESTS, #pickups)
 	calling.count = calling.subline
 	---@cast calling AGFJourney
-	if lead then
+	if leadID and offered[leadID] then
 		local quest = data.quests[leadID]
-		local trainer = quest.start.trainer and 2 ^ (quest.start.trainer - 1) == player.classBit
+		local class = quest.start and quest.start.trainer
+		local trainer = class and 2 ^ (class - 1) == player.classBit
 		calling.reason = (trainer and L.CALLING_TRAINER or L.CALLING_TASK):format(quest.title)
 		if chain then
-			Chapter(calling, chain, lead, continues)
+			Chapter(calling, chain, offered[leadID], continues)
 		end
 	end
 	return calling

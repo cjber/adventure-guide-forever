@@ -465,15 +465,15 @@ local function Draggable(row, rows, redraw)
 	end)
 	row:SetScript("OnDragStop", function(self)
 		ResetCursor()
-		local target
+		local from, to = self.index, nil
 		for _, other in ipairs(rows) do
 			if other ~= self and other.index and other:IsShown() and other:IsMouseOver() then
-				target = other
+				to = other.index
 			end
 		end
 		redraw()
-		if self.index and target and ns.Order.CanMove(ns.Data, self.index, target.index) then
-			ns.Order.Move(self.index, target.index)
+		if from and to and ns.Order.CanMove(ns.Data, from, to) then
+			ns.Order.Move(from, to)
 		end
 	end)
 end

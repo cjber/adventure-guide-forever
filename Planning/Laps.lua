@@ -98,14 +98,19 @@ end
 ---@param standsIn AGFStep
 ---@return AGFStep
 local function LeadingArea(standsIn)
+	local planned = standsIn.planned
+	if not planned then
+		return standsIn
+	end
 	local lead = Copy(standsIn)
 	lead.objectives, lead.quests = {}, {}
 	for _, objective in ipairs(standsIn.objectives or NONE) do
-		lead.objectives[#lead.objectives + 1] = not standsIn.planned[objective.id] and objective or nil
+		lead.objectives[#lead.objectives + 1] = not planned[objective.id] and objective or nil
 	end
-	for _, objective in ipairs(lead.objectives) do
-		lead.quests[#lead.quests + 1] = lead.quests[#lead.quests] ~= objective.id and objective.id or nil
+	for _, id in ipairs(standsIn.quests) do
+		lead.quests[#lead.quests + 1] = not planned[id] and id or nil
 	end
+	lead.planned = nil
 	Tell(lead)
 	return lead
 end
@@ -745,6 +750,7 @@ local function Verify(lap, steps)
 	end
 	for _, step in ipairs(steps) do
 		if step.kind == "town" then
+			---@cast step AGFTownStep
 			local handins, pickups = {}, {}
 			for _, id in ipairs(step.handins) do
 				local entry, back = log[id], step.returns and step.returns[id]
@@ -769,11 +775,8 @@ local function Verify(lap, steps)
 			end)
 			for _, id in ipairs(order) do
 				owed = owed - (picked[id] and 1 or 0)
-				if
-					left + (picked[id] and 0 or owed) < cap
-					and not have[id]
-					and not handed[lap.data.quests[id].availableUntilCompleted]
-				then
+				local cutoff = lap.data.quests[id].availableUntilCompleted
+				if left + (picked[id] and 0 or owed) < cap and not have[id] and not (cutoff and handed[cutoff]) then
 					pickups[#pickups + 1], have[id], left = id, true, left + 1
 				end
 			end
@@ -812,11 +815,14 @@ end
 ---@param lap AGFLapState
 ---@param route AGFStep[]
 ---@param into? table<AGFStep, AGFStep> record merges and skips when committing this route
+---@return AGFStep[]
 local function ResolveVisits(lap, route, into)
 	-- A later hand-in must not move ahead of its own pickup or a pickup it closes.
 	for index = #route, 2, -1 do
 		local a, b = route[index - 1], route[index]
 		if a.kind == "town" and b.kind == "town" and a.key == b.key then
+			---@cast a AGFTownStep
+			---@cast b AGFTownStep
 			local apart = false
 			for _, id in ipairs(b.handins) do
 				apart = apart or a.spots[id] ~= nil
@@ -872,11 +878,15 @@ end
 
 -- Score the same numbered, skipped and joined visits the player would receive. Work on private steps
 -- so trying a move cannot trim the next candidate or change the committed route.
+---@param lap AGFLapState
+---@param steps AGFStep[]
+---@return integer
 local function PickupCount(lap, steps)
 	local route = {}
 	for index, original in ipairs(steps) do
 		local step = Copy(original)
 		if step.kind == "town" then
+			---@cast step AGFTownStep
 			for _, name in ipairs({ "spots", "planned", "returns" }) do
 				if step[name] then
 					step[name] = Copy(step[name])
@@ -901,6 +911,7 @@ end
 ---@param lap AGFLapState
 ---@param steps AGFStep[]
 ---@param original AGFStep[] the complete route this reorder would replace
+---@return boolean
 local function Holds(lap, steps, original)
 	local log = lap.log
 	local have, did, total, handed = {}, {}, {}, {}
@@ -921,7 +932,8 @@ local function Holds(lap, steps, original)
 		end
 		for _, id in ipairs(step.pickups or NONE) do
 			have[id] = true
-			if handed[lap.data.quests[id].availableUntilCompleted] then
+			local cutoff = lap.data.quests[id].availableUntilCompleted
+			if cutoff and handed[cutoff] then
 				return false
 			end
 		end
@@ -947,6 +959,8 @@ end
 -- away), else the open area.
 ---@param lap AGFLapState
 ---@param route AGFStep[]
+---@param step AGFStep
+---@param lead? AGFStep the actionable part of a merged area
 ---@return AGFStep[]
 local function Front(lap, route, step, lead)
 	local moved = { lead or step }
@@ -1031,10 +1045,13 @@ local function CommitLap(lap)
 	-- A visit collects the town's eligible offers in one pass. Their work may belong to a later lap;
 	-- Verify still enforces the client's live log capacity, and a limited session requires that work to fit.
 	local visited = {}
-	for _, step in ipairs(route) do
+	for index, step in ipairs(route) do
 		if step.pickups and #step.pickups > 0 and offered[step.key] and not visited[step.key] then
 			step.pickups = offered[step.key]
 			visited[step.key] = true
+		elseif step.kind == "area" and step.key == lap.held then
+			-- A held area stays actionable on rebuild. Planned work there waits until its pickup is in the log.
+			route[index] = LeadingArea(step)
 		end
 	end
 	local order, ordered = nil, lap.ordered
@@ -1046,15 +1063,15 @@ local function CommitLap(lap)
 	end
 	local here = Model.Here(data, player, route, State.heldHere, State.camps)
 	local standsIn = here and route[here]
-	if not lap.held and standsIn then
+	if not lap.held and here and standsIn then
 		if here > 1 then
 			-- A leading area can only keep work for quests the player already carries.
-			local lead = standsIn.planned and LeadingArea(standsIn) or standsIn
+			local lead = LeadingArea(standsIn)
 			route = Front(lap, route, standsIn, lead)
 			if route[1] == lead then
 				standsIn = lead
 			end
-		elseif not planned and standsIn.planned then
+		elseif not planned then
 			standsIn = LeadingArea(standsIn)
 			route[1] = standsIn
 		end
@@ -1188,10 +1205,17 @@ end
 -- never past the client's limit. The card's committed order (`card`, its journey key) keeps the route steady
 -- (Stabilise). The town or open area the player stands in leads (Model.Here). A second visit to a town is keyed
 -- "town:<hub>:2".
+---@param data AGFData
+---@param player AGFPlayer
+---@param completed table<integer, boolean>
+---@param log table<integer, AGFLogQuest>
 ---@param candidates AGFStep[]
 ---@param plan AGFPlanAreas
----@param leadID? integer
----@param join? fun(selected: AGFStep[])
+---@param prefs AGFPrefs
+---@param mapName AGFMapName?
+---@param leadID integer?
+---@param join (fun(selected: AGFStep[]))?
+---@param card string
 ---@return AGFStep[]?
 local function Laps(data, player, completed, log, candidates, plan, prefs, mapName, leadID, join, card)
 	local docks = Docks(data, player.side)

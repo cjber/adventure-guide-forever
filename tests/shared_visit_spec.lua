@@ -176,6 +176,15 @@ do
 	local refreshed = Model.Refresh(fields, player, done, log, prefs(), plan)
 	local remaining = Find(refreshed.journeys[1].steps, "area:1:0")
 	equal(table.concat(remaining.quests, " "), "3 2", "waypoint: combat refresh retains unslotted work")
+
+	-- Quest 2 opens in town while the player holds the area that already contains quests 1 and 3.
+	log[1].objectives, log[2] = { kill }, nil
+	fields.quests[2].pre = { 6 }
+	local zone = prefs("zone:1")
+	local before = Model.Plan(fields, player, {}, log, zone)
+	local rebuilt = Model.Plan(fields, player, { [6] = true }, log, zone, nil, nil, before, { held = "area:1:0" })
+	local held = Find(rebuilt.steps, "area:1:0")
+	equal(table.concat(held.quests, " "), "3 1", "held area: keep the waypoint and carried objective")
 end
 
 -- Far apart, on another map, or group against ordinary: separate visits.
