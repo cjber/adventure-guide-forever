@@ -142,11 +142,11 @@ local function Cleanup(data, player, log)
 	}
 end
 
--- Walk Build's route in order: hand-ins free log slots and can close later pickups. Omit empty towns.
+-- Hand-ins free slots and close later pickups. Record only the pickups the route cannot take.
 ---@param steps AGFStep[]
----@return AGFStep[]
-local function Within(data, player, completed, log, steps)
-	local left, cap, kept, handed = 0, player.logMax or math.huge, {}, {}
+---@return table<integer, boolean>?
+local function OmittedPickups(data, player, log, steps)
+	local left, cap, handed, omitted = 0, player.logMax or math.huge, {}, nil
 	for _ in pairs(log) do
 		left = left + 1
 	end
@@ -154,11 +154,40 @@ local function Within(data, player, completed, log, steps)
 		for _, id in ipairs(Model.Handins(step)) do
 			handed[id], left = true, left - 1
 		end
-		if step.kind == "town" then
+		for _, id in ipairs(step.pickups or NONE) do
+			if left < cap and not handed[data.quests[id].availableUntilCompleted] then
+				left = left + 1
+			else
+				omitted = omitted or {}
+				omitted[id] = true
+			end
+		end
+	end
+	return omitted
+end
+
+-- Accept a proposed order only if each pickup it omits was also unavailable in the original route.
+---@param steps AGFStep[]
+---@param original? AGFStep[]
+---@return AGFStep[]
+local function Within(data, player, completed, log, steps, original)
+	local omitted = OmittedPickups(data, player, log, steps)
+	if omitted and original then
+		local previous = OmittedPickups(data, player, log, original)
+		for id in pairs(omitted) do
+			if not (previous and previous[id]) then
+				steps, omitted = original, previous
+				break
+			end
+		end
+	end
+	local kept = {}
+	for _, step in ipairs(steps) do
+		if omitted and step.kind == "town" then
 			local pickups = {}
 			for _, id in ipairs(step.pickups) do
-				if left < cap and not handed[data.quests[id].availableUntilCompleted] then
-					pickups[#pickups + 1], left = id, left + 1
+				if not omitted[id] then
+					pickups[#pickups + 1] = id
 				end
 			end
 			if #pickups < #step.pickups then
@@ -509,17 +538,21 @@ end
 
 -- The finished quests in `ready` join the chosen towns they are handed in at, hand-ins first; none adds a town.
 ---@param ready table<integer, AGFPlace>
----@return fun(selected: AGFStep[])
+---@return (fun(selected: AGFStep[]))?
 local function HandIns(ready)
+	if not next(ready) then
+		return nil
+	end
+	local ids = {}
+	for id in pairs(ready) do
+		ids[#ids + 1] = id
+	end
+	table.sort(ids)
 	return function(selected)
-		local towns, ids = {}, {}
+		local towns = {}
 		for _, step in ipairs(selected) do
 			towns[step.key] = step.kind == "town" and step or nil
 		end
-		for id in pairs(ready) do
-			ids[#ids + 1] = id
-		end
-		table.sort(ids)
 		for _, id in ipairs(ids) do
 			local town = towns["town:" .. Hub(ready[id])]
 			if town and not town.spots[id] then
@@ -991,8 +1024,11 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 			ordered[#ordered + 1] = step
 		end
 	end
-	-- Preserve the original route when promoting a prerequisite would close a pickup or fill the log too soon.
-	steps = Within(data, player, completed, log, ns.Order.Valid(data, ordered, player.logMax, log) and ordered or steps)
+	if ns.Order.Valid(data, ordered) then
+		steps = Within(data, player, completed, log, ordered, steps)
+	else
+		steps = Within(data, player, completed, log, steps)
+	end
 	if #steps == 0 then
 		return nil
 	end

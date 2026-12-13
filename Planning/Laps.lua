@@ -84,14 +84,21 @@ local function Urgent(log, step)
 	return best
 end
 
+---@generic T: table
+---@param fields T
+---@return T
+local function Copy(fields)
+	local copy = {}
+	for key, value in pairs(fields) do
+		copy[key] = value
+	end
+	return copy --[[@as T]]
+end
+
 ---@param standsIn AGFStep
 ---@return AGFStep
 local function LeadingArea(standsIn)
-	local lead = {}
-	---@cast lead AGFStep
-	for key, value in pairs(standsIn) do
-		lead[key] = value
-	end
+	local lead = Copy(standsIn)
 	lead.objectives, lead.quests = {}, {}
 	for _, objective in ipairs(standsIn.objectives or NONE) do
 		lead.objectives[#lead.objectives + 1] = not standsIn.planned[objective.id] and objective or nil
@@ -802,12 +809,99 @@ local function Verify(lap, steps)
 	return checked
 end
 
+---@param lap AGFLapState
+---@param route AGFStep[]
+---@param into? table<AGFStep, AGFStep> record merges and skips when committing this route
+local function ResolveVisits(lap, route, into)
+	-- A later hand-in must not move ahead of its own pickup or a pickup it closes.
+	for index = #route, 2, -1 do
+		local a, b = route[index - 1], route[index]
+		if a.kind == "town" and b.kind == "town" and a.key == b.key then
+			local apart = false
+			for _, id in ipairs(b.handins) do
+				apart = apart or a.spots[id] ~= nil
+				for _, pickup in ipairs(a.pickups) do
+					apart = apart or lap.data.quests[pickup].availableUntilCompleted == id
+				end
+			end
+			if not apart then
+				local lists = { handins = {}, pickups = {} }
+				for name, merged in pairs(lists) do
+					for _, step in ipairs({ a, b }) do
+						for _, id in ipairs(step[name]) do
+							merged[#merged + 1], a.spots[id] = id, a.spots[id] or step.spots[id]
+						end
+					end
+				end
+				for _, name in ipairs({ "planned", "returns" }) do
+					for id in pairs(b[name] or NONE) do
+						a[name] = a[name] or {}
+						a[name][id] = true
+					end
+				end
+				Trim(a, lists.handins, lists.pickups)
+				if into then
+					into[b] = a
+				end
+				table.remove(route, index)
+			end
+		end
+	end
+	local visits = {}
+	for index = 1, #route do
+		local step = route[index]
+		if step.kind == "town" then
+			visits[step.key] = (visits[step.key] or 0) + 1
+			step.key = visits[step.key] > 1 and ("%s:%d"):format(step.key, visits[step.key]) or step.key
+		end
+	end
+	for index = #route, 1, -1 do
+		if lap.skipped[route[index].key] then
+			if into then
+				Skip(route[index].key)
+			end
+			table.remove(route, index)
+		end
+	end
+	-- A ready hand-in joining a town can close a pickup here or later on the same route.
+	if lap.join then
+		lap.join(route)
+	end
+	return Verify(lap, route)
+end
+
+-- Score the same numbered, skipped and joined visits the player would receive. Work on private steps
+-- so trying a move cannot trim the next candidate or change the committed route.
+local function PickupCount(lap, steps)
+	local route = {}
+	for index, original in ipairs(steps) do
+		local step = Copy(original)
+		if step.kind == "town" then
+			for _, name in ipairs({ "spots", "planned", "returns" }) do
+				if step[name] then
+					step[name] = Copy(step[name])
+				end
+			end
+			if lap.join then
+				step.handins, step.quests = Copy(step.handins), Copy(step.quests)
+			end
+		end
+		route[index] = step
+	end
+	local count = 0
+	for _, step in ipairs(ResolveVisits(lap, route)) do
+		count = count + #(step.pickups or NONE)
+	end
+	return count
+end
+
 -- Whether `steps` may be walked in order: every objective after its quest's pickup, a hand-in the route comes back
 -- for after all its objectives there, and pickups before any hand-in that closes them. The raw route includes
 -- optional offers at each town. Only Verify knows which of those occupy a slot in the final order.
 ---@param lap AGFLapState
 ---@param steps AGFStep[]
-local function Holds(lap, steps)
+---@param original AGFStep[] the complete route this reorder would replace
+local function Holds(lap, steps, original)
 	local log = lap.log
 	local have, did, total, handed = {}, {}, {}, {}
 	for _, step in ipairs(steps) do
@@ -839,6 +933,13 @@ local function Holds(lap, steps)
 			did[id] = (did[id] or 0) + 1
 		end
 	end
+	if next(have) then
+		for index, step in ipairs(steps) do
+			if step ~= original[index] then
+				return PickupCount(lap, steps) >= PickupCount(lap, original)
+			end
+		end
+	end
 	return true
 end
 
@@ -847,15 +948,12 @@ end
 ---@param lap AGFLapState
 ---@param route AGFStep[]
 ---@return AGFStep[]
-local function Front(lap, route, leads)
-	local moved = {}
-	for _, step in ipairs(route) do
-		moved[#moved + 1] = leads[step] and step or nil
+local function Front(lap, route, step, lead)
+	local moved = { lead or step }
+	for _, other in ipairs(route) do
+		moved[#moved + 1] = other ~= step and other or nil
 	end
-	for _, step in ipairs(route) do
-		moved[#moved + 1] = not leads[step] and step or nil
-	end
-	return Holds(lap, moved) and moved or route
+	return Holds(lap, moved, route) and moved or route
 end
 
 -- Move `steps`' urgent leads to the front: timed leads take the soonest exact deadline, then quest ID, then their
@@ -864,7 +962,7 @@ end
 -- themselves stay the caller's (Holds for a lap, Order.Valid for a cheap refresh).
 ---@param steps AGFStep[]
 ---@param log table<integer, AGFLogQuest>
----@param valid fun(steps: AGFStep[]): boolean
+---@param valid fun(steps: AGFStep[], original: AGFStep[]): boolean
 ---@return AGFStep[]
 local function LeadUrgent(steps, log, valid)
 	local leads = {}
@@ -906,7 +1004,7 @@ local function LeadUrgent(steps, log, valid)
 			moved[#moved + 1] = step
 		end
 	end
-	if valid(moved) then
+	if valid(moved, steps) then
 		return moved
 	end
 	local current = steps
@@ -918,22 +1016,11 @@ local function LeadUrgent(steps, log, valid)
 				candidate[#candidate + 1] = other
 			end
 		end
-		if valid(candidate) then
+		if valid(candidate, current) then
 			current = candidate
 		end
 	end
 	return current
-end
-
--- A quest with a live timer or a bag item that runs out goes first, ahead even of the area the player stands in:
--- neither will wait.
----@param lap AGFLapState
----@param route AGFStep[]
----@return AGFStep[]
-local function Hurry(lap, route)
-	return LeadUrgent(route, lap.log, function(steps)
-		return Holds(lap, steps)
-	end)
 end
 
 ---@param lap AGFLapState
@@ -951,78 +1038,45 @@ local function CommitLap(lap)
 		end
 	end
 	local order, ordered = nil, lap.ordered
+	local function valid(steps, original)
+		return Holds(lap, steps, original)
+	end
 	if planned then
-		route = Stabilise(route, rank, function(steps)
-			return Holds(lap, steps)
-		end, at, origin)
-		-- The area the player stands in leads over the committed order; the town the player stands in already leads
-		-- through the greedy loop's front, so an unfinished step is never passed for a walk away.
-		local here = Model.Here(data, player, route, State.heldHere, State.camps)
-		local standsIn = here and route[here]
-		if not lap.held and standsIn and here > 1 then
-			-- Lead with the area the player stands in. A merged area can hold both objectives the player can work on and
-			-- objectives for quests the route has yet to pick up elsewhere; the latter are not work they can do there
-			-- yet, so the leading visit keeps only the workable ones (Verify drops what the fronted order cannot reach).
-			if standsIn.planned then
-				local lead = LeadingArea(standsIn)
-				for index, step in ipairs(route) do
-					route[index] = step == standsIn and lead or step
-				end
+		route = Stabilise(lap.data, route, rank, valid, at, origin)
+	end
+	local here = Model.Here(data, player, route, State.heldHere, State.camps)
+	local standsIn = here and route[here]
+	if not lap.held and standsIn then
+		if here > 1 then
+			-- A leading area can only keep work for quests the player already carries.
+			local lead = standsIn.planned and LeadingArea(standsIn) or standsIn
+			route = Front(lap, route, standsIn, lead)
+			if route[1] == lead then
 				standsIn = lead
 			end
-			route = Front(lap, route, { [standsIn] = true })
+		elseif not planned and standsIn.planned then
+			standsIn = LeadingArea(standsIn)
+			route[1] = standsIn
 		end
-		-- "You're here": the area they stand in, leading, is theirs to clear; nothing guides to it, only on from it.
-		if standsIn and route[1] == standsIn then
-			standsIn.here = true
+	end
+	-- In planned order a nearby giver leads only the carry card, after any area the player stands in.
+	if not lap.held and (not planned or (card == "carry" and route[1] and route[1].kind ~= "area")) then
+		local near = NearAction(origin, log, route, at)
+		if near then
+			route = Front(lap, route, near)
 		end
-		local near = not lap.held
-			and card == "carry"
-			and route[1]
-			and route[1].kind ~= "area"
-			and NearAction(origin, log, route, at)
-		if near and near ~= route[1] then
-			route = Front(lap, route, { [near] = true })
-		end
-		-- An item running out still leads over a held step: the card says why ("before <item> runs out").
-		route = Hurry(lap, route)
-		if standsIn and route[1] ~= standsIn then
-			standsIn.here = nil
-		end
+	end
+	-- An expiring quest can lead even a held step.
+	route = LeadUrgent(route, log, valid)
+	if standsIn then
+		standsIn.here = route[1] == standsIn or nil
+	end
+	if planned then
 		-- The order is committed before the visits merge, so the next build, which splits them again, keeps to it.
 		order = State.committedOrders and card and Idents(route) --[[@as AGFOrder?]]
 		-- What each ordered step holds now, to tell after the merge and the last check which of them are still there.
 		for index, step in ipairs(order and route or NONE) do
 			ordered[index] = { step = step, pickups = step.pickups, handins = step.handins }
-		end
-	else
-		-- Nearest first already puts the area the player stands in at the head; a merged visit keeps only the work
-		-- they can do now, not objectives for quests the route has yet to pick up elsewhere. A later area they stand in
-		-- leads only when no step is held (docs/design.md §4.2): a held step stays until it is done or skipped.
-		local here = Model.Here(data, player, route, State.heldHere, State.camps)
-		local standsIn = here and route[here]
-		if not lap.held and standsIn then
-			if standsIn.planned then
-				local lead = LeadingArea(standsIn)
-				for index, step in ipairs(route) do
-					route[index] = step == standsIn and lead or step
-				end
-				standsIn = lead
-			end
-			if here > 1 then
-				route = Front(lap, route, { [standsIn] = true })
-			end
-		end
-		-- A ready hand-in or a pickup beside the player goes before the step they head for, a broad area they stand in
-		-- included. Front keeps the route when the check refuses the move, so the head only changes when it is legal.
-		local near = not lap.held and NearAction(origin, log, route, at)
-		if near and near ~= route[1] then
-			route = Front(lap, route, { [near] = true })
-		end
-		-- An item running out still leads over a held step: the card says why ("before <item> runs out").
-		route = Hurry(lap, route)
-		if standsIn and route[1] == standsIn then
-			standsIn.here = true
 		end
 	end
 	lap.route, lap.order = route, order
@@ -1076,65 +1130,6 @@ local function FinishLapOrder(route, skipped, order, card, ordered, into)
 		order.picked = picked
 		State.committedOrders[card] = order
 	end
-end
-
----@param lap AGFLapState
-local function MergeLapVisits(lap)
-	local route, skipped, order, card, ordered = lap.route, lap.skipped, lap.order, lap.card, lap.ordered
-	local into = {}
-	-- A later hand-in must not move ahead of its own pickup or a pickup it closes.
-	for index = #route, 2, -1 do
-		local a, b = route[index - 1], route[index]
-		if a.kind == "town" and b.kind == "town" and a.key == b.key then
-			local apart = false
-			for _, id in ipairs(b.handins) do
-				apart = apart or a.spots[id] ~= nil
-				for _, pickup in ipairs(a.pickups) do
-					apart = apart or lap.data.quests[pickup].availableUntilCompleted == id
-				end
-			end
-			if not apart then
-				local lists = { handins = {}, pickups = {} }
-				for name, merged in pairs(lists) do
-					for _, step in ipairs({ a, b }) do
-						for _, id in ipairs(step[name]) do
-							merged[#merged + 1], a.spots[id] = id, a.spots[id] or step.spots[id]
-						end
-					end
-				end
-				for _, name in ipairs({ "planned", "returns" }) do
-					for id in pairs(b[name] or NONE) do
-						a[name] = a[name] or {}
-						a[name][id] = true
-					end
-				end
-				Trim(a, lists.handins, lists.pickups)
-				into[b] = a
-				table.remove(route, index)
-			end
-		end
-	end
-	local visits = {}
-	for index = 1, #route do
-		local step = route[index]
-		if step.kind == "town" then
-			visits[step.key] = (visits[step.key] or 0) + 1
-			step.key = visits[step.key] > 1 and ("%s:%d"):format(step.key, visits[step.key]) or step.key
-		end
-	end
-	for index = #route, 1, -1 do
-		if skipped[route[index].key] then
-			Skip(route[index].key)
-			table.remove(route, index)
-		end
-	end
-	-- A ready hand-in joining a town can close a pickup here or later on the same route.
-	if lap.join then
-		lap.join(route)
-	end
-	route = Verify(lap, route)
-	FinishLapOrder(route, skipped, order, card, ordered, into)
-	lap.route = route
 end
 
 ---@param lap AGFLapState
@@ -1304,7 +1299,9 @@ local function Laps(data, player, completed, log, candidates, plan, prefs, mapNa
 	BuildLapAnchors(lap)
 	WalkLap(lap)
 	CommitLap(lap)
-	MergeLapVisits(lap)
+	local into = {}
+	lap.route = ResolveVisits(lap, lap.route, into)
+	FinishLapOrder(lap.route, lap.skipped, lap.order, lap.card, lap.ordered, into)
 	DescribeLap(lap)
 	return lap.route
 end

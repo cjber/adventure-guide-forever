@@ -415,13 +415,14 @@ end
 -- the steps the order holds keep their places, each new one goes where it adds the fewest yards after the head, and
 -- the fresh order (after the same head) replaces it only when that saves SETTLE_SHARE of the rest and
 -- SETTLE_YARDS. A route that shares no step with the order (its lap ended), or whose steps the order cannot hold, is
--- the fresh one.
+-- the fresh one. A new stop may precede the committed head when the route cannot keep it anywhere later.
+---@param data AGFData
 ---@param route AGFStep[] the fresh route
 ---@param rank table<string, integer> each identity's place in the committed order
----@param holds fun(steps: AGFStep[]): boolean
+---@param holds fun(steps: AGFStep[], original: AGFStep[]): boolean checks the complete reorder
 ---@param at fun(step: AGFStep): AGFPosition?
 ---@return AGFStep[]
-local function Stabilise(route, rank, holds, at, origin)
+local function Stabilise(data, route, rank, holds, at, origin)
 	local ranks, kept, fresh, place = Ranks(route, rank), {}, {}, {}
 	for index, step in ipairs(route) do
 		place[step] = ranks[index]
@@ -433,10 +434,31 @@ local function Stabilise(route, rank, holds, at, origin)
 	table.sort(kept, function(a, b)
 		return place[a] < place[b]
 	end)
+	-- A partial route need only respect dependencies between stops already inserted. A missing
+	-- pickup may be the next fresh stop, including when its objective is in the committed head.
+	local edges = #fresh > 0 and ns.Order.Dependencies(data, route) or {}
+	local indexOf = {}
+	for index, step in ipairs(route) do
+		indexOf[step] = index
+	end
 	for _, step in ipairs(fresh) do
+		---@cast edges -false
+		local first, last, index = 1, #kept + 1, indexOf[step]
+		for position, other in ipairs(kept) do
+			local peer = indexOf[other]
+			if edges[index][peer] then
+				first = position + 1
+			end
+			if edges[peer][index] then
+				last = math.min(last, position)
+			end
+		end
+		if first > last then
+			break
+		end
 		local best, bestAdded
 		local p, r = at(step), step.r or 0
-		for k = 2, #kept + 1 do
+		for k = math.max(first, 2), last do
 			local prev, nextStop = kept[k - 1], kept[k]
 			local added = Gap(at(prev), prev.r or 0, p, r)
 			if nextStop then
@@ -444,29 +466,38 @@ local function Stabilise(route, rank, holds, at, origin)
 				added = added + Gap(p, r, q, rn) - Gap(at(prev), prev.r or 0, q, rn)
 			end
 			if not bestAdded or added < bestAdded - 1e-6 then
-				table.insert(kept, k, step)
-				if holds(kept) then
-					best, bestAdded = k, added
-				end
-				table.remove(kept, k)
+				best, bestAdded = k, added
 			end
 		end
-		if not best then
+		table.insert(kept, best or 1, step)
+	end
+	if #kept < #route or not holds(kept, route) then
+		if holds(route, route) then
 			return route
 		end
-		table.insert(kept, best, step)
-	end
-	if not holds(kept) then
-		return route
+		-- Keep the prior order with fresh stops at its end if that is a legal fallback.
+		local fallback = {}
+		for _, step in ipairs(kept) do
+			if place[step] then
+				fallback[#fallback + 1] = step
+			end
+		end
+		for _, step in ipairs(fresh) do
+			fallback[#fallback + 1] = step
+		end
+		return holds(fallback, route) and fallback or route
 	end
 	local head, alt = kept[1], { kept[1] }
 	for _, step in ipairs(route) do
 		alt[#alt + 1] = step ~= head and step or nil
 	end
-	alt = holds(alt) and alt or route
+	alt = holds(alt, kept) and alt or route
 	local from = alt[1] ~= head and origin or nil
 	local was, now = Length(kept, from, at), Length(alt, from, at)
-	return was - now >= math.max(SETTLE_SHARE * was, SETTLE_YARDS) and alt or kept
+	if was - now >= math.max(SETTLE_SHARE * was, SETTLE_YARDS) and (alt ~= route or holds(alt, kept)) then
+		return alt
+	end
+	return kept
 end
 
 -- Whether `where` stands in area `step`, `margin` yards past its edge: within one of its shapes, the data's objective

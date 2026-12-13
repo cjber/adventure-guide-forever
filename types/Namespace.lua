@@ -1939,14 +1939,14 @@
 ---@field Ident fun(step: AGFStep|AGFAnchor): string
 ---@field Idents fun(route: AGFStep[]): string[]
 ---@field NearAction fun(from?: AGFPosition, log: table<integer, AGFLogQuest>, steps: AGFStep[], at: (fun(step: AGFStep): AGFPosition?)): AGFStep? the ready hand-in or pickup beside the player that goes before the head, or nil
----@field Stabilise fun(route: AGFStep[], rank: table<string, integer>, holds: (fun(steps: AGFStep[]): boolean), at: (fun(step: AGFStep): AGFPosition?), origin: AGFPosition): AGFStep[]
+---@field Stabilise fun(data: AGFData, route: AGFStep[], rank: table<string, integer>, holds: (fun(steps: AGFStep[], original: AGFStep[]): boolean), at: (fun(step: AGFStep): AGFPosition?), origin: AGFPosition): AGFStep[]
 
 ---@class AGFPlannerLaps
 ---@field Empty fun(data: AGFData, player: AGFPlayer, prefs: AGFPrefs, card: string): AGFStep[]?
 ---@field Laps fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, candidates: AGFStep[], plan: AGFPlanAreas, prefs: AGFPrefs, mapName: AGFMapName?, leadID: integer?, join: (fun(selected: AGFStep[]))?, card: string): AGFStep[]?
 ---@field Pickable fun(quest: AGFQuest): boolean
 ---@field Urgent fun(log: table<integer, AGFLogQuest>, step: AGFStep): AGFLogQuest?
----@field LeadUrgent fun(steps: AGFStep[], log: table<integer, AGFLogQuest>, valid: fun(steps: AGFStep[]): boolean): AGFStep[]
+---@field LeadUrgent fun(steps: AGFStep[], log: table<integer, AGFLogQuest>, valid: fun(steps: AGFStep[], original: AGFStep[]): boolean): AGFStep[]
 
 ---@class AGFPlannerJourneys
 ---@field Added fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, prefs: AGFPrefs, elsewhere: (fun(quest: AGFQuest): boolean)): integer[]

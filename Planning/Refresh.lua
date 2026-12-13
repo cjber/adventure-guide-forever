@@ -171,7 +171,7 @@ local function Retained(journey, prune, log, cap, data)
 		steps[#steps + 1] = kept
 	end
 	-- A story step whose quest timer is active leads within its journey too, not only the carry one; the cheap order
-	-- check keeps its pickups and hand-ins in place. A displaced "here" head is cleared like Laps does after Hurry.
+	-- check keeps its pickups and hand-ins in place. Clear the "here" marker if the urgent step displaces its area.
 	if #steps > 0 then
 		local was = steps[1]
 		local ordered = LeadUrgent(steps, log, function(route)

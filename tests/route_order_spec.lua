@@ -196,6 +196,51 @@ equal(nth(townRoute(offers, {}).steps, "town:5"), nil, "taking the return closes
 local skipped = townRoute(offers, {}, { ["town:6:2"] = true })
 equal(skipped.steps[2] and skipped.steps[2].pickups[1], 1, "skipping the return leaves the later pickup open")
 
+-- Walking beside the pickup town cannot move its visit before the hand-in that frees its slot.
+do
+	local towns = {
+		maps = data.maps,
+		hubs = data.hubs,
+		continents = data.continents,
+		quests = { [1] = quest(0.50, 6), [10] = quest(0.51, 5) },
+	}
+	for _, q in pairs(towns.quests) do
+		q.obj, q.need = nil, nil
+	end
+	local walker = { level = 18, maxLevel = 60, side = 2, map = 1, x = 0.51, y = 0.5, logMax = 1 }
+	local carried = { [10] = { id = 10, level = 18, complete = true, objectives = {} } }
+	local prefs = { quests = true, skipped = {}, optimisedRoute = true }
+	local state = ns.Planner.State
+	local previous = state.committedOrders
+	state.committedOrders = {}
+	local function walk()
+		local stops, candidates = {}, {}
+		ns.Planner.Steps.Visit(stops, candidates, towns.quests[10].finish, "handins", 10)
+		ns.Planner.Steps.Visit(stops, candidates, towns.quests[1].start, "pickups", 1)
+		return ns.Planner.Laps.Laps(
+			towns,
+			walker,
+			{},
+			carried,
+			candidates,
+			{ areas = {}, anchors = {} },
+			prefs,
+			nil,
+			nil,
+			nil,
+			"carry"
+		)
+	end
+	for _, x in ipairs({ 0.51, 0.50 }) do
+		walker.x = x
+		local steps = walk()
+		equal(steps[1].handins[1], 10, "full log: hand in the carried quest first")
+		equal(steps[2] and steps[2].pickups[1], 1, "full log: retain pickup after walking beside its giver")
+		equal(steps[3].handins[1], 1, "full log: return with the new quest")
+	end
+	state.committedOrders = previous
+end
+
 -- Replacement Phial (3375) stops being available when Restoring the Necklace (2361) is handed in.
 -- Another dungeon quest keeps the entrance on the card while the remaining pickup count changes.
 local dungeonData = {

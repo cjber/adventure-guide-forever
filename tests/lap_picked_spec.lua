@@ -63,6 +63,72 @@ for build = 3, 5 do
 	again = next
 end
 
+-- Two newly opened pickups share separate objective areas with carried quests. The player has moved to another
+-- town, but both new pickups fit before their areas without reversing any of the committed visits.
+do
+	local function Quest(hub, giverX, objectiveX)
+		local giver = { map = 1, x = giverX, y = 0.5, hub = hub, name = hub }
+		return {
+			title = hub,
+			level = 18,
+			min = 10,
+			side = 2,
+			zone = 1,
+			xp = 1000,
+			start = giver,
+			finish = giver,
+			obj = { { 0, objectiveX * 1000, 500, 10 } },
+			need = { [0] = 5 },
+		}
+	end
+	local world = {
+		quests = {
+			Quest("Home", 0.2, 0.2),
+			Quest("1:2", 0.8, 0.8),
+			Quest("Camp", 0.5, 0.2),
+			Quest("Mill", 0.35, 0.4),
+			Quest("Inn", 0.6, 0.4),
+		},
+		maps = { { name = "Zone", continent = 0, cx = 0, cy = 0, sx = 1000, sy = 1000 } },
+		zones = { { name = "Zone", min = 10, max = 25 } },
+		continents = { [0] = { x = 0, y = 0 } },
+		towns = { { { area = 2, x0 = 0.75, x1 = 0.85, y0 = 0.4, y1 = 0.6, cx = 0.8, cy = 0.5 } } },
+	}
+	world.quests[3].pre, world.quests[5].pre = { 10 }, { 10 }
+	local visitor = { level = 18, maxLevel = 60, side = 2, raceBit = 2, classBit = 1, map = 1, x = 0.2, y = 0.5 }
+	local log = {
+		{ id = 1, title = "Carried", level = 18, objectives = { { type = "monster", have = 0, need = 5 } } },
+	}
+	log[4] = { id = 4, title = "Second carried quest", level = 18, objectives = log[1].objectives }
+	local planned = { quests = true, skipped = {}, journey = "zone:1", optimisedRoute = true }
+	local function Positions(card)
+		local positions = {}
+		for index, step in ipairs(card.steps) do
+			positions[step.key] = index
+		end
+		return positions
+	end
+	local before = Model.Plan(world, visitor, {}, log, planned)
+	local committed = Positions(before)
+	check(
+		committed["area:1:0"] == 1 and committed["area:4:0"] < committed["town:1:2"],
+		"both carried areas precede the town in the committed route"
+	)
+	visitor.x = 0.8
+	local after = Model.Plan(world, visitor, { [10] = true }, log, planned, nil, nil, before)
+	local positions = Positions(after)
+	local pickup, area, town = positions["town:Camp"], positions["area:1:0"], positions["town:1:2"]
+	check(pickup and area and pickup < area, "the new pickup precedes its shared objective")
+	local shared = area and after.steps[area].quests or {}
+	check(shared[1] == 1 and shared[2] == 3, "the area keeps the carried and newly available work")
+	local secondPickup, secondArea = positions["town:Inn"], positions["area:4:0"]
+	check(secondPickup and secondArea and secondPickup < secondArea, "the second pickup precedes its shared objective")
+	check(
+		area and secondArea and town and area < secondArea and secondArea < town,
+		"both areas keep their committed order"
+	)
+end
+
 if failures > 0 then
 	error(failures .. " failure(s)")
 end
