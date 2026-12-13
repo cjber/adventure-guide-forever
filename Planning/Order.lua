@@ -10,11 +10,12 @@ ns.Order = Order
 local skippedQuests = {}
 
 -- Dependencies are between complete stops: a town can never be split to make a move fit.
-function Order.Dependencies(steps)
+function Order.Dependencies(steps, data)
+	local quests = (data or ns.Data).quests
 	local pickups, work, hands, edges = {}, {}, {}, {}
 	for index, step in ipairs(steps) do
 		edges[index] = {}
-		for _, id in ipairs(step.pickups or {}) do
+		for _, id in ipairs(ns.Model.Pickups(step)) do
 			pickups[id] = index
 		end
 		for _, objective in ipairs(step.objectives or {}) do
@@ -38,6 +39,10 @@ function Order.Dependencies(steps)
 	end
 	for id, index in pairs(pickups) do
 		Before(index, hands[id])
+		local quest = quests[id]
+		if quest and quest.availableUntilCompleted then
+			Before(index, hands[quest.availableUntilCompleted])
+		end
 	end
 	return edges
 end
@@ -55,9 +60,9 @@ local function After(step, occupied)
 	return occupied - #hands + #(step.pickups or {})
 end
 
-function Order.Valid(steps, cap, log)
+function Order.Valid(steps, cap, log, data)
 	local occupied = Occupied(log)
-	for index, parents in ipairs(Order.Dependencies(steps)) do
+	for index, parents in ipairs(Order.Dependencies(steps, data)) do
 		occupied = After(steps[index], occupied)
 		if cap and occupied > cap then
 			return false
@@ -71,7 +76,7 @@ function Order.Valid(steps, cap, log)
 	return true
 end
 
-function Order.Merge(steps, keys, cap, log)
+function Order.Merge(steps, keys, cap, log, data)
 	if not keys or #keys == 0 then
 		return steps
 	end
@@ -79,7 +84,7 @@ function Order.Merge(steps, keys, cap, log)
 	for index, key in ipairs(keys) do
 		priority[key] = priority[key] or index
 	end
-	local edges, occupied = Order.Dependencies(steps), Occupied(log)
+	local edges, occupied = Order.Dependencies(steps, data), Occupied(log)
 	for _ = 1, #steps do
 		local best, rank
 		for index, step in ipairs(steps) do

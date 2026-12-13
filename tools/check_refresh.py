@@ -4,16 +4,17 @@
     python3 tools/check_refresh.py --old <corpus-dir> --new <corpus-dir> --fdb <forever-db.zip>
 
 Dumps both corpora through tools/corpus_dump.lua (LuaJIT) and fails if a quest lost a place, a prerequisite link,
-its breadcrumb, its exclusive group or its XP, or if a book lost spots or changed its finish NPC or map.
+its breadcrumb, its completion cutoff, its exclusive group or its XP, or if a book lost spots or changed its finish
+NPC or map.
 Prerequisites are compared for the corpus character: one available alternative is a required quest, and an any-of
 with no available alternatives still prevents eligibility. On a quest that character can take, changes to Horde-only
 alternatives are reported without failing. A quest Horde-only in both corpora keeps every alternative.
 
 A lost place is only reported when forever-db puts that giver outside the map the old corpus placed it on (the new
 QuestieDB dropped a stand-in spawn), and a required quest that becomes an any-of link is only reported when
-forever-db lists it as one. One correction needs only the new corpus: a lost place when the new QuestieDB names every
-giver of that role only by a placeholder spawn inside an area (the corpus's `unplaced`), which is QuestieDB saying it
-stands in that area with no spot, so there are no coordinates to place.
+forever-db lists it as one. The corpus's `unplaced` records a lost place when every giver spawn of that role is
+an area without a spot or a point on the world map. A dropped exclusive group is reported when a completion cutoff
+connects the quest with every former peer, in either direction.
 
 With forever-db supplied, four further corrections are reported rather than failed, each only with the data that
 makes it a correction:
@@ -302,13 +303,26 @@ def prerequisites(quest, quests, horde_quest):
     return required, alternatives, horde_only
 
 
-def placeholder_text(entry):
-    """The lost place's `unplaced` areas as a report's clause, or None when the new corpus excuses no such role."""
-    areas = entry or ()
-    if not areas:
-        return None
-    named = ", ".join(str(area) for area in areas)
-    return f"inside {'areas' if len(areas) > 1 else 'area'} {named}, with no spot"
+def unplaced_text(entry):
+    """Describe the placeholder areas and world-map points recorded for a role in the new corpus."""
+    clauses = []
+    for kind, location in (("noSpot", "inside"), ("worldMap", "on the world map in")):
+        areas = (entry or {}).get(kind)
+        if areas:
+            named = ", ".join(str(area) for area in areas)
+            clause = f"{location} {'areas' if len(areas) > 1 else 'area'} {named}"
+            clauses.append(clause + (", with no spot" if kind == "noSpot" else ""))
+    return " or ".join(clauses)
+
+
+def group_replaced(quest_id, group, old_quests, new_quests):
+    """Every former peer must still exist and have a completion cutoff connecting the pair."""
+    peers = [other for other, row in old_quests.items() if other != quest_id and row.get("group") == group]
+    cutoff = new_quests[quest_id].get("availableUntilCompleted")
+    return bool(peers) and all(
+        other in new_quests and (cutoff == other or new_quests[other].get("availableUntilCompleted") == quest_id)
+        for other in peers
+    )
 
 
 def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
@@ -316,7 +330,7 @@ def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
     (quest id, line) pair, so its forever-db evidence can be printed once per quest. With `fdb` and `maps`, a lost
     place forever-db puts outside the old place's map is a report. With `fdb`, a retired quest, a dropped link the new
     corpus matches forever-db on, an item-only start and a line folded into a both-sides quest are reports too. A place
-    the new QuestieDB names only by an area is a report with or without them."""
+    with only placeholder areas or world-map points in the new corpus is a report with or without them."""
     regressions, reports = [], []
 
     def regression(quest_id, label, text):
@@ -332,9 +346,9 @@ def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
         # Each lost place that a source explains, with the report text to print for it.
         excused = {}
         for place in lost:
-            spotless = placeholder_text((now.get("unplaced") or {}).get(place))
-            if spotless:
-                excused[place] = f": QuestieDB now names its giver only {spotless}"
+            location = unplaced_text((now.get("unplaced") or {}).get(place))
+            if location:
+                excused[place] = f": QuestieDB now names its giver only {location}"
                 continue
             where = (
                 fdb and maps and left_place(fdb, maps, quest_id, "end" if place == "finish" else "start", was[place])
@@ -385,14 +399,17 @@ def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
             report(label, f"dropped preAny {link} (Horde-only for the Alliance corpus)")
         for link in sorted(has_horde.difference(was.get("preAny") or ())):
             report(label, f"gained preAny {link} (Horde-only for the Alliance corpus)")
-        for field in ("breadcrumb", "group"):
+        for field in ("breadcrumb", "group", "availableUntilCompleted"):
             had, has = was.get(field), now.get(field)
-            if had and not has:
-                regression(quest_id, label, f"dropped its {field} ({had})")
+            name = "completion cutoff" if field == "availableUntilCompleted" else field
+            if field == "group" and had and not has and group_replaced(quest_id, had, old_quests, new_quests):
+                report(label, f"replaced its group ({had}) with completion cutoffs")
+            elif had and not has:
+                regression(quest_id, label, f"dropped its {name} ({had})")
             elif has and not had:
-                report(label, f"gained a {field} ({has})")
+                report(label, f"gained a {name} ({has})")
             elif had != has:
-                report(label, f"changed its {field} from {had} to {has}")
+                report(label, f"changed its {name} from {had} to {has}")
         had_xp, has_xp = was.get("xp") or 0, now.get("xp") or 0
         if had_xp > 0 and has_xp == 0:
             regression(quest_id, label, f"dropped its XP ({had_xp} -> {has_xp})")

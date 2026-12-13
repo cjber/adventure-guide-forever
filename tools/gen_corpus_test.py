@@ -4,7 +4,8 @@
 import re
 import unittest
 
-from gen_corpus import BOOK_FIXTURE, FIXTURE, TOWN_FIXTURE
+import check_refresh
+from gen_corpus import BOOK_FIXTURE, CORPUS, FIXTURE, TOWN_FIXTURE
 
 
 def span(text, key):
@@ -100,11 +101,25 @@ class CorpusTest(unittest.TestCase):
         self.assertGreater(len(re.findall(r"^\t\t\[\d+\] = \{ name = ", towns, re.M)), 0)
 
     def test_the_towns_record_the_quest_roles_the_release_places_nowhere(self):
-        """The refresh guard's excuse: a role QuestieDB names only by a placeholder spawn, with the areas it means."""
-        towns = TOWN_FIXTURE.read_text(encoding="utf-8")
-        self.assertIn("\tunplaced = {\n", towns)
-        for record in re.findall(r"^\t\t\[\d+\] = \{ (?:finish|start) = .*$", towns, re.M):
-            self.assertRegex(record, r"= \{ \d+(?:, \d+)* \} \},$")
+        """Keep placeholder areas and world-map coordinates distinct in the guard's evidence."""
+        quests, _ = check_refresh.dump(CORPUS)
+        for quest, role in ((84137, "finish"), (84138, "start"), (84212, "finish"), (84213, "start")):
+            with self.subTest(quest=quest):
+                self.assertEqual(quests[quest].get("unplaced"), {role: {"worldMap": [10089]}})
+        self.assertEqual(quests[1051]["unplaced"]["start"], {"noSpot": [796]})
+
+        # Both givers have coordinates. Only Sebastian's world-map point explains a lost start.
+        # The Alterac Valley giver (5892) is on uiMap 1459, so losing its placement must still fail.
+        before = {quest: {"start": {"map": 1446}} for quest in (84138, 5892)}
+        after = {quest: quests[quest] for quest in before}
+        regressions, reports = check_refresh.compare(before, {}, after, {})
+        self.assertEqual([quest for quest, _ in regressions], [5892])
+        self.assertTrue(any("world map" in line and "84138" in line for line in reports))
+        for quest in quests.values():
+            for evidence in quest.get("unplaced", {}).values():
+                self.assertTrue(evidence and evidence.keys() <= {"noSpot", "worldMap"})
+                for areas in evidence.values():
+                    self.assertTrue(areas and all(isinstance(area, int) for area in areas))
 
     def test_the_books_carry_their_object_spawns_and_hand_in(self):
         books = BOOK_FIXTURE.read_text(encoding="utf-8")

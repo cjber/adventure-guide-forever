@@ -114,6 +114,12 @@ do
 	equal(Closes(h, 844), "", "a breadcrumb whose target is taken is closed already")
 end
 
+do
+	local h = Load({ completed = { 6 } })
+	h.ns.Data.quests[861].availableUntilCompleted = 6
+	equal(Closes(h, 844), "", "the completion cutoff already closed the alternative")
+end
+
 -- Done, in the log, or closed already by another quest done or in the log: nothing left to lose.
 do
 	local h = Load({ completed = { 7867 } })

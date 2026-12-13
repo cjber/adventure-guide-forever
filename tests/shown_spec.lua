@@ -124,6 +124,16 @@ do
 	eq(Keys(repaired) ~= Keys(suggested), true, "what the dependencies allow of the saved order is kept")
 end
 
+-- A saved or manually moved hand-in must leave an earlier pickup available.
+do
+	local ns = Case("orc18_barrens")
+	local pickup = { key = "pickup", kind = "town", quests = { 841 }, pickups = { 841 } }
+	local hand = { key = "hand", kind = "turnin", quests = { 654 } }
+	ns.Data.quests[841].availableUntilCompleted = 654
+	eq(ns.Order.Valid({ hand, pickup }), false, "manual order keeps the pickup before its cutoff")
+	eq(ns.Order.Merge({ pickup, hand }, { ns.Model.Visit(hand) })[1], pickup, "saved order preserves the cutoff")
+end
+
 -- A new pickup at the same hub can take the first town key while the previous pickup moves to a later visit.
 -- The saved priority belongs to the continuing work, even when the new stop claimed its old positional key.
 do

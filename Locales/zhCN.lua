@@ -467,6 +467,7 @@ L["UPDATED_TO"] = "已更新到%s。%s" -- mt
 L["WHATS_NEW"] = "目标追踪栏会显示限时任务的剩余时间。" -- mt
 L["WHY_ALLIANCE"] = "仅限联盟" -- mt
 L["WHY_BREADCRUMB"] = "仅在你接受%s之前" -- mt
+L["WHY_UNTIL_COMPLETED"] = "仅在你完成%s之前" -- mt
 L["WHY_CHOSE"] = "你改选了%s" -- mt
 L["WHY_COMPLETED"] = "已完成：%s" -- mt
 L["WHY_DONE"] = "你已完成此任务" -- mt

@@ -731,7 +731,7 @@ end
 local function Verify(lap, steps)
 	local log, pending, cap, count, picked, ratio, leadID =
 		lap.log, lap.pending, lap.cap, lap.count, lap.picked, lap.ratio, lap.leadID
-	local have, did, checked, left, owed = {}, {}, {}, count, 0
+	local have, did, handed, checked, left, owed = {}, {}, {}, {}, count, 0
 	for _, step in ipairs(steps) do
 		for _, id in ipairs(step.kind == "town" and step.pickups or NONE) do
 			owed = owed + (picked[id] and 1 or 0)
@@ -746,7 +746,7 @@ local function Verify(lap, steps)
 					(entry and entry.complete and not back)
 					or (back and (entry or have[id]) and (did[id] or 0) >= (pending[id] or 0))
 				then
-					handins[#handins + 1], left = id, left - 1
+					handins[#handins + 1], handed[id], left = id, true, left - 1
 				end
 			end
 			local order = {}
@@ -763,12 +763,20 @@ local function Verify(lap, steps)
 			end)
 			for _, id in ipairs(order) do
 				owed = owed - (picked[id] and 1 or 0)
-				if left + (picked[id] and 0 or owed) < cap and not have[id] then
+				if
+					left + (picked[id] and 0 or owed) < cap
+					and not have[id]
+					and not handed[lap.data.quests[id].availableUntilCompleted]
+				then
 					pickups[#pickups + 1], have[id], left = id, true, left + 1
 				end
 			end
 			table.sort(pickups)
 			Trim(step, handins, pickups)
+		elseif step.kind == "turnin" then
+			for _, id in ipairs(Model.Handins(step)) do
+				handed[id], left = true, left - 1
+			end
 		elseif step.objectives then
 			local objectives, quests, slotted = {}, {}, {}
 			for _, objective in ipairs(step.objectives) do
@@ -796,12 +804,12 @@ local function Verify(lap, steps)
 end
 
 -- Whether `steps` may be walked in order: every objective after its quest's pickup, a hand-in the route comes back
--- for after all its objectives there, and the log never past its limit.
+-- for after all its objectives there, pickups before any hand-in that closes them, and the log never past its limit.
 ---@param lap AGFLapState
 ---@param steps AGFStep[]
 local function Holds(lap, steps)
 	local log, cap, count = lap.log, lap.cap, lap.count
-	local have, did, total, left = {}, {}, {}, count
+	local have, did, total, handed, left = {}, {}, {}, {}, count
 	for _, step in ipairs(steps) do
 		for _, objective in ipairs(step.objectives or NONE) do
 			total[objective.id] = (total[objective.id] or 0) + 1
@@ -815,11 +823,11 @@ local function Holds(lap, steps)
 			then
 				return false
 			end
-			left = left - 1
+			handed[id], left = true, left - 1
 		end
 		for _, id in ipairs(step.pickups or NONE) do
 			have[id], left = true, left + 1
-			if left > cap then
+			if left > cap or handed[lap.data.quests[id].availableUntilCompleted] then
 				return false
 			end
 		end
@@ -1125,6 +1133,10 @@ local function MergeLapVisits(lap)
 			table.remove(route, index)
 		end
 	end
+	-- A ready hand-in joining a town can close a pickup here or later on the same route.
+	if lap.join then
+		lap.join(route)
+	end
 	route = Verify(lap, route)
 	FinishLapOrder(route, skipped, order, card, ordered, into)
 	lap.route = route
@@ -1132,11 +1144,8 @@ end
 
 ---@param lap AGFLapState
 local function DescribeLap(lap)
-	local data, player, completed, log, route, mapName, origin, docks, join =
-		lap.data, lap.player, lap.completed, lap.log, lap.route, lap.mapName, lap.origin, lap.docks, lap.join
-	if join then
-		join(route)
-	end
+	local data, player, completed, log, route, mapName, origin, docks =
+		lap.data, lap.player, lap.completed, lap.log, lap.route, lap.mapName, lap.origin, lap.docks
 	local from = origin
 	for _, step in ipairs(route) do
 		if step.kind == "town" then

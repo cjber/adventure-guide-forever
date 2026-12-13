@@ -151,6 +151,7 @@ Write(directory .. "/quests.lua", {
 	"-- skill, rep: RequiredSkill/Values and RequiredMin/MaxRep; group: the exclusive group's lowest id, for every",
 	"-- quest exclusiveTo names and every follower that inherits its closure; closedBy: the quests whose taking closes",
 	"-- it, where the links keep their direction;",
+	"-- availableUntilCompleted: the quest whose hand-in closes this pickup.",
 	"-- breadcrumb: BreadcrumbForQuestId, open only while the quest it leads to is neither done nor in the log.",
 	"-- need: each objective's slot; 0 until the client's log gives its count. obj: where one is done, as",
 	"-- { slot, x, y, r[, map[, level]] }, x and y in thousandths of the map, level its mobs' lowest. xp: a start's XP.",
@@ -183,10 +184,13 @@ local private = zoneDB and zoneDB.private
 local area, areaOverride = assert(Table(private.areaIdToUiMapId)), Table(private.areaIdToUiMapIdOverride) or {}
 local parent, parentOverride =
 	assert(Table(private.subZoneToParentZone)), Table(private.subZoneToParentZoneOverride) or {}
-local function Home(areaID)
+local function UiMap(areaID)
 	local map = areaOverride[areaID] or area[areaID]
 	local zone = parentOverride[areaID] or parent[areaID]
-	map = map or (zone and (areaOverride[zone] or area[zone]))
+	return map or (zone and (areaOverride[zone] or area[zone]))
+end
+local function Home(areaID)
+	local map = UiMap(areaID)
 	return type(map) == "number" and data.maps[map] and map or nil
 end
 local givers = {}
@@ -216,15 +220,13 @@ for id in pairs(givers) do
 end
 local homeRows, homeCount = Rows(homes)
 
--- A quest role the release names but places nowhere: every giver of it stands only on a placeholder spawn, a point
--- outside 0-100 (QuestieDB's "inside this area, spot unknown"), which the build drops for want of coordinates. Recorded
--- per quest with the areas it names, so the refresh guard can tell that correction from a lost giver; nothing in the
--- addon reads it.
+-- Explain a missing role only when every giver has spawns and all are area placeholders or points on the
+-- whole-world map. Keep the area IDs for each reason so the refresh guard can describe mixed roles accurately.
 local function Unplaced(by)
 	if type(by) ~= "table" then
 		return nil
 	end
-	local areas = {}
+	local byReason = {}
 	for index, kind in ipairs({ "Npc", "Object" }) do
 		for _, id in ipairs(type(by[index]) == "table" and by[index] or {}) do
 			local values = lib[kind].GetAll(id, { "spawns" })
@@ -233,10 +235,18 @@ local function Unplaced(by)
 			for areaID, coordinates in pairs(spawns) do
 				for _, xy in ipairs(coordinates) do
 					local x, y = tonumber(xy[1]), tonumber(xy[2])
-					if x and y and x >= 0 and x <= 100 and y >= 0 and y <= 100 then
+					if not x or not y then
 						return nil
 					end
-					areas[areaID] = true
+					local reason = "noSpot"
+					if x >= 0 and x <= 100 and y >= 0 and y <= 100 then
+						if UiMap(areaID) ~= 947 then
+							return nil
+						end
+						reason = "worldMap"
+					end
+					byReason[reason] = byReason[reason] or {}
+					byReason[reason][areaID] = true
 					points = points + 1
 				end
 			end
@@ -245,12 +255,15 @@ local function Unplaced(by)
 			end
 		end
 	end
-	local list = {}
-	for areaID in pairs(areas) do
-		list[#list + 1] = areaID
+	for reason, areas in pairs(byReason) do
+		local list = {}
+		for areaID in pairs(areas) do
+			list[#list + 1] = areaID
+		end
+		table.sort(list)
+		byReason[reason] = list
 	end
-	table.sort(list)
-	return list[1] and list or nil
+	return next(byReason) and byReason or nil
 end
 local unplaced = {}
 for id, quest in pairs(data.quests) do
@@ -258,9 +271,9 @@ for id, quest in pairs(data.quests) do
 		local values = lib.Quest.GetAll(id, { "startedBy", "finishedBy" })
 		local record = {}
 		for role, index in pairs({ start = 1, finish = 2 }) do
-			local areas = not quest[role] and Unplaced(values and values[index])
-			if areas then
-				record[role] = areas
+			local reasons = not quest[role] and Unplaced(values and values[index])
+			if reasons then
+				record[role] = reasons
 			end
 		end
 		if next(record) then
@@ -281,8 +294,8 @@ Write(directory .. "/towns.lua", {
 	"-- giver NPCs that stand on more than one, so the specs' provider places their quests where the build did. NOT",
 	"-- shipped in the addon; in game the QuestieDB build composes hubs and NPC places (QuestieTowns.lua,",
 	"-- QuestieSource.lua).",
-	"-- unplaced: the quest roles QuestieDB names only by a placeholder spawn (an area with no spot), so the build has no",
-	"-- place for them: { [quest id] = { start = { areas }, finish = { areas } } }. Only tools/check_refresh.py reads it.",
+	"-- unplaced: per quest and giver role (start or finish), noSpot lists areas with placeholder spawns, and worldMap",
+	"-- lists areas with points on the whole-world map. Only tools/check_refresh.py reads this evidence.",
 	"-- stylua: ignore",
 	"return {",
 	"\thubs = {",

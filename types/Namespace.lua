@@ -57,6 +57,7 @@
 ---@field preAny? integer[] one of these must be completed first
 ---@field group? integer exclusive group: completing one member closes the others
 ---@field closedBy? integer[] the members of its group whose taking closes this one (QuestieDB exclusiveTo), ascending
+---@field availableUntilCompleted? integer the quest whose hand-in closes this pickup
 ---@field breadcrumb? integer the quest this breadcrumb leads to: open only while that is neither done nor in the log
 ---@field next? integer the chain's follow-up
 ---@field repeatable? boolean
@@ -901,6 +902,7 @@
 ---@field WHY_COMPLETED string format: the prerequisite's title
 ---@field WHY_ONE_OF string format: the titles, joined
 ---@field WHY_CHOSE string format: the exclusive sibling's title
+---@field WHY_UNTIL_COMPLETED string format: the quest whose completion closes this pickup
 ---@field WHY_BREADCRUMB string format: the title of the quest a breadcrumb leads to
 ---@field WHY_EARLIER_QUEST string a prerequisite the data has no title for
 ---@field WHY_RACES string format: race names, joined (the client's ITEM_RACES_ALLOWED)
@@ -1539,9 +1541,9 @@
 ---@field IsCustom fun(): boolean
 ---@field SkipGiver fun(stepKey: string, giverKey: string): boolean
 ---@field SkippedQuests fun(): table<string, integer[]>
----@field Dependencies fun(steps: AGFStep[]): table<integer, table<integer, boolean>>
----@field Valid fun(steps: AGFStep[], cap?: integer, log?: table<integer, AGFLogQuest>): boolean
----@field Merge fun(steps: AGFStep[], keys?: string[], cap?: integer, log?: table<integer, AGFLogQuest>): AGFStep[]
+---@field Dependencies fun(steps: AGFStep[], data?: AGFData): table<integer, table<integer, boolean>>
+---@field Valid fun(steps: AGFStep[], cap?: integer, log?: table<integer, AGFLogQuest>, data?: AGFData): boolean
+---@field Merge fun(steps: AGFStep[], keys?: string[], cap?: integer, log?: table<integer, AGFLogQuest>, data?: AGFData): AGFStep[]
 
 -- One rebuild's read of the client (Core.lua's BuildRoute): the route is planned from it, and it is kept beside the
 -- cached route for the views that draw that route (ns.Snapshot). Read-only.

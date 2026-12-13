@@ -161,6 +161,29 @@ equal(Model.Eligible(crumb, player, {}, {}, 1), true, "breadcrumb: open before i
 equal(Model.Eligible(crumb, player, { [2] = true }, {}, 1), false, "breadcrumb: closed once its target is done")
 equal(Model.Eligible(crumb, player, {}, { [2] = {} }, 1), false, "breadcrumb: closed while its target is in the log")
 equal(#Model.Plan(crumb, player, {}, {}, prefs()).steps, 2, "breadcrumb: a pickup beside its target's")
+do
+	local world = { quests = { quest(), quest() }, zones = data.zones }
+	world.quests[1].availableUntilCompleted = 2
+	world.quests[2].title = "Field Sampling"
+	local function CheckCutoff(completed, log, open)
+		local why = Model.Why(world, player, completed, log, 1)
+		local line = why[#why]
+		equal(line.text, "Only until you finish Field Sampling", "why names the completion cutoff")
+		equal(line.met, open, "why distinguishes accepting from completing")
+		equal(Model.Eligible(world, player, completed, log, 1), open, "eligibility follows completion")
+		equal(Model.Choosable(world, player, completed, log, 1, {}, false, {}), open, "fast pickup follows completion")
+	end
+	CheckCutoff({}, {}, true)
+	CheckCutoff({}, { [2] = { complete = true } }, true)
+	CheckCutoff({ [2] = true }, {}, false)
+	world.quests[1].provider = true
+	local who = setmetatable({
+		questAvailable = function()
+			return true
+		end,
+	}, { __index = player })
+	equal(Model.Eligible(world, who, { [2] = true }, {}, 1), false, "live availability cannot reopen a closed quest")
+end
 do -- Missing In Action at 19: open from its minimum, but red, so never offered; the map's "!" still shows it.
 	local fits, red, orange = quest(), quest(0.2, 0.2), quest(0.8, 0.8)
 	fits.level = player.level + 2
@@ -1917,8 +1940,9 @@ do
 			end
 		end
 	end
-	equal(#heads, 1124, "walk: chain heads in the data")
-	equal(totals, 864, "walk: heads whose total the data proves")
+	-- Slake That Thirst (379) continues into Tanaris Field Sampling (654), joining two proven chains.
+	equal(#heads, 1123, "walk: chain heads in the data")
+	equal(totals, 863, "walk: heads whose total the data proves")
 	equal(textOnly, 260, "walk: heads shown as a chapter only")
 	equal(#heads - totals - textOnly, 0, "walk: heads whose next dangles at once")
 end
@@ -2055,6 +2079,21 @@ equal(
 	"+ Horde only | + Requires level 10 | - Only until you take First",
 	"why: taken"
 )
+-- Another Power Source? is repeatable, so check the cutoff's own reason independently of its other gates.
+do
+	local sample = ns.Data.quests[654].title
+	equal(ns.Data.quests[841].availableUntilCompleted, 654, "Another Power Source? closes after Tanaris Field Sampling")
+	local reason = ns.L.WHY_UNTIL_COMPLETED:format(sample)
+	local function Cutoff(completed, carried)
+		for _, line in ipairs(Model.Why(ns.Data, player, completed, carried, 841)) do
+			if line.text == reason then
+				return line.met
+			end
+		end
+	end
+	equal(Cutoff({}, { [654] = {} }), true, "carrying Tanaris Field Sampling keeps the cutoff open")
+	equal(Cutoff({ [654] = true }, {}), false, "handing in Tanaris Field Sampling closes it")
+end
 -- Call of Fire (1522), an orc shaman's breadcrumb from Searn Firewarder to Kranal Fiss's Call of Fire (1524).
 local shaman = { level = 10, maxLevel = 60, side = 2, raceBit = 2, classBit = 64, map = 1454, x = 0.38, y = 0.38 }
 equal(ns.Data.quests[1522].breadcrumb, 1524, "Call of Fire: a breadcrumb")

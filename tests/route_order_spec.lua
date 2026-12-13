@@ -103,6 +103,90 @@ end
 equal(nearest.journeys[1].subline, "Chapter 1 of 2", "nearest: the card still tells its chapter")
 equal(planned.journeys[1].subline, "Chapter 1 of 2", "planned: the card tells its chapter")
 
+-- Picking up a quest before its cutoff is legal, including when the closing quest is ready in the log.
+-- A matching client waypoint makes the closer a town hand-in, and otherwise it is a standalone turn-in.
+data.quests[1].availableUntilCompleted = 10
+data.quests[10].finish.hub = "1:0"
+log[10].complete = true
+equal(nth(route(true).steps, farTown), 1, "planned: pick up the chapter before the closing hand-in")
+log[10].expiring = true
+equal(nth(route(true).steps, farTown), 1, "planned: moving an urgent hand-in must preserve the earlier pickup")
+log[10].expiring = nil
+local laterPickups, previewPickups = {}, {}
+for _, waypoint in ipairs({ false, true }) do
+	if waypoint then
+		log[10].map, log[10].x, log[10].y = 1, 0.52, 0.5
+	end
+	local steps = route(false).steps
+	local closer = waypoint and "town:1:0" or "turnin:10"
+	equal(steps[1].key, closer, "nearest: the closing hand-in comes first")
+	if nth(steps, farTown) then
+		laterPickups[#laterPickups + 1] = closer
+	end
+	local ready = waypoint and { [10] = data.quests[10].finish } or {}
+	local preview = ns.Planner.Journeys.Carry(data, player, {}, log, ready, { quests = true, skipped = {} }, nil, { 1 })
+	equal(preview.steps[1].key, closer, "carry preview: the closing hand-in comes first")
+	if nth(preview.steps, farTown) then
+		previewPickups[#previewPickups + 1] = closer
+	end
+end
+equal(table.concat(laterPickups, ", "), "", "no chapter pickup after a closing hand-in")
+equal(table.concat(previewPickups, ", "), "", "carry preview drops the added pickup after a closing hand-in")
+
+-- A calling card joins unrelated ready hand-ins to towns it visits for class pickups.
+local callingData = {
+	maps = data.maps,
+	zones = data.zones,
+	hubs = data.hubs,
+	continents = data.continents,
+	quests = { [1] = quest(0.52, "1:0"), [10] = data.quests[10] },
+}
+callingData.quests[1].classes, callingData.quests[1].availableUntilCompleted = player.classBit, 10
+local calling = Model.Plan(callingData, player, {}, log, { quests = true, skipped = {}, journey = "calling" })
+equal(calling.journey, "calling", "calling: chosen class quest route")
+equal(calling.steps[1].handins[1], 10, "calling: joins the unrelated hand-in to the class quest town")
+equal(#calling.steps[1].pickups, 0, "calling: the joined hand-in closes the pickup in that visit")
+equal(#calling.steps, 1, "calling: no objective or hand-in for the closed pickup")
+
+-- Replacement Phial (3375) stops being available when Restoring the Necklace (2361) is handed in.
+-- Another dungeon quest keeps the entrance on the card while the remaining pickup count changes.
+local dungeonData = {
+	maps = data.maps,
+	zones = data.zones,
+	hubs = data.hubs,
+	continents = data.continents,
+	instances = { [70] = { name = "Uldaman" } },
+	quests = { [3375] = quest(0.52, 6), [20] = quest(0.52, 6) },
+}
+local phial, held = dungeonData.quests[3375], dungeonData.quests[20]
+phial.dungeon, phial.availableUntilCompleted, phial.repeatable = 70, 2361, true
+held.dungeon, held.obj, held.need = 70, nil, nil
+local dungeonLog = { [20] = { id = 20, title = "Held dungeon quest", level = 18, objectives = {} } }
+local function dungeonCard(done)
+	local plan = Model.Plan(
+		dungeonData,
+		player,
+		done,
+		dungeonLog,
+		{ quests = true, dungeons = true, skipped = {}, journey = "dungeon:70" },
+		nil,
+		nil,
+		nil,
+		{ dungeonEntrances = { [70] = { map = 1, x = 0.6, y = 0.5 } } }
+	)
+	for _, card in ipairs(plan.journeys) do
+		if card.key == "dungeon:70" then
+			return card
+		end
+	end
+end
+local before, after = dungeonCard({}), dungeonCard({ [2361] = true })
+equal(before.steps[#before.steps].reason, "1 dungeon quest is still to pick up", "dungeon: phial is still available")
+equal(after.steps[#after.steps].reason, ns.L.QUESTS_IN_PROGRESS, "dungeon: no pickup left after the phial closes")
+equal(after.count, ns.L.DUNGEON_QUESTS_ONE, "dungeon: the total excludes the closed phial")
+dungeonLog[3375] = { id = 3375, title = "Replacement Phial", level = 18, objectives = {} }
+equal(dungeonCard({ [2361] = true }).count, ns.L.DUNGEON_QUESTS:format(2), "dungeon: a phial already in the log counts")
+
 -- The setting wiring: absent is the default nearest order; the opt-in flag is the planned (beta) order.
 do
 	local plain = dofile("tests/harness.lua").load({})

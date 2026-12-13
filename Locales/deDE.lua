@@ -476,6 +476,7 @@ L["UPDATED_TO"] = "aktualisiert auf %s. %s"
 L["WHATS_NEW"] = "Die Questzielverfolgung zeigt die verbleibende Zeit einer zeitlich begrenzten Quest." -- mt
 L["WHY_ALLIANCE"] = "Nur Allianz"
 L["WHY_BREADCRUMB"] = "Nur bis Ihr %s annehmt"
+L["WHY_UNTIL_COMPLETED"] = "Nur bis Ihr %s abschließt"
 L["WHY_CHOSE"] = "Ihr habt stattdessen %s gewählt"
 L["WHY_COMPLETED"] = "Abgeschlossen: %s"
 L["WHY_DONE"] = "Das habt Ihr erledigt"

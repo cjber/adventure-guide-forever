@@ -142,21 +142,22 @@ local function Cleanup(data, player, log)
 	}
 end
 
--- Build's route within the log's limit (Laps keeps its own): walked in order, a pickup past it waits, and a town left
--- with nothing goes.
+-- Walk Build's route in order: hand-ins free log slots and can close later pickups. Omit empty towns.
 ---@param steps AGFStep[]
 ---@return AGFStep[]
 local function Within(data, player, completed, log, steps)
-	local left, cap, kept = 0, player.logMax or math.huge, {}
+	local left, cap, kept, handed = 0, player.logMax or math.huge, {}, {}
 	for _ in pairs(log) do
 		left = left + 1
 	end
 	for _, step in ipairs(steps) do
+		for _, id in ipairs(Model.Handins(step)) do
+			handed[id], left = true, left - 1
+		end
 		if step.kind == "town" then
-			left = left - #step.handins
 			local pickups = {}
 			for _, id in ipairs(step.pickups) do
-				if left < cap then
+				if left < cap and not handed[data.quests[id].availableUntilCompleted] then
 					pickups[#pickups + 1], left = id, left + 1
 				end
 			end
@@ -883,6 +884,7 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 			quest.dungeon == best
 			and not quest.raid
 			and not completed[id]
+			and not completed[quest.availableUntilCompleted]
 			and not log[id]
 			and not Dropped(id)
 			and (engaged or not Hard(quest, player))
@@ -1014,7 +1016,12 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 	for _, chain in ipairs(chains) do
 		for _, id in ipairs(chain.direct) do
 			local quest = data.quests[id]
-			if quest and not completed[id] and Model.ForCharacter(quest, player) then
+			if
+				quest
+				and not completed[id]
+				and (log[id] or not completed[quest.availableUntilCompleted])
+				and Model.ForCharacter(quest, player)
+			then
 				listed = listed + 1
 			end
 		end

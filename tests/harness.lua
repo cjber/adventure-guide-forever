@@ -4461,6 +4461,7 @@ function harness.questieMirror(data)
 			exclusiveTo = exclusiveTo[id],
 			nextQuestInChain = quest.next,
 			breadcrumbForQuestId = quest.breadcrumb,
+			availableUntilCompleted = quest.availableUntilCompleted,
 			specialFlags = quest.repeatable and 1 or 0,
 		}
 	end

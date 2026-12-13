@@ -142,7 +142,7 @@ end
 ---@param log table<integer, AGFLogQuest>
 ---@param cap? integer the quests the log may hold
 ---@return AGFJourney?
-local function Retained(journey, prune, log, cap)
+local function Retained(journey, prune, log, cap, data)
 	local steps, changed, chapterGone = {}, false, false
 	local chapterID = journey.story and journey.story.members[journey.story.chapter]
 	for _, step in ipairs(journey.steps) do
@@ -175,7 +175,7 @@ local function Retained(journey, prune, log, cap)
 	if #steps > 0 then
 		local was = steps[1]
 		local ordered = LeadUrgent(steps, log, function(route)
-			return ns.Order.Valid(route, cap, log)
+			return ns.Order.Valid(route, cap, log, data)
 		end)
 		ordered = ClearHere(ordered, was, true)
 		changed = changed or ordered ~= steps
@@ -313,7 +313,7 @@ function Model.Refresh(data, player, completed, log, prefs, last, mapName, input
 		local kept = journey.kind ~= "carry"
 				and journey.kind ~= "turnins"
 				and not dismissed[journey.key]
-				and Retained(journey, Prune, log, player.logMax)
+				and Retained(journey, Prune, log, player.logMax, data)
 			or nil
 		if kept and kept.kind == "story" then
 			zone = kept.zone
@@ -330,7 +330,7 @@ function Model.Refresh(data, player, completed, log, prefs, last, mapName, input
 		-- and the urgency line is read again from the live log rather than copied from the last full build.
 		local was = carry.steps[1]
 		carry.steps = LeadUrgent(carry.steps, log, function(steps)
-			return ns.Order.Valid(steps, player.logMax, log)
+			return ns.Order.Valid(steps, player.logMax, log, data)
 		end)
 		carry.steps = ClearHere(carry.steps, was, false)
 		for index, step in ipairs(carry.steps) do

@@ -92,8 +92,7 @@ local function dump_ids(ids)
 	return list
 end
 
--- towns.lua's quest roles that QuestieDB names only by a placeholder spawn, read once the corpus is loaded. A corpus
--- built before towns.lua carried them has no such excuse.
+-- towns.lua records roles whose givers have only area placeholders or world-map coordinates.
 local unplaced = {}
 
 local function dump_quest(id, quest)
@@ -110,6 +109,7 @@ local function dump_quest(id, quest)
 		preAny = dump_ids(quest.preAny),
 		next = quest.next,
 		breadcrumb = quest.breadcrumb,
+		availableUntilCompleted = quest.availableUntilCompleted,
 		group = quest.group,
 		unplaced = unplaced[id],
 		-- The corpus's dungeon field is the dungeon's map id, not a flag.

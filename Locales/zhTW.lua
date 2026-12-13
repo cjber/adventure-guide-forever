@@ -467,6 +467,7 @@ L["UPDATED_TO"] = "已更新到%s。%s" -- mt
 L["WHATS_NEW"] = "目標追蹤器會顯示限時任務的剩餘時間。" -- mt
 L["WHY_ALLIANCE"] = "僅限聯盟" -- mt
 L["WHY_BREADCRUMB"] = "僅在你接受%s之前" -- mt
+L["WHY_UNTIL_COMPLETED"] = "僅在你完成%s之前" -- mt
 L["WHY_CHOSE"] = "你改選了%s" -- mt
 L["WHY_COMPLETED"] = "已完成：%s" -- mt
 L["WHY_DONE"] = "你已完成此任務" -- mt
