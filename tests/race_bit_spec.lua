@@ -152,4 +152,34 @@ do
 	end
 end
 
+-- One side's whole set of old races with only the other side's Skyborne is not a side's quest: the mask is kept as
+-- a race rule, so it never widens to every race of either side.
+do
+	local cases = {
+		{ id = 900007, mask = 77 + 2 ^ 33, human = true, orc = false, skyborne = 2 ^ 33 },
+		{ id = 900008, mask = 178 + 2 ^ 32, human = false, orc = true, skyborne = 2 ^ 32 },
+	}
+	local mixed = { quests = {}, npcs = {}, objects = {}, items = {}, zones = { area = {}, instances = {} } }
+	for _, case in ipairs(cases) do
+		mixed.quests[case.id] = {
+			name = "Mixed " .. case.id,
+			questLevel = 20,
+			requiredLevel = 1,
+			requiredRaces = case.mask,
+			zoneOrSort = 0,
+		}
+	end
+	local built = harness.load({ questiedb = mixed, setup = Policy })
+	built.flush()
+	equal(#built.errors, 0, "the mixed masks build\n" .. table.concat(built.errors, "\n"))
+	for _, case in ipairs(cases) do
+		local quest = built.ns.Data.quests[case.id]
+		equal(quest and quest.races, case.mask, "mask " .. case.mask .. " is kept")
+		equal(quest and quest.side, 3, "mask " .. case.mask .. " names both sides")
+		equal(HasBit(quest and quest.races, 1), case.human, "mask " .. case.mask .. ": a Human only where named")
+		equal(HasBit(quest and quest.races, 2), case.orc, "mask " .. case.mask .. ": an Orc only where named")
+		equal(HasBit(quest and quest.races, case.skyborne), true, "mask " .. case.mask .. ": its Skyborne is named")
+	end
+end
+
 print(("race_bit_spec: %d checks passed"):format(checks))
