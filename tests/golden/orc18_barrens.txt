@@ -29,3 +29,6 @@ card | zone:1440 | Head to Ashenvale | 1 quest near your level | - | map 1440
   step 1 | town:1440:414 | Pick up: Naga at the Zoram Strand | 1440 0.1169,0.3491 | near your level
 card | zone:1436 | Head to Westfall | 3 quests near your level | Westfall Lighthouse needs hands | map 1436
   step 1 | town:1436:115 | Visit Westfall Lighthouse: Pick up 3 | 1436 0.3001,0.8602 | 3 to pick up
+card | zone:2521 | Head to Zephras Isle | 2 quests near your level | - | map 2521
+  step 1 | town:2521:16625 | Pick up: The Strange Hermit | 2521 0.5396,0.3890 | near your level
+  step 2 | town:2521:16833 | Pick up: The Ancient Hilt | 2521 0.5816,0.2401 | near your level

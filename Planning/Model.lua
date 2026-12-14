@@ -515,8 +515,10 @@ function Model.Chains(data, instance)
 end
 
 -- English race and class names by UnitRace/UnitClass ID, the fallback when the client names none (a headless spec).
+-- Forever's Skyborne answer to races 95 (Alliance) and 96 (Horde), one name between them.
 local RACES = { "Human", "Orc", "Dwarf", "Night Elf", "Undead", "Tauren", "Gnome", "Troll" }
 RACES[10], RACES[11] = "Blood Elf", "Draenei"
+RACES[95], RACES[96] = "Skyborne", "Skyborne"
 local CLASSES = { "Warrior", "Paladin", "Hunter", "Rogue", "Priest" }
 CLASSES[7], CLASSES[8], CLASSES[9], CLASSES[11] = "Shaman", "Mage", "Warlock", "Druid"
 local SIDE_RACES = { 1 + 4 + 8 + 64, 2 + 16 + 32 + 128 } -- each side's four classic races, as bit masks
@@ -533,16 +535,30 @@ local function Covers(mask, bits)
 	return true
 end
 
--- Every name a mask holds, joined: the client's (`lookup`) first, the English above otherwise.
-local function MaskNames(mask, lookup, english)
+-- Every name a mask holds, joined: the client's (`lookup`) first, the English above otherwise. `past` adds the bits
+-- past the client's 16, as { bit = mask bit, id = race ID }: the Skyborne's two bits answer to one name, so it is
+-- named once.
+local function MaskNames(mask, lookup, english, past)
 	local names = {}
 	for id = 1, 16 do
 		if math.floor(mask / 2 ^ (id - 1)) % 2 == 1 then
 			names[#names + 1] = (lookup and lookup(id)) or english[id]
 		end
 	end
+	for _, entry in ipairs(past or NONE) do
+		if math.floor(mask / entry.bit) % 2 == 1 then
+			local name = (lookup and lookup(entry.id)) or english[entry.id]
+			if names[#names] ~= name then
+				names[#names + 1] = name
+			end
+		end
+	end
 	return table.concat(names, ns.L.LIST_SEPARATOR)
 end
+
+-- QuestieDB's race bits past the client's 16, by the race ID each names: Forever's Skyborne, 95 the Alliance's and
+-- 96 the Horde's.
+local SKYBORNE = { { bit = 2 ^ 32, id = 95 }, { bit = 2 ^ 33, id = 96 } }
 
 -- Reputation standings in the data's and the client's scale (0 starts Neutral), each rank's first point in reaction
 -- order 1 Hated to 8 Exalted, and their English names (the client's FACTION_STANDING_LABEL1-8 otherwise).
@@ -595,7 +611,7 @@ local function WhyText(data, key, arg, names)
 	elseif key == "level" then
 		return L.WHY_LEVEL:format(arg)
 	elseif key == "races" then
-		return L.WHY_RACES:format(MaskNames(arg, names and names.race, RACES))
+		return L.WHY_RACES:format(MaskNames(arg, names and names.race, RACES, SKYBORNE))
 	elseif key == "classes" then
 		return L.WHY_CLASSES:format(MaskNames(arg, names and names.class, CLASSES))
 	elseif key == "pre" then

@@ -46,6 +46,8 @@ card | zone:1436 | Head to Westfall | 9 quests near your level | 4 quests will s
   step 3 | town:1436:219 | Pick up: ... and that note you found | 1436 0.3741,0.5070 | near your level
   step 4 | town:1436:921 | Pick up: Of Mice and Milk | 1436 0.3251,0.7178 | near your level
   step 5 | town:1436:115 | Visit Westfall Lighthouse: Pick up 3 | 1436 0.3001,0.8602 | 3 to pick up
+card | zone:2521 | Head to Zephras Isle | 1 quest near your level | - | map 2521
+  step 1 | town:2521:16833 | Pick up: The Ancient Hilt | 2521 0.5816,0.2401 | near your level
 card | zone:1426 | Head to Dun Morogh | 2 quests near your level | - | map 1426
   step 1 | town:1426:1537 | Pick up: Search for Incendicite | 1426 0.4962,0.4861 | near your level
   step 2 | town:1432:144 | Pick up: Stonegear's Search | 1432 0.3263,0.4974 | near your level

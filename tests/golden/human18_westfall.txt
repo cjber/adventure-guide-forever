@@ -36,6 +36,9 @@ card | zone:1440 | Head to Ashenvale | 3 quests near your level | Astranaar need
 card | zone:1431 | Head to Duskwood | 2 quests near your level | - | map 1431
   step 1 | town:1431:94 | Pick up: Jitters' Growling Gut | 1431 0.1838,0.5637 | near your level
   step 2 | town:1431:42 | Pick up: Raven Hill | 1431 0.7534,0.4875 | near your level
+card | zone:2521 | Head to Zephras Isle | 2 quests near your level | - | map 2521
+  step 1 | town:2521:16625 | Pick up: The Strange Hermit | 2521 0.5396,0.3890 | near your level
+  step 2 | town:2521:16833 | Pick up: The Ancient Hilt | 2521 0.5816,0.2401 | near your level
 card | zone:1426 | Head to Dun Morogh | 2 quests near your level | 2 quests will soon turn grey | map 1426
   step 1 | town:1426:134 | Pick up: Farsen's Watch | 1426 0.6487,0.5847 | near your level
   step 2 | town:1426:1537 | Pick up: A Visitor to Dun Morogh | 1426 0.5044,0.4909 | near your level
