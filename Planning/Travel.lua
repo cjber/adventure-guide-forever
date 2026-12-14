@@ -38,9 +38,9 @@ local function Point(data, place)
 		return nil, 0, "", false, false
 	end
 	local map = data.maps and data.maps[place.map]
-	-- A map the data names but gives no world rectangle has no frame at all: its places stay unplaced, as before a
-	-- continent of its own could frame them.
-	if not (map and map.cx and map.cy and map.sx and map.sy) then
+	-- A map the data names but gives no world rectangle, or no continent to frame that rectangle on, has no frame at
+	-- all: its places stay unplaced, as before a continent of its own could frame them.
+	if not (map and map.cx and map.cy and map.sx and map.sy and map.continent) then
 		return place.x, place.y, "map " .. place.map, false, false
 	end
 	local shift = data.continents and data.continents[map.continent]
@@ -109,9 +109,8 @@ local function CostTo(a, bx, by, bContinent, bKnown, bIsland)
 	if not (a and bx) or (a.continent ~= bContinent and not (a.known and bKnown)) then
 		return UNKNOWN
 	end
-	local straight = math.sqrt((a.x - bx) ^ 2 + (a.y - by) ^ 2)
 	if a.continent == bContinent then
-		return straight
+		return math.sqrt((a.x - bx) ^ 2 + (a.y - by) ^ 2)
 	end
 	local best
 	for _, dock in ipairs(a.docks or NONE) do
@@ -125,7 +124,8 @@ local function CostTo(a, bx, by, bContinent, bKnown, bIsland)
 	end
 	-- No crossing for this side between them. A continent the world map does not place is reached and left only by a
 	-- crossing, so its trip goes through a continent this side has docks to both ways: two crossings and the walks
-	-- before, between and after them. With no such continent, two crossings alone stand in: it takes at least that.
+	-- before, between and after them, all measured in the frame of the continent they stand on. With no such trip the
+	-- place is out of reach from here: two crossings would be a guess, and a cheap one.
 	if a.island or bIsland then
 		local via
 		local docks = a.docks or NONE
@@ -142,10 +142,10 @@ local function CostTo(a, bx, by, bContinent, bKnown, bIsland)
 				end
 			end
 		end
-		return 2 * CROSSING + (via or 0)
+		return via and 2 * CROSSING + via or UNKNOWN
 	end
 	-- Between two continents the world map places: the straight line across the sea.
-	return CROSSING + straight
+	return CROSSING + math.sqrt((a.x - bx) ^ 2 + (a.y - by) ^ 2)
 end
 
 ---@param a AGFPosition?

@@ -78,11 +78,11 @@ PUBLISHED = {
     1450: (55, 60),
     1451: (55, 60),
     1452: (53, 60),
-    # Zephras Isle: WoW: Forever's own zone map, so it has no warcraft.wiki range; the bundled taxi and
-    # quest data carry 3-12 (Data/Forever.lua).
+    # Zephras Isle: WoW: Forever's own zone map, so it has no warcraft.wiki range; the client's AreaTable
+    # ExplorationLevel carries 3-12 (Data/Forever.lua lands).
     2521: (3, 12),
-    # Riverglades: WoW: Forever's own zone map, so it has no warcraft.wiki range; the bundled taxi and
-    # quest data carry 36-44 (Data/Forever.lua).
+    # Riverglades: WoW: Forever's own zone map, so it has no warcraft.wiki range; the client's AreaTable
+    # ExplorationLevel carries 36-44 (Data/Forever.lua lands).
     2548: (36, 44),
 }
 TABLES = {

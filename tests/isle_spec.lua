@@ -82,7 +82,7 @@ end
 
 --[[ Travel ]]
 
-local CROSSING = Travel.CROSSING
+local CROSSING, UNKNOWN = Travel.CROSSING, Travel.UNKNOWN
 local Docks, Position, Cost = Travel.Docks, Travel.Position, Travel.Cost
 
 -- A map the data names but gives no world rectangle is unplaced, as it was before the isle got a frame of its own.
@@ -95,6 +95,44 @@ do
 	equal(known, false, "unplaced")
 	equal(island, false, "and no island frame")
 	equal(Position(bare, { map = 1, x = 0.6, y = 0.5 }).known, false, "so its position is unplaced too")
+end
+
+-- A map the client gives a world rectangle but no continent has no continent to frame it on: unplaced, as before a
+-- continent of its own could frame it, and a player among such maps plans without making a continent of nil.
+do
+	local bare = {
+		build = "test",
+		source = "fixture",
+		maps = {
+			[900001] = { name = "First", cx = 0, cy = 0, sx = 1, sy = 1 },
+			[900002] = { name = "Second", cx = 0, cy = 0, sx = 2, sy = 2 },
+		},
+		continents = { [0] = { x = 0, y = 0 } },
+		zones = { [900001] = { name = "First", min = 1, max = 10 } },
+		quests = {
+			[1] = {
+				title = "First",
+				level = 5,
+				min = 1,
+				side = 3,
+				zone = 900001,
+				start = { map = 900001, x = 0.5, y = 0.5, name = "Giver" },
+			},
+		},
+	}
+	local wanderer = { level = 10, maxLevel = 60, side = 1, raceBit = 0, classBit = 0 }
+	local ok, route = pcall(h.ns.Model.Plan, bare, wanderer, {}, {}, { quests = true, dungeons = false, skipped = {} })
+	check(ok, "a player without a position plans past a continentless map: " .. tostring(route))
+
+	local x, y, continent, known, island = Travel.Point(bare, { map = 900002, x = 0.5, y = 0.5 })
+	equal(x, 0.5, "a map with no continent keeps its coordinates")
+	equal(y, 0.5, "and both of them")
+	equal(continent, "map 900002", "it stays on its own map")
+	equal(known, false, "unplaced")
+	equal(island, false, "and no island frame")
+	local first, second = { map = 900001, x = 0.5, y = 0.5 }, { map = 900002, x = 0.5, y = 0.5 }
+	equal(h.ns.Model.Yards(bare, first, second), nil, "two continentless maps are no yard apart")
+	equal(Cost(Position(bare, first), Position(bare, second)), UNKNOWN, "and no cost apart either")
 end
 
 -- Ailee Farheart in Thendal Grove, where the isle's first pickups stand.
@@ -191,6 +229,25 @@ do
 	local dockedHorde = Cost(barrens, there)
 	check(thereHorde > dockedHorde, "a Horde character in the Eastern Kingdoms: dearer than from the Barrens")
 	check(backHorde > dockedHorde, "a Horde character in the Eastern Kingdoms: and the trip back too")
+end
+
+-- An island continent with no route from the player's side is unreachable, not a crossing away, and the isle with no
+-- docks on the starting position has no route either.
+do
+	local far = {
+		maps = { [900003] = { name = "Far", continent = 9003, cx = 0, cy = 0, sx = 1, sy = 1 } },
+		continents = { [0] = { x = 0, y = 0 }, [1] = { x = 10000, y = 0 } },
+	}
+	local allianceDocks = Docks(data, 1)
+	local alone = assert(Position(far, { map = 900003, x = 0.5, y = 0.5 }, allianceDocks))
+	check(alone.known and alone.island, "a framed island with no dock has its own frame")
+	equal(
+		Cost(Position(data, ELWYNN, allianceDocks), alone),
+		UNKNOWN,
+		"an unreachable island costs UNKNOWN from Elwynn Forest"
+	)
+	equal(Cost(Position(data, DUSTWALLOW, allianceDocks), alone), UNKNOWN, "and from Dustwallow Marsh")
+	equal(Cost(Position(data, ISLE), Position(data, ELWYNN)), UNKNOWN, "the isle with no docks costs UNKNOWN too")
 end
 
 -- Standing on the isle: its own steps are yards, and a mainland zone is charged the crossing.

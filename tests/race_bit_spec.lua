@@ -120,9 +120,9 @@ equal(client and client.text, "Races: Skyspawn", "once, in the client's words")
 
 --[[ A side's mask ]]
 
--- A mask that names every old race of its side is that side's quest, whether or not it names the Skyborne too; the
--- only mask that limits a quest past the old races is one naming the Skyborne and no old race. Built through the
--- same QuestieSource, so these are the real Races() answers.
+-- A mask that names every old race of each side it reaches is that side's quest, whether or not it names the
+-- Skyborne; any mask that leaves one of those old races out keeps its rule, the Skyborne's bits included. Built
+-- through the same QuestieSource, so these are the real Races() answers.
 do
 	local masks = {
 		[900001] = 77,

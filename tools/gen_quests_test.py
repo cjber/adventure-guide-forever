@@ -268,7 +268,8 @@ class CrossingTest(unittest.TestCase):
         )
 
     def test_a_listed_path_that_lost_a_dock_stops_the_run(self):
-        # One stop on the isle and one at Thunder Bluff, no third continent: the generator must never guess a crossing.
+        # One stop only, then a second the client still files on the Eastern Kingdoms: neither is two stops on two
+        # continents, so the generator must never guess the missing dock.
         for path in (
             [self.node(11398, 13, 0, "544.8", "424.2", 60)],
             [
