@@ -10,6 +10,14 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.13.11] - 2026-12-14
+
+### Fixed
+
+- **Zephras Isle is now a quest destination in the guide.** Its quests appear under Quest destinations as a level 3 to 12 zone, like every other zone. Above those levels, turn on Show outgrown zones and dungeons to see it. Thanks to t0mj4nk1ns on Discord for the report (#1094).
+- The guide counts the trip to the isle as a crossing, by the Alliance skyship from Dalaran or the Horde zeppelin from Thunder Bluff, so suitable zones closer to you still come first (#1094).
+- Quests meant only for the Skyborne are no longer offered to the other races of their side. A Skyborne still sees them (#1096).
+
 ## [1.13.10] - 2026-12-13
 
 <!-- forever-core-sync -->
