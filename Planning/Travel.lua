@@ -123,10 +123,29 @@ local function CostTo(a, bx, by, bContinent, bKnown, bIsland)
 	if best then
 		return CROSSING + best
 	end
-	-- No crossing for this side between them: the straight line across the sea. A continent the world map does not
-	-- place shares no origin with the others, so its line would be nothing but a made-up number: only the crossing it
-	-- must take is known, which is also what ranks it beyond anything next door.
-	return (a.island or bIsland) and CROSSING or CROSSING + straight
+	-- No crossing for this side between them. A continent the world map does not place is reached and left only by a
+	-- crossing, so its trip goes through a continent this side has docks to both ways: two crossings and the walks
+	-- before, between and after them. With no such continent, two crossings alone stand in: it takes at least that.
+	if a.island or bIsland then
+		local via
+		local docks = a.docks or NONE
+		for _, first in ipairs(docks) do
+			if first.from == a.continent then
+				local walked = Yards(a, first.leave)
+				for _, second in ipairs(docks) do
+					if second.from == first.to and second.to == bContinent then
+						local route = walked
+							+ Yards(first.land, second.leave)
+							+ math.sqrt((second.land.x - bx) ^ 2 + (second.land.y - by) ^ 2)
+						via = (via and via < route) and via or route
+					end
+				end
+			end
+		end
+		return 2 * CROSSING + (via or 0)
+	end
+	-- Between two continents the world map places: the straight line across the sea.
+	return CROSSING + straight
 end
 
 ---@param a AGFPosition?

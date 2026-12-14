@@ -82,7 +82,7 @@ end
 
 --[[ Travel ]]
 
-local CROSSING, UNKNOWN = Travel.CROSSING, Travel.UNKNOWN
+local CROSSING = Travel.CROSSING
 local Docks, Position, Cost = Travel.Docks, Travel.Position, Travel.Cost
 
 -- A map the data names but gives no world rectangle is unplaced, as it was before the isle got a frame of its own.
@@ -142,20 +142,55 @@ do
 	end
 end
 
--- A side with no transport from the player's continent still pays at least the crossing, never nothing.
+-- A side with no transport from the player's continent changes at a continent it has docks to both ways: two crossings
+-- and the walks before, between and after them, all in each continent's own frame. That is dearer than the same side's
+-- one-crossing trip from the continent it does dock from, and the trip back runs the same route in reverse.
 do
 	local there = assert(Position(data, ISLE))
-	for _, case in ipairs({
-		{ 1, DUSTWALLOW, 1, "an Alliance character in Kalimdor" },
-		{ 2, TIRISFAL, 0, "a Horde character in the Eastern Kingdoms" },
-	}) do
-		local side, place, continent, label = case[1], case[2], case[3], case[4]
-		check(Direct(side, continent, 2991) == nil, label .. ": has no transport from there")
-		local here = assert(Position(data, place, Docks(data, side)))
-		local cost = Cost(here, there)
-		check(cost >= CROSSING, label .. ": the isle costs at least the crossing")
-		check(cost < UNKNOWN, label .. ": and is never unreachable")
+	-- The cheapest two-crossing trip from `from` to `to`, changing at `middle`, as the spec's own maths.
+	local function TwoLeg(side, middle, from, to, start, finish)
+		local best
+		for _, first in ipairs(Docks(data, side)) do
+			if first.from == from and first.to == middle then
+				local walked = Yards(start, first.leave)
+				for _, second in ipairs(Docks(data, side)) do
+					if second.from == middle and second.to == to then
+						local route = walked + Yards(first.land, second.leave) + Yards(second.land, finish)
+						best = (not best or route < best) and route or best
+					end
+				end
+			end
+		end
+		return best and 2 * CROSSING + best
 	end
+
+	local allianceDocks = Docks(data, 1)
+	local dustwallow = assert(Position(data, DUSTWALLOW, allianceDocks))
+	local elwynn = assert(Position(data, ELWYNN, allianceDocks))
+	local fromIsleAlliance = assert(Position(data, ISLE, allianceDocks))
+	check(Direct(1, 1, 2991) == nil, "the Alliance has no transport from Kalimdor")
+	local thereAlliance =
+		assert(TwoLeg(1, 0, 1, 2991, dustwallow, there), "the Alliance trip changes in the Eastern Kingdoms")
+	equal(Cost(dustwallow, there), thereAlliance, "an Alliance character in Kalimdor: two crossings and the walks")
+	local backAlliance =
+		assert(TwoLeg(1, 0, 2991, 1, fromIsleAlliance, dustwallow), "and the trip back changes there too")
+	equal(Cost(fromIsleAlliance, dustwallow), backAlliance, "an Alliance character in Kalimdor: and back the same way")
+	local dockedAlliance = Cost(elwynn, there)
+	check(thereAlliance > dockedAlliance, "an Alliance character in Kalimdor: dearer than from Elwynn Forest")
+	check(backAlliance > dockedAlliance, "an Alliance character in Kalimdor: and the trip back too")
+
+	local hordeDocks = Docks(data, 2)
+	local tirisfal = assert(Position(data, TIRISFAL, hordeDocks))
+	local barrens = assert(Position(data, BARRENS, hordeDocks))
+	local fromIsleHorde = assert(Position(data, ISLE, hordeDocks))
+	check(Direct(2, 0, 2991) == nil, "the Horde has no transport from the Eastern Kingdoms")
+	local thereHorde = assert(TwoLeg(2, 1, 0, 2991, tirisfal, there), "the Horde trip changes in Kalimdor")
+	equal(Cost(tirisfal, there), thereHorde, "a Horde character in the Eastern Kingdoms: two crossings and the walks")
+	local backHorde = assert(TwoLeg(2, 1, 2991, 0, fromIsleHorde, tirisfal), "and the trip back changes there too")
+	equal(Cost(fromIsleHorde, tirisfal), backHorde, "a Horde character in the Eastern Kingdoms: and back the same way")
+	local dockedHorde = Cost(barrens, there)
+	check(thereHorde > dockedHorde, "a Horde character in the Eastern Kingdoms: dearer than from the Barrens")
+	check(backHorde > dockedHorde, "a Horde character in the Eastern Kingdoms: and the trip back too")
 end
 
 -- Standing on the isle: its own steps are yards, and a mainland zone is charged the crossing.
