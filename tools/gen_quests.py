@@ -78,6 +78,9 @@ PUBLISHED = {
     1450: (55, 60),
     1451: (55, 60),
     1452: (53, 60),
+    # Zephras Isle: WoW: Forever's own zone map, so it has no warcraft.wiki range; the bundled taxi and
+    # quest data carry 3-12 (Data/Forever.lua).
+    2521: (3, 12),
     # Riverglades: WoW: Forever's own zone map, so it has no warcraft.wiki range; the bundled taxi and
     # quest data carry 36-44 (Data/Forever.lua).
     2548: (36, 44),
@@ -310,14 +313,25 @@ def continents(ui_maps, assignments, wanted):
 
 DOCK_REACH = 600  # yards from a dock to the flight masters that say which side it serves (Orgrimmar's: 496)
 
+# Transports the client flies as a flight path alone: CMaNGOS's gameobject_template has no row for them, so their
+# docks come from TaxiPathNode and the side each serves from shortest-path-forever/tools/gen_routes.py FACTIONS,
+# which already ships that route. They are the only ways to Zephras Isle (map 2991), a continent on no world map.
+TAXI_TRANSPORTS = {
+    11398: 1,  # Dalaran's Alliance skyship to Valanaar
+    11457: 2,  # Thunder Bluff's Horde zeppelin
+}
 
-def crossings(templates, path_nodes, taxi_nodes, wanted):
+
+def crossings(templates, path_nodes, taxi_nodes, wanted, transports=TAXI_TRANSPORTS):
     """Every boat or zeppelin between two continents: where it docks on each (its path's two stops) and the sides
     it serves, so the planner measures an ocean crossing from the dock it leaves from to the one it lands at.
 
     A transport (gameobject type 15) follows the TaxiPath in data0; its stops are the nodes with a delay. A dock
     serves the sides whose flight masters (TaxiNodes Flags 1 Alliance, 2 Horde) stand within DOCK_REACH of it, and
-    the transport serves the sides both docks do. Positions are world coordinates on each dock's continent.
+    the transport serves the sides both docks do. Positions are world coordinates on each dock's continent. The
+    `transports` paths are read the same way but carry their side in that table, since no flight master stands near
+    their island dock, and the `wanted` filter does not apply to them: a listed path that is no longer two stops on
+    two continents stops the run.
     """
     stops = defaultdict(list)
     for node in sorted(path_nodes, key=lambda n: (int(n["PathID"]), int(n["NodeIndex"]))):
@@ -333,6 +347,10 @@ def crossings(templates, path_nodes, taxi_nodes, wanted):
                 mask |= int(node["Flags"]) & TAXI_SIDES
         return mask
 
+    def record(name, ident, side, docks):
+        a, b = ({**d, "x": round(d["x"], 1), "y": round(d["y"], 1)} for d in docks)
+        return {name: ident, "side": side, "a": a, "b": b}
+
     result = []
     for row in sorted(templates, key=lambda r: r["entry"]):
         docks = stops.get(row["data0"], []) if row["type"] == 15 else []
@@ -340,8 +358,12 @@ def crossings(templates, path_nodes, taxi_nodes, wanted):
             continue
         side = sides(docks[0]) & sides(docks[1])
         if side and {d["continent"] for d in docks} <= wanted:
-            a, b = ({**d, "x": round(d["x"], 1), "y": round(d["y"], 1)} for d in docks)
-            result.append({"transport": row["entry"], "side": side, "a": a, "b": b})
+            result.append(record("transport", row["entry"], side, docks))
+    for path, side in sorted(transports.items()):
+        docks = stops.get(path, [])
+        if len(docks) != 2 or docks[0]["continent"] == docks[1]["continent"]:
+            raise ValueError(f"TaxiPath {path} no longer has two stops on two continents: {docks}")
+        result.append(record("path", path, side, docks))
     return result
 
 

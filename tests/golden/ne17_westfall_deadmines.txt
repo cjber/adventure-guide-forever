@@ -31,6 +31,9 @@ card | zone:1413 | Head to The Barrens | 9 quests near your level | Ratchet need
   step 1 | town:1413:392 | Visit Ratchet: Pick up 7 | 1413 0.6259,0.3747 | 7 to pick up
   step 2 | town:1413:387 | Pick up: Deviate Hides | 1413 0.4599,0.3566 | near your level
   step 3 | town:1413:382 | Pick up: Ignition | 1413 0.5652,0.0745 | near your level
+card | zone:2521 | Head to Zephras Isle | 2 quests near your level | - | map 2521
+  step 1 | town:2521:16625 | Pick up: The Strange Hermit | 2521 0.5396,0.3890 | near your level
+  step 2 | town:2521:16833 | Pick up: The Ancient Hilt | 2521 0.5816,0.2401 | near your level
 card | zone:1426 | Head to Dun Morogh | 4 quests near your level | 2 quests will soon turn grey | map 1426
   step 1 | town:1426:801 | Pick up: Tundra MacGrann's Stolen Stash | 1426 0.3457,0.5165 | near your level
   step 2 | town:1426:1537 | Pick up: A Visitor to Dun Morogh | 1426 0.5044,0.4909 | near your level

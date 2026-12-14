@@ -11,6 +11,8 @@ local HasBit = ns.Model.HasBit
 local ValidPlace = ns.Model.ValidPlace
 
 local CLOSE = 0.03 * 0.03
+-- The frame of a continent the world map does not place: its own world coordinates (Point).
+local OWN = { x = 0, y = 0 }
 
 local function Distance(a, b)
 	if not ValidPlace(a) or a.map ~= b.map then
@@ -22,34 +24,45 @@ end
 -- One cost in yards, offline, so a rebuild never waits on travel maths (docs/design.md §4.1). A place goes into one
 -- frame: its map's world rectangle, then its continent's place on the Azeroth map, so two steps an ocean apart still
 -- get a distance. Across an ocean it runs through the player's side's boat or zeppelin docks, so the far side's step
--- nearest the landing is the one the route enters at.
+-- nearest the landing is the one the route enters at. A continent the world map does not place (Zephras Isle) is
+-- framed in its own world coordinates, where its zone maps and its taxi docks agree, so steps there are measured in
+-- yards and its crossings stay measurable; two frames meet only through a dock.
 local CROSSING = 10000 -- the wait and the sail, which the distance to and from the docks cannot see
 local UNKNOWN = 1000000 -- no way to measure: dearer than any crossing, so it never ties by accident
 
--- A place's point in its frame, without a table: x, y, continent and whether the data places it on the Azeroth map.
----@return number?, number, integer|string, boolean
+-- A place's point in its frame, without a table: x, y, continent and whether the data frames it, plus whether that
+-- frame is its continent's own rather than the Azeroth map's.
+---@return number?, number, integer|string, boolean, boolean
 local function Point(data, place)
 	if not ValidPlace(place) then
-		return nil, 0, "", false
+		return nil, 0, "", false, false
 	end
 	local map = data.maps and data.maps[place.map]
-	local shift = map and data.continents and data.continents[map.continent]
-	if not shift then
-		return place.x, place.y, "map " .. place.map, false
+	-- A map the data names but gives no world rectangle has no frame at all: its places stay unplaced, as before a
+	-- continent of its own could frame them.
+	if not (map and map.cx and map.cy and map.sx and map.sy) then
+		return place.x, place.y, "map " .. place.map, false, false
 	end
-	return shift.x - map.cy + (place.x - 0.5) * map.sx, shift.y - map.cx + (place.y - 0.5) * map.sy, map.continent, true
+	local shift = data.continents and data.continents[map.continent]
+	local island = shift == nil
+	shift = shift or OWN
+	return shift.x - map.cy + (place.x - 0.5) * map.sx,
+		shift.y - map.cx + (place.y - 0.5) * map.sy,
+		map.continent,
+		true,
+		island
 end
 
 ---@return AGFPosition?
 local function Position(data, place, docks)
-	local x, y, continent, known = Point(data, place)
+	local x, y, continent, known, island = Point(data, place)
 	if not x then
 		return nil
 	end
-	return { x = x, y = y, continent = continent, known = known, docks = known and docks or nil }
+	return { x = x, y = y, continent = continent, known = known, island = island, docks = known and docks or nil }
 end
 
--- Both directions of every crossing `side` may take whose continents the data places on the Azeroth map.
+-- Both directions of every crossing `side` may take, its docks in the frame Point gives their continents.
 ---@return AGFFrameCrossing[]
 local function Docks(data, side)
 	local kept = State.planDocks and State.planDocks.data == data and State.planDocks[side]
@@ -58,12 +71,12 @@ local function Docks(data, side)
 	end
 	local docks = {}
 	local function Frame(dock)
-		local shift = data.continents and data.continents[dock.continent]
-		return shift and { x = shift.x - dock.y, y = shift.y - dock.x }
+		local shift = (data.continents and data.continents[dock.continent]) or OWN
+		return { x = shift.x - dock.y, y = shift.y - dock.x }
 	end
 	for _, crossing in ipairs(data.crossings or NONE) do
-		local a, b = Frame(crossing.a), Frame(crossing.b)
-		if a and b and HasBit(crossing.side, side) then
+		if HasBit(crossing.side, side) then
+			local a, b = Frame(crossing.a), Frame(crossing.b)
 			docks[#docks + 1] = { from = crossing.a.continent, to = crossing.b.continent, leave = a, land = b }
 			docks[#docks + 1] = { from = crossing.b.continent, to = crossing.a.continent, leave = b, land = a }
 		end
@@ -78,7 +91,7 @@ local function Yards(a, b)
 	return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2)
 end
 
--- Yards between two places on one continent the data places; nil when it cannot say (another continent, or a map
+-- Yards between two places on one continent the data frames; nil when it cannot say (another continent, or a map
 -- the data has no geometry for).
 ---@param a {map: integer, x: number, y: number}
 ---@param b {map: integer, x: number, y: number}
@@ -92,7 +105,7 @@ function Model.Yards(data, a, b)
 end
 
 ---@param a AGFPosition?
-local function CostTo(a, bx, by, bContinent, bKnown)
+local function CostTo(a, bx, by, bContinent, bKnown, bIsland)
 	if not (a and bx) or (a.continent ~= bContinent and not (a.known and bKnown)) then
 		return UNKNOWN
 	end
@@ -107,8 +120,13 @@ local function CostTo(a, bx, by, bContinent, bKnown)
 			best = (best and best < via) and best or via
 		end
 	end
-	-- No boat for this side between them: the straight line across the sea.
-	return CROSSING + (best or straight)
+	if best then
+		return CROSSING + best
+	end
+	-- No crossing for this side between them: the straight line across the sea. A continent the world map does not
+	-- place shares no origin with the others, so its line would be nothing but a made-up number: only the crossing it
+	-- must take is known, which is also what ranks it beyond anything next door.
+	return (a.island or bIsland) and CROSSING or CROSSING + straight
 end
 
 ---@param a AGFPosition?
@@ -117,17 +135,17 @@ local function Cost(a, b)
 	if not b then
 		return UNKNOWN
 	end
-	return CostTo(a, b.x, b.y, b.continent, b.known)
+	return CostTo(a, b.x, b.y, b.continent, b.known, b.island)
 end
 
--- Whether the data places both on the Azeroth map, on different continents.
+-- Whether the data frames both on different continents.
 local function Oversea(data, a, b)
 	local _, _, here, aKnown = Point(data, a)
 	local _, _, there, bKnown = Point(data, b)
 	return aKnown and bKnown and here ~= there
 end
 
--- The continent the data places `place` on; nil when it cannot say (an unknown position, an instance).
+-- The continent the data frames `place` on; nil when it cannot say (an unknown position, an instance).
 local function Continent(data, place)
 	local _, _, continent, known = Point(data, place)
 	return known and continent or nil
@@ -140,6 +158,7 @@ end
 
 ns.Planner.Travel = {
 	CLOSE = CLOSE,
+	CROSSING = CROSSING,
 	Continent = Continent,
 	Cost = Cost,
 	CostTo = CostTo,

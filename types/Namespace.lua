@@ -101,7 +101,7 @@
 ---@field instances table<integer, AGFInstance> instance Map.ID -> its English name and whether it is a raid, for each quest's `dungeon` and each supported dungeon entrance
 ---@field maps table<integer, AGFMapCentre> uiMapID -> where the map sits in the world, for every map a place uses
 ---@field continents table<integer, AGFContinentShift> continent -> its place on the Azeroth world map
----@field crossings AGFCrossing[] every boat and zeppelin between two continents
+---@field crossings AGFCrossing[] every boat, zeppelin or skyship between two continents
 ---@field hubs table<string, {name: string}> hub ("map:area") -> its town's name. Composed from QuestieDB's quest places (QuestieTowns.lua)
 ---@field towns table<integer, AGFTownArea[]> zone uiMapID -> its named areas, the areas the world map reveals as you explore
 ---@field areaNames table<integer, string> AreaTable ID -> its English name, the fallback when the client has none
@@ -136,9 +136,11 @@
 ---@field x number
 ---@field y number
 
--- One boat or zeppelin between continents (TaxiPathNode stops), so an ocean crossing is measured dock to dock.
+-- One boat, zeppelin or skyship between continents (TaxiPathNode stops), so an ocean crossing is measured dock to
+-- dock.
 ---@class AGFCrossing
----@field transport integer the transport's gameobject entry
+---@field transport? integer the gameobject entry that runs it
+---@field path? integer the TaxiPath that runs it, for a transport the client flies as a flight path alone
 ---@field side integer bitmask of the sides whose flight masters serve both docks: 1 Alliance, 2 Horde
 ---@field a AGFDock
 ---@field b AGFDock
@@ -1762,8 +1764,9 @@
 ---@field prev table<integer, integer|false>
 ---@field stories table<integer, AGFStory|false>
 
--- `continent` is the world map ID when the data places the map on the Azeroth map (`known`). A map it doesn't is an
--- island of its own, measured in map units, so its steps still order among themselves but never against the rest.
+-- `continent` is the world map (instance) ID. A continent the world map does not place (Zephras Isle) is framed in its
+-- own world coordinates, where its zone maps and its taxi docks agree: steps there are measured in yards and only a
+-- crossing measures them against another continent, never a line between two origins.
 -- `docks` are the crossings the player's side can take, shared by every position of one plan.
 
 ---@class AGFPosition
@@ -1771,6 +1774,7 @@
 ---@field y number
 ---@field continent integer|string
 ---@field known boolean
+---@field island? boolean the frame is the continent's own, not the Azeroth map's
 ---@field docks? AGFFrameCrossing[]
 
 -- One direction of an AGFCrossing, its docks in the shared frame.
@@ -1892,15 +1896,16 @@
 
 ---@class AGFPlannerTravel
 ---@field CLOSE number
+---@field CROSSING number
 ---@field UNKNOWN number
 ---@field Continent fun(data: AGFData, place: AGFLocation|AGFPlayer): integer|string|nil
 ---@field Cost fun(a?: AGFPosition, b?: AGFPosition): number
----@field CostTo fun(a: AGFPosition?, bx: number?, by: number, bContinent: integer|string, bKnown: boolean): number
+---@field CostTo fun(a: AGFPosition?, bx: number?, by: number, bContinent: integer|string, bKnown: boolean, bIsland: boolean): number
 ---@field Distance fun(a: AGFLocation?, b: AGFLocation): number
 ---@field Docks fun(data: AGFData, side: integer): AGFFrameCrossing[]
 ---@field Gap fun(a: AGFPosition?, ra: number, b: AGFPosition?, rb: number): number
 ---@field Oversea fun(data: AGFData, a: AGFLocation, b: AGFLocation): boolean
----@field Point fun(data: AGFData, place: AGFLocation?): number?, number, integer|string, boolean
+---@field Point fun(data: AGFData, place: AGFLocation?): number?, number, integer|string, boolean, boolean
 ---@field Position fun(data: AGFData, place: AGFLocation?, docks?: AGFFrameCrossing[]): AGFPosition?
 ---@field Yards fun(a: {x: number, y: number}, b: {x: number, y: number}): number
 

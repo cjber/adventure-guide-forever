@@ -225,7 +225,7 @@ class CrossingTest(unittest.TestCase):
         taxis = [self.taxi(0, "-3790.5", "-783.3", 1025), self.taxi(1, "6343.2", "561.6", 1025)]
         boat = {"entry": 176310, "type": 15, "data0": 295}
         self.assertEqual(
-            crossings([boat, {"entry": 1, "type": 3, "data0": 295}], path, taxis, {0, 1}),
+            crossings([boat, {"entry": 1, "type": 3, "data0": 295}], path, taxis, {0, 1}, {}),
             [
                 {
                     "transport": 176310,
@@ -236,8 +236,48 @@ class CrossingTest(unittest.TestCase):
             ],
         )
         # A dock no flight master stands near serves nobody; a continent off the world map is left out.
-        self.assertEqual(crossings([boat], path, taxis[:1], {0, 1}), [])
-        self.assertEqual(crossings([boat], path, taxis, {0}), [])
+        self.assertEqual(crossings([boat], path, taxis[:1], {0, 1}, {}), [])
+        self.assertEqual(crossings([boat], path, taxis, {0}, {}), [])
+
+    def test_taxi_paths_carry_their_own_side(self):
+        # Zephras Isle (map 2991) at 1.60.1.71346: the Alliance skyship 11398 from Dalaran (544.8, 424.2) to Valanaar,
+        # and the Horde zeppelin 11457 from Thunder Bluff (-802.0, 366.5). No gameobject runs either, no flight master
+        # stands within DOCK_REACH of Valanaar, and the isle is on no world map: picked up by their sides alone.
+        path = [
+            self.node(11398, 13, 0, "544.8", "424.2", 60),
+            self.node(11398, 31, 2991, "1848.3", "569.1", 60),
+            self.node(11457, 5, 1, "-802.0", "366.5", 60),
+            self.node(11457, 17, 2991, "1952.1", "1017.1", 60),
+        ]
+        self.assertEqual(
+            crossings([], path, [], {0, 1}),
+            [
+                {
+                    "path": 11398,
+                    "side": 1,
+                    "a": {"continent": 0, "x": 544.8, "y": 424.2},
+                    "b": {"continent": 2991, "x": 1848.3, "y": 569.1},
+                },
+                {
+                    "path": 11457,
+                    "side": 2,
+                    "a": {"continent": 1, "x": -802.0, "y": 366.5},
+                    "b": {"continent": 2991, "x": 1952.1, "y": 1017.1},
+                },
+            ],
+        )
+
+    def test_a_listed_path_that_lost_a_dock_stops_the_run(self):
+        # One stop on the isle and one at Thunder Bluff, no third continent: the generator must never guess a crossing.
+        for path in (
+            [self.node(11398, 13, 0, "544.8", "424.2", 60)],
+            [
+                self.node(11398, 13, 0, "544.8", "424.2", 60),
+                self.node(11398, 31, 0, "1848.3", "569.1", 60),
+            ],
+        ):
+            with self.assertRaises(ValueError):
+                crossings([], path, [], {0, 1}, {11398: 1})
 
 
 class InstanceTest(unittest.TestCase):

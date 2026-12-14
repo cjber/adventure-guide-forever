@@ -117,6 +117,8 @@ card | zone:1436 | Head to Westfall | 1 quest near your level | - | map 1436
   step 1 | town:1436:108 | Pick up: Skychaser the Elder | 1436 0.5665,0.4711 | near your level
 card | zone:1439 | Head to Darkshore | 1 quest near your level | - | map 1439
   step 1 | town:1439:442 | Pick up: Starweave the Elder | 1439 0.3681,0.4677 | near your level
+card | zone:2521 | Head to Zephras Isle | 1 quest near your level | - | map 2521
+  step 1 | town:2521:16833 | Pick up: The Ancient Hilt | 2521 0.5816,0.2401 | near your level
 card | zone:1429 | Head to Elwynn Forest | 4 quests near your level | - | map 1429
   step 1 | town:1429:88 | Visit Eastvale Logging Camp: Pick up 2 | 1429 0.8432,0.6487 | 2 to pick up
   step 2 | town:1429:87 | Pick up: Stormbrow the Elder | 1429 0.3979,0.6367 | near your level
