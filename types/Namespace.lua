@@ -348,7 +348,7 @@
 ---@field quests integer[] quest IDs it offers the player now, ascending
 ---@field adds integer[] those a shift-click puts on the route: none orange or red
 
----@alias AGFJourneyKind "carry"|"tracked"|"turnins"|"story"|"nextzone"|"dungeon"|"calling"|"battleground"|"guide"
+---@alias AGFJourneyKind "carry"|"tracked"|"selected"|"turnins"|"story"|"nextzone"|"dungeon"|"calling"|"battleground"|"guide"
 
 -- The overview's quest log header a journey shows under (Overview.GROUPS): its kind at build time, so no title is
 -- guessed from. "continue" holds the story, Quests in your log and your calling.
@@ -853,6 +853,11 @@
 ---@field VISIT_TRAINER string format: visit the named trainer
 ---@field JOURNEY_TURNINS string the completed hand-ins card
 ---@field TURNINS_REASON string the completed hand-ins card explanation
+---@field JOURNEY_SELECTED string
+---@field SELECTED_QUESTS string
+---@field SELECTED_QUESTS_ONE string
+---@field QUESTIE_ADD_TO_ROUTE string
+---@field QUESTIE_ROUTE_SELECTED string
 ---@field JOURNEY_TRACKED string the My tracked quests card's title
 ---@field TRACKED_QUESTS string format: how many quests the player tracks
 ---@field TRACKED_QUESTS_ONE string the same for one
@@ -1106,6 +1111,7 @@
 ---@field SHIFT_REMOVE_START string
 
 ---@class AGFPrefs
+---@field questRoutes table<string, table<integer, true>> held quests selected per journey
 ---@field pinned table<integer, true> quests the player added by shift-click: in the route past the ratio cut
 
 ---@class AGFNamespace

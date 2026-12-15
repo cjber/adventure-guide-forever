@@ -48,6 +48,52 @@ local function Module(name)
 	return ok and type(module) == "table" and module or nil
 end
 
+-- Questie builds the tracker quest menu in a fresh table. Its expand/collapse builder
+-- is called once per quest, even when Questie has no matching objective locations.
+local menuHooked = false
+
+---@param entries {text: string, func: fun()}[]
+---@param quest {Id: integer}
+local function AddRouteEntry(entries, quest)
+	local id = quest.Id
+	if type(id) ~= "number" or not C_QuestLog.IsOnQuest(id) then
+		return
+	end
+	local active = ns.Prefs().journey
+	local extend = active == "carry" or (active and active:match("^zone:%d+$") and ns.Prefs().quests)
+	local key = extend and active or "selected"
+	---@cast key string
+	entries[#entries + 1] = {
+		text = (extend or active == "selected") and ns.L.QUESTIE_ADD_TO_ROUTE or ns.L.QUESTIE_ROUTE_SELECTED,
+		func = function()
+			local prefs = ns.Prefs()
+			-- A queued menu can outlive the quest or the journey the player meant to extend.
+			if not C_QuestLog.IsOnQuest(id) or prefs.journey ~= active then
+				return
+			end
+			local ids = prefs.questRoutes[key] or {}
+			ids[id] = true
+			prefs.questRoutes[key] = ids
+			prefs.notInterested["quest:" .. id] = nil
+			prefs.notInterested[key] = nil
+			-- Start on the rebuild that contains the new stop, including when a
+			-- journey already runs. Its unchanged head alone would not resend a route.
+			ns.Choose(key, true)
+		end,
+	}
+end
+
+local function HookRouteEntry()
+	if menuHooked then
+		return
+	end
+	local menu = Module("TrackerMenu")
+	if menu and type(menu.minMaxQuestOption) == "function" then
+		hooksecurefunc(menu, "minMaxQuestOption", AddRouteEntry) -- taint-ok: Questie owns this tracker menu builder.
+		menuHooked = true
+	end
+end
+
 local events = CreateFrame("Frame")
 -- The Blizzard theme waits for Questie to be ready, and for combat to end.
 local themePending = false
@@ -168,6 +214,7 @@ end
 -- Run once the guide's settings are loaded (Core.lua), before Questie's login stages build its tracker or ask its
 -- question; PLAYER_LOGIN tries again for a Questie whose settings were not ready yet.
 function QuestieOptions.Load()
+	HookRouteEntry()
 	DefaultTheme()
 	QuestieOptions.ApplyTracker(true)
 	events:RegisterEvent("PLAYER_LOGIN")
@@ -177,6 +224,7 @@ end
 events:SetScript("OnEvent", function(self, event)
 	if event == "PLAYER_LOGIN" then
 		self:UnregisterEvent("PLAYER_LOGIN")
+		HookRouteEntry()
 		DefaultTheme()
 		QuestieOptions.ApplyTracker(true)
 	elseif event == "PLAYER_REGEN_ENABLED" then

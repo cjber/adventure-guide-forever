@@ -1,0 +1,73 @@
+-- Exercise Questie's tracker-menu builder through the same hook its quest title menu calls.
+local harness = dofile("tests/harness.lua")
+local tracker = {
+	minMaxQuestOption = function(entries)
+		entries[#entries + 1] = { text = "Collapse Quest" }
+	end,
+}
+local log = {
+	{ id = 845, title = "The Zhevra", level = 13, complete = true, map = 1413, x = 0.5223, y = 0.3101 },
+	{ id = 843, title = "Gann's Reclamation", level = 23, complete = false },
+	{ id = 850, title = "Kolkar Leaders", level = 15, complete = false },
+}
+local h = harness.load({
+	planned = true,
+	db = { autoStart = false, maxQuestLevelOffset = 10 },
+	completed = { 844 },
+	log = log,
+	setup = function(client)
+		client.G.QuestieLoader = {
+			ImportModule = function(_, name)
+				return name == "TrackerMenu" and tracker or nil
+			end,
+		}
+	end,
+})
+local ns = h.ns
+local function Menu(id)
+	local entries = {}
+	tracker.minMaxQuestOption(entries, { Id = id })
+	assert(entries[1].text == "Collapse Quest", "Questie's own action stays first")
+	return entries
+end
+local function Click(id, text)
+	local entries = Menu(id)
+	assert(#entries == 2 and entries[2].text == text, "one route action per held quest")
+	entries[2].func()
+	h.flush()
+end
+local function OnRoute(id)
+	for _, step in ipairs(assert(ns.CurrentJourney(), "active journey").steps) do
+		for _, member in ipairs(ns.LogQuests(step)) do
+			if member == id then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+assert(#Menu(999999) == 1, "no route action for an absent quest")
+Click(843, ns.L.QUESTIE_ROUTE_SELECTED)
+assert(ns.Route().journey == "selected", "the first click starts the manual journey")
+assert(OnRoute(843) and not OnRoute(845) and not OnRoute(850), "only chosen objectives")
+Click(845, ns.L.QUESTIE_ADD_TO_ROUTE)
+assert(OnRoute(843) and OnRoute(845) and not OnRoute(850), "another click adds a turn-in")
+Click(845, ns.L.QUESTIE_ADD_TO_ROUTE)
+assert(OnRoute(843) and OnRoute(845), "adding the same quest twice never removes it")
+
+local stale = Menu(850)[2]
+ns.Choose("carry", true)
+h.flush()
+stale.func()
+assert(not ns.Prefs().questRoutes.selected[850], "an old menu cannot edit another journey")
+Click(850, ns.L.QUESTIE_ADD_TO_ROUTE)
+assert(ns.Route().journey == "carry" and OnRoute(850), "compatible journey stays active")
+local abandoned = Menu(850)[2]
+table.remove(log, 3)
+h.fire("QUEST_REMOVED", 850)
+abandoned.func()
+h.flush()
+assert(not (ns.Prefs().questRoutes.carry or {})[850], "abandoned quest cannot return from a stale menu")
+assert(#h.errors == 0, table.concat(h.errors, "\n"))
+print("Questie tracker quest selection passed")

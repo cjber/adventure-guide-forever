@@ -112,6 +112,8 @@ local PREFS_DEFAULTS = {
 	previewGroups = {},
 	-- Quests added to the route with a shift-click: quest ID -> true.
 	pinned = {},
+	-- Held quests chosen from Questie, kept with the journey they were added to.
+	questRoutes = {},
 	-- Route pickups their giver's window left out (Offers.lua): quest ID -> the level the player was then.
 	notOffered = {},
 	-- RestedXP guide steps skipped while RestedXP had not reached them, by guide key: step index -> true (RestedXP.lua).
@@ -259,6 +261,18 @@ local function LoadCharDB()
 	for id, value in pairs(loaded.pinned) do
 		if type(id) ~= "number" or value ~= true then
 			loaded.pinned[id] = nil
+		end
+	end
+	for key, ids in pairs(loaded.questRoutes) do
+		if type(key) == "string" and type(ids) == "table" then
+			for id, added in pairs(ids) do
+				if type(id) ~= "number" or id <= 0 or id % 1 ~= 0 or added ~= true then
+					ids[id] = nil
+				end
+			end
+		end
+		if type(key) ~= "string" or type(ids) ~= "table" or not next(ids) then
+			loaded.questRoutes[key] = nil
 		end
 	end
 	for id, level in pairs(loaded.notOffered) do

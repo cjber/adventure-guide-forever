@@ -46,7 +46,7 @@ Questie draws the quest markers; the guide adds route rings. With RestedXP insta
 - **Quests in your log.** Finishes what you already carry so the log empties instead of growing. Ready hand-ins come first, and towns group their givers into checklists.
 - **Where to do objectives.** A camp with mobs 3 or more levels above you gives way to a lower one. *Next spot* in the step's menu moves the arrow to another camp, even where you stand.
 - **Search.** Search puts the best match first and shows which requirements you meet. For a locked quest it names the earliest quest in its chain you can take, and a shift-click adds that one.
-- **Your say.** Skip a step until your next reload, hide a journey or rule out a quest. Shift-click a search result or map quest giver to add quests. The guide never abandons quests for you. Map marks are off by default.
+- **Your say.** Skip a step until your next reload, hide a journey or rule out a quest. Right-click a quest title in Questie's tracker to route its objectives and hand-in. Choose *My selected quests* to follow your own list. Shift-click a search result or map quest giver to add pickups. The guide never abandons quests for you. Map marks are off by default.
 - **RestedXP guides.** Choose a guide from the Continue cards and follow its steps on the map and tracker. RestedXP handles completion; Shortest Path Forever handles travel.
 
 <p align="center"><img src="https://raw.githubusercontent.com/cjber/adventure-guide-forever/main/docs/screenshots/panel.png" width="640" alt="Adventure Guide beside The Barrens map"></p>
