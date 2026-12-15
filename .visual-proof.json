@@ -1,15 +1,15 @@
 {
-  "input_digest": "0e07e7f9239af05d10bda11b1cd78a2369dea8d2a29ff941f4a7975a3730663c",
-  "runtime_sha256": "0e07e7f9239af05d10bda11b1cd78a2369dea8d2a29ff941f4a7975a3730663c",
-  "candidate": "267a43a4f673fe20d52c8533ea6f2074cac6a971b3d2c2c789089d1535047a54",
-  "client_build": "1.60.1.70959 (Interface 16001)",
+  "input_digest": "64ed5b1b81f480d5c750fbaa59b7fe380d69478acfc98edfc2d2f90d47a15071",
+  "runtime_sha256": "64ed5b1b81f480d5c750fbaa59b7fe380d69478acfc98edfc2d2f90d47a15071",
+  "candidate": "c26ca22bd4e9aaaed9c606981d98459ca0d909e515ac98e8cb6f11d2c0e608b8",
+  "client_build": "1.60.1.71427 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "c115656947367446056f56204a3047a35dfe8912",
+  "source_commit": "8a91183d7b6cbc673faf42ec2bcb211543c39bca",
   "flows": [
     {
       "name": "panel",
       "steps": [
-        "sha256:02a9190acbe50f259ff5abf6ec5934f93db24138ca084ae3cce983b04b24f147 agf-panel.lua"
+        "sha256:4339ef6bd72d8b3b508cce7b6aad8daa9799055cd51bfb6b952db4e75542d621 agf-panel.lua"
       ],
       "result": "pass"
     },
@@ -23,12 +23,12 @@
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/a3561ad80818303d1ee1dd8c4e4a31c6/raw/90901b9efab510ef02e7a4cae12d658fd98f852a/1-panel.png",
-      "sha256": "4f7ef97c82359ae2b26757e9e2f711f425abda57d495eabcba5abfbbe2631f03"
+      "url": "https://gist.githubusercontent.com/cjber/5ce17d5ca12c0810f00242c8ce9f1ddf/raw/398135e3876a997ee3285b2e607265c61f0986ce/1-panel.png",
+      "sha256": "b2a1f3d3ac4b2311ac3edd6aefc29f589064d848842ee82b50c728d0d25bcf4e"
     },
     {
-      "url": "https://gist.githubusercontent.com/cjber/a3561ad80818303d1ee1dd8c4e4a31c6/raw/90901b9efab510ef02e7a4cae12d658fd98f852a/2-tracker.png",
-      "sha256": "3d10546377c250aaedf0d741bd3bc706d67d759f86a4c6a34fdce42674bbfe9d"
+      "url": "https://gist.githubusercontent.com/cjber/5ce17d5ca12c0810f00242c8ce9f1ddf/raw/398135e3876a997ee3285b2e607265c61f0986ce/2-tracker.png",
+      "sha256": "5024a8630df7936f46700029b2c421344009f29104f2b419fb60758f53b6ae3b"
     }
   ]
 }
