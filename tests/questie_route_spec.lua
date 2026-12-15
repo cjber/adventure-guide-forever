@@ -55,6 +55,14 @@ h.clockStep = 1
 h.tick()
 h.tick()
 assert(not ns.RouteSettled(), "planner is still building the previous zone")
+Menu(843)[2].func()
+ns.Stop()
+h.flush()
+assert(ns.Prefs().journey == nil and ns.Prefs().autoStartBlocked, "Stop cancels a pending first selection")
+
+h.fire("ZONE_CHANGED_NEW_AREA")
+h.tick()
+h.tick()
 Click(843, ns.L.QUESTIE_ROUTE_SELECTED)
 assert(ns.Route().journey == "selected", "the first click starts the manual journey")
 assert(OnRoute(843) and not OnRoute(845) and not OnRoute(850), "only chosen objectives")
@@ -67,7 +75,10 @@ assert(OnRoute(843) and not OnRoute(845), "undoing a choice keeps the other ques
 table.insert(log, { id = 987654, title = "Unknown quest", level = 18, complete = false })
 h.fire("QUEST_LOG_UPDATE")
 h.flush()
+local dismissed = { title = "Unknown quest" }
+ns.Prefs().notInterested["quest:987654"] = dismissed
 Click(987654, ns.L.QUESTIE_ADD_TO_ROUTE)
+assert(ns.Prefs().notInterested["quest:987654"] == dismissed, "failed selection preserves a dismissal")
 assert(ns.CurrentJourney().key == "selected" and OnRoute(843), "unplaced selection preserves guidance")
 assert(not ns.Prefs().questRoutes.selected[987654], "failed selection leaves no stored quest")
 

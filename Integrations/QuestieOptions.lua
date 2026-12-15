@@ -54,7 +54,7 @@ local menuHooked = false
 
 -- A click submits the IDs to the planner before changing guidance. Its settled
 -- route is authoritative about the level ceiling, skips, locations and filters.
----@type {from: string?, key: string, ids: table<integer, boolean>}?
+---@type {from: string?, key: string, ids: table<integer, true>}?
 local request
 
 -- Only a zone card can add an out-of-zone log quest to its membership. Carry
@@ -66,6 +66,64 @@ local function RouteKey(prefs)
 	return (key and prefs.quests and key:match("^zone:%d+$") and key) or "selected"
 end
 
+-- Saved choices change only after the planner returns a stop. In particular a
+-- failed trial cannot unhide a previously dismissed quest or journey.
+---@generic T: table
+---@param input T
+---@return T
+local function Copy(input)
+	local result = {}
+	for key, value in pairs(input) do
+		result[key] = value
+	end
+	return result
+end
+
+---@param prefs AGFPrefs
+---@return AGFPrefs
+function QuestieOptions.PlanningPrefs(prefs)
+	if not request or prefs.journey ~= request.from or RouteKey(prefs) ~= request.key then
+		return prefs
+	end
+	local trial = Copy(prefs)
+	trial.notInterested = Copy(prefs.notInterested)
+	trial.notInterested[request.key] = nil
+	trial.questRoutes = Copy(prefs.questRoutes)
+	local ids = Copy(prefs.questRoutes[request.key] or {})
+	trial.questRoutes[request.key] = ids
+	for id in pairs(request.ids) do
+		ids[id] = true
+		trial.notInterested["quest:" .. id] = nil
+	end
+	return trial
+end
+
+-- A click after a menu was opened may choose even the same journey, stop from
+-- idle, or pause. The old action must not later take over the player's choice.
+local choice = 0
+function QuestieOptions.CancelRequest()
+	choice = choice + 1
+	if request then
+		request = nil
+		ns.Shown.QuestChoice()
+		ns.Invalidate()
+	end
+end
+
+-- Also called on quest removal: abandoning and reaccepting the same ID cannot
+-- let an old click guide a new acceptance.
+---@param id integer
+function QuestieOptions.ForgetRequest(id)
+	if request and request.ids[id] then
+		request.ids[id] = nil
+		if not next(request.ids) then
+			request = nil
+		end
+		ns.Shown.QuestChoice()
+		ns.Invalidate()
+	end
+end
+
 ---@param route AGFRoute
 function QuestieOptions.RouteBuilt(route)
 	local asked = request
@@ -75,6 +133,7 @@ function QuestieOptions.RouteBuilt(route)
 	request = nil
 	local prefs = ns.Prefs()
 	if prefs.journey ~= asked.from or RouteKey(prefs) ~= asked.key then
+		ns.Invalidate()
 		return
 	end
 	local placed = {}
@@ -89,30 +148,26 @@ function QuestieOptions.RouteBuilt(route)
 		end
 	end
 	local start, missing = false, false
-	local selected = prefs.questRoutes[asked.key]
-	for id, fresh in pairs(asked.ids) do
-		if selected and selected[id] and C_QuestLog.IsOnQuest(id) then
+	for id in pairs(asked.ids) do
+		if C_QuestLog.IsOnQuest(id) then
 			if placed[id] then
+				local ids = prefs.questRoutes[asked.key] or {}
+				ids[id] = true
+				prefs.questRoutes[asked.key] = ids
+				prefs.notInterested["quest:" .. id] = nil
+				prefs.notInterested[asked.key] = nil
 				start = true
 			else
 				missing = true
-				if fresh then
-					selected[id] = nil
-				end
 			end
 		end
-	end
-	if selected and not next(selected) then
-		prefs.questRoutes[asked.key] = nil
 	end
 	if missing then
 		ns.Print(ns.L.QUESTIE_NO_ROUTE)
 	end
 	if start then
-		-- Resume on the rebuild with this choice. Re-sending also updates the
-		-- remaining stops when the active route keeps its current head.
 		ns.Choose(asked.key, true)
-	elseif missing then
+	else
 		ns.Invalidate()
 	end
 end
@@ -125,13 +180,14 @@ local function AddRouteEntry(entries, quest)
 		return
 	end
 	local prefs = ns.Prefs()
-	local active, key = prefs.journey, RouteKey(prefs)
+	local active, key, opened = prefs.journey, RouteKey(prefs), choice
 	-- The open menu names its destination. A change of quest, journey or zone
 	-- filter before the click must not redirect either action to another route.
 	local function Current()
-		return C_QuestLog.IsOnQuest(id) and prefs.journey == active and RouteKey(prefs) == key
+		return choice == opened and C_QuestLog.IsOnQuest(id) and prefs.journey == active and RouteKey(prefs) == key
 	end
-	local selected = prefs.questRoutes[key] and prefs.questRoutes[key][id]
+	local selected = (prefs.questRoutes[key] and prefs.questRoutes[key][id])
+		or (request and request.key == key and request.ids[id])
 	if not selected or active ~= key then
 		entries[#entries + 1] = {
 			text = active == key and ns.L.QUESTIE_ADD_TO_ROUTE or ns.L.QUESTIE_ROUTE_SELECTED,
@@ -139,17 +195,11 @@ local function AddRouteEntry(entries, quest)
 				if not Current() then
 					return
 				end
-				local ids = prefs.questRoutes[key] or {}
 				if not request or request.from ~= active or request.key ~= key then
 					request = { from = active, key = key, ids = {} }
 				end
-				if request.ids[id] == nil then
-					request.ids[id] = not ids[id]
-				end
-				ids[id] = true
-				prefs.questRoutes[key] = ids
-				prefs.notInterested["quest:" .. id] = nil
-				prefs.notInterested[key] = nil
+				request.ids[id] = true
+				ns.Shown.QuestChoice()
 				ns.Invalidate()
 			end,
 		}
@@ -162,20 +212,18 @@ local function AddRouteEntry(entries, quest)
 					return
 				end
 				local ids = prefs.questRoutes[key]
-				if not ids or not ids[id] then
-					return
-				end
-				ids[id] = nil
-				if not next(ids) then
-					prefs.questRoutes[key] = nil
-				end
-				if request and request.key == key then
-					request.ids[id] = nil
-					if not next(request.ids) then
-						request = nil
+				if ids then
+					ids[id] = nil
+					if not next(ids) then
+						prefs.questRoutes[key] = nil
 					end
 				end
-				ns.Invalidate()
+				if request and request.key == key and request.ids[id] then
+					QuestieOptions.ForgetRequest(id)
+				else
+					ns.Shown.QuestChoice()
+					ns.Invalidate()
+				end
 			end,
 		}
 	end

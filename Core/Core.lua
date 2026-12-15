@@ -696,7 +696,7 @@ local pendingRebuild = false
 local rebuildCo
 local invalidations = 0
 local flightStart = 0
-local flightTracked = 0
+local flightQuestChoice = 0
 ---@type fun()[]
 local routeListeners = {}
 
@@ -784,7 +784,7 @@ local function BuildRoute()
 		player = player,
 		completed = world.completed,
 		log = log,
-		prefs = prefs,
+		prefs = ns.QuestieOptions.PlanningPrefs(prefs),
 		held = held,
 		mapName = state.MapName,
 		instanceName = state.InstanceName,
@@ -1166,7 +1166,7 @@ local function StepRebuild()
 			return
 		end
 		flightStart = invalidations
-		flightTracked = ns.Shown.TrackedRevision()
+		flightQuestChoice = ns.Shown.QuestRevision()
 		rebuildCo = coroutine.create(BuildRoute)
 	end
 	local started = debugprofilestop()
@@ -1193,9 +1193,9 @@ local function StepRebuild()
 		return
 	end
 	rebuildCo = nil
-	-- An explicit tracked choice landed while this build ran: its result starts from the retired route. Drop it
+	-- An explicit quest choice landed while this build ran: its result starts from the retired route. Drop it
 	-- and build again, so no stale head is committed or starts guidance. The next build captures the new choice.
-	if ns.Shown.TrackedRevision() ~= flightTracked then
+	if ns.Shown.QuestRevision() ~= flightQuestChoice then
 		dirty, fullDue, pendingRebuild = true, true, true
 		C_Timer.After(0, StepRebuild)
 		return

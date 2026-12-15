@@ -935,6 +935,7 @@ local function OnEvent(_, event, arg, isReloadingUI)
 		questTimers, armedDeadline = {}, nil
 	end
 	if (event == "QUEST_REMOVED" or event == "QUEST_TURNED_IN") and type(arg) == "number" then
+		ns.QuestieOptions.ForgetRequest(arg)
 		local routes = ns.Prefs().questRoutes
 		for key, ids in pairs(routes) do
 			ids[arg] = nil
