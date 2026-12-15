@@ -461,24 +461,28 @@ local function Carry(data, player, completed, log, ready, prefs, mapName, added,
 	}
 end
 
--- My tracked quests (issue #772): exactly the quests the player tracks, as accepted log steps, in the same route
--- order as Quests in your log, ready hand-ins included. It offers no pickups of its own.
--- Explicit trainer choices join its destinations.
+-- A player-selected subset of the log, including ready hand-ins. Native watches and
+-- explicit Questie selections stay separate. Only the tracked card offers trainer stops.
 ---@param ready table<integer, AGFPlace>
+---@param key "tracked"|"selected"
 ---@return AGFJourney?
-local function Tracked(data, player, completed, log, ready, prefs, mapName)
-	local tracked = player.tracked
-	if not tracked or not next(tracked) then
+local function LogSubset(data, player, completed, log, ready, prefs, mapName, key)
+	local native = key == "tracked"
+	local ids = player.tracked
+	if not native then
+		ids = prefs.questRoutes and prefs.questRoutes.selected
+	end
+	if not ids or not next(ids) then
 		return nil
 	end
-	local candidates, stops = ns.Planner.Services.ChosenTrainers(data, player, prefs), {}
+	local candidates, stops = native and ns.Planner.Services.ChosenTrainers(data, player, prefs) or {}, {}
 	local plan = { areas = {}, anchors = {} }
 	local function Holds(id)
-		return tracked[id] == true and not Dropped(id)
+		return ids[id] == true and not Dropped(id)
 	end
 	local held = LogSteps(data, player, log, ready, Holds, stops, candidates, plan, Holds)
 	local steps = State.committedOrders
-			and Laps(data, player, completed, log, candidates, plan, prefs, mapName, nil, nil, "tracked")
+			and Laps(data, player, completed, log, candidates, plan, prefs, mapName, nil, nil, key)
 		or Build(data, player, completed, log, candidates, prefs, mapName)
 	if #steps == 0 then
 		return nil
@@ -489,15 +493,19 @@ local function Tracked(data, player, completed, log, ready, prefs, mapName)
 		return nil
 	end
 	local L = ns.L
-	local subline = Count(L.TRACKED_QUESTS_ONE, L.TRACKED_QUESTS, quests)
+	local subline = Count(
+		native and L.TRACKED_QUESTS_ONE or L.SELECTED_QUESTS_ONE,
+		native and L.TRACKED_QUESTS or L.SELECTED_QUESTS,
+		quests
+	)
 	return {
-		kind = "tracked",
+		kind = key,
 		section = "continue",
-		key = "tracked",
-		title = L.JOURNEY_TRACKED,
+		key = key,
+		title = native and L.JOURNEY_TRACKED or L.JOURNEY_SELECTED,
 		subline = subline,
 		count = subline,
-		reason = L.TRACKED_REASON,
+		reason = native and L.TRACKED_REASON or nil,
 		map = steps[1].map,
 		steps = steps,
 		ready = finished + away,
@@ -613,8 +621,9 @@ local function Pickups(
 		local admit = holdsQuest and function(id)
 			return not Dropped(id) and holdsQuest(id)
 		end or nil
+		local selected = prefs.questRoutes and prefs.questRoutes[key]
 		held = LogSteps(data, player, log, ready, admit or function(id, place)
-			return not Dropped(id) and OnZone(data, zone, id, place)
+			return not Dropped(id) and ((selected and selected[id]) or OnZone(data, zone, id, place))
 		end, stops, candidates, plan, admit)
 		lead = holdsQuest and leadID and held[leadID] or nil
 	end
@@ -622,9 +631,13 @@ local function Pickups(
 	for _, step in ipairs(TrainerSteps(data, player, prefs, key)) do
 		candidates[#candidates + 1] = step
 	end
+	local selected = prefs.questRoutes and prefs.questRoutes[key]
 	for _, step in ipairs(candidates) do
 		for _, id in ipairs(step.quests) do
 			lead = id == leadID and step or lead
+			if selected and selected[id] then
+				step.chosenQuest = true
+			end
 		end
 	end
 	local steps = laps
@@ -1227,6 +1240,7 @@ local SECTION_OF_KIND = {
 	guide = "continue",
 	carry = "continue",
 	tracked = "continue",
+	selected = "continue",
 	turnins = "continue",
 	story = "continue",
 	calling = "continue",
@@ -1616,10 +1630,8 @@ function Model.Journeys(
 	end)
 	journeys[#journeys + 1] = Carry(data, player, completed, log, ready, prefs, mapName, added, eligible)
 	journeys[#journeys + 1] = Turnins(data, player, completed, log, ready, prefs, mapName)
-	local tracked = Tracked(data, player, completed, log, ready, prefs, mapName)
-	if tracked then
-		journeys[#journeys + 1] = tracked
-	end
+	journeys[#journeys + 1] = LogSubset(data, player, completed, log, ready, prefs, mapName, "tracked")
+	journeys[#journeys + 1] = LogSubset(data, player, completed, log, ready, prefs, mapName, "selected")
 	-- Story and carry routes can exhaust a frame before the alternative zones.
 	Yield()
 	-- Every zone with a useful pickup or a log quest other than the story's is an option, ranked for the player's level

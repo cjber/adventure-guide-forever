@@ -48,6 +48,198 @@ local function Module(name)
 	return ok and type(module) == "table" and module or nil
 end
 
+-- Questie builds the tracker quest menu in a fresh table. Its expand/collapse builder
+-- is called once per quest, even when Questie has no matching objective locations.
+local menuHooked = false
+
+-- A click submits the IDs to the planner before changing guidance. Its settled
+-- route is authoritative about the level ceiling, skips, locations and filters.
+---@type {from: string?, key: string, ids: table<integer, true>}?
+local request
+
+-- Only a zone card can add an out-of-zone log quest to its membership. Carry
+-- already holds the entire log; My tracked quests belongs to the native watches.
+---@param prefs AGFPrefs
+---@return string
+local function RouteKey(prefs)
+	local key = prefs.journey
+	return (key and prefs.quests and key:match("^zone:%d+$") and key) or "selected"
+end
+
+-- Saved choices change only after the planner returns a stop. In particular a
+-- failed trial cannot unhide a previously dismissed quest or journey.
+---@generic T: table
+---@param input T
+---@return T
+local function Copy(input)
+	local result = {}
+	for key, value in pairs(input) do
+		result[key] = value
+	end
+	return result
+end
+
+---@param prefs AGFPrefs
+---@return AGFPrefs
+function QuestieOptions.PlanningPrefs(prefs)
+	if not request or prefs.journey ~= request.from or RouteKey(prefs) ~= request.key then
+		return prefs
+	end
+	local trial = Copy(prefs)
+	trial.notInterested = Copy(prefs.notInterested)
+	trial.notInterested[request.key] = nil
+	trial.questRoutes = Copy(prefs.questRoutes)
+	local ids = Copy(prefs.questRoutes[request.key] or {})
+	trial.questRoutes[request.key] = ids
+	for id in pairs(request.ids) do
+		ids[id] = true
+		trial.notInterested["quest:" .. id] = nil
+	end
+	return trial
+end
+
+-- A click after a menu was opened may choose even the same journey, stop from
+-- idle, or pause. The old action must not later take over the player's choice.
+local choice = 0
+function QuestieOptions.CancelRequest()
+	choice = choice + 1
+	if request then
+		request = nil
+		ns.Shown.QuestChoice()
+		ns.Invalidate()
+	end
+end
+
+-- Also called on quest removal: abandoning and reaccepting the same ID cannot
+-- let an old click guide a new acceptance.
+---@param id integer
+function QuestieOptions.ForgetRequest(id)
+	if request and request.ids[id] then
+		request.ids[id] = nil
+		if not next(request.ids) then
+			request = nil
+		end
+		ns.Shown.QuestChoice()
+		ns.Invalidate()
+	end
+end
+
+---@param route AGFRoute
+function QuestieOptions.RouteBuilt(route)
+	local asked = request
+	if not asked then
+		return
+	end
+	request = nil
+	local prefs = ns.Prefs()
+	if prefs.journey ~= asked.from or RouteKey(prefs) ~= asked.key then
+		ns.Invalidate()
+		return
+	end
+	local placed = {}
+	for _, card in ipairs(route.journeys) do
+		if card.key == asked.key then
+			for _, step in ipairs(card.steps) do
+				for _, id in ipairs(ns.LogQuests(step)) do
+					placed[id] = true
+				end
+			end
+			break
+		end
+	end
+	local start, missing = false, false
+	for id in pairs(asked.ids) do
+		if C_QuestLog.IsOnQuest(id) then
+			if placed[id] then
+				local ids = prefs.questRoutes[asked.key] or {}
+				ids[id] = true
+				prefs.questRoutes[asked.key] = ids
+				prefs.notInterested["quest:" .. id] = nil
+				prefs.notInterested[asked.key] = nil
+				start = true
+			else
+				missing = true
+			end
+		end
+	end
+	if missing then
+		ns.Print(ns.L.QUESTIE_NO_ROUTE)
+	end
+	if start then
+		ns.Choose(asked.key, true)
+	else
+		ns.Invalidate()
+	end
+end
+
+---@param entries {text: string, func: fun()}[]
+---@param quest {Id: integer}
+local function AddRouteEntry(entries, quest)
+	local id = quest.Id
+	if type(id) ~= "number" or not C_QuestLog.IsOnQuest(id) then
+		return
+	end
+	local prefs = ns.Prefs()
+	local active, key, opened = prefs.journey, RouteKey(prefs), choice
+	-- The open menu names its destination. A change of quest, journey or zone
+	-- filter before the click must not redirect either action to another route.
+	local function Current()
+		return choice == opened and C_QuestLog.IsOnQuest(id) and prefs.journey == active and RouteKey(prefs) == key
+	end
+	local selected = (prefs.questRoutes[key] and prefs.questRoutes[key][id])
+		or (request and request.key == key and request.ids[id])
+	if not selected or active ~= key then
+		entries[#entries + 1] = {
+			text = active == key and ns.L.QUESTIE_ADD_TO_ROUTE or ns.L.QUESTIE_ROUTE_SELECTED,
+			func = function()
+				if not Current() then
+					return
+				end
+				if not request or request.from ~= active or request.key ~= key then
+					request = { from = active, key = key, ids = {} }
+				end
+				request.ids[id] = true
+				ns.Shown.QuestChoice()
+				ns.Invalidate()
+			end,
+		}
+	end
+	if selected then
+		entries[#entries + 1] = {
+			text = ns.L.QUESTIE_REMOVE_SELECTION,
+			func = function()
+				if not Current() then
+					return
+				end
+				local ids = prefs.questRoutes[key]
+				if ids then
+					ids[id] = nil
+					if not next(ids) then
+						prefs.questRoutes[key] = nil
+					end
+				end
+				if request and request.key == key and request.ids[id] then
+					QuestieOptions.ForgetRequest(id)
+				else
+					ns.Shown.QuestChoice()
+					ns.Invalidate()
+				end
+			end,
+		}
+	end
+end
+
+local function HookRouteEntry()
+	if menuHooked then
+		return
+	end
+	local menu = Module("TrackerMenu")
+	if menu and type(menu.minMaxQuestOption) == "function" then
+		hooksecurefunc(menu, "minMaxQuestOption", AddRouteEntry) -- taint-ok: Questie owns this tracker menu builder.
+		menuHooked = true
+	end
+end
+
 local events = CreateFrame("Frame")
 -- The Blizzard theme waits for Questie to be ready, and for combat to end.
 local themePending = false
@@ -168,6 +360,7 @@ end
 -- Run once the guide's settings are loaded (Core.lua), before Questie's login stages build its tracker or ask its
 -- question; PLAYER_LOGIN tries again for a Questie whose settings were not ready yet.
 function QuestieOptions.Load()
+	HookRouteEntry()
 	DefaultTheme()
 	QuestieOptions.ApplyTracker(true)
 	events:RegisterEvent("PLAYER_LOGIN")
@@ -177,6 +370,7 @@ end
 events:SetScript("OnEvent", function(self, event)
 	if event == "PLAYER_LOGIN" then
 		self:UnregisterEvent("PLAYER_LOGIN")
+		HookRouteEntry()
 		DefaultTheme()
 		QuestieOptions.ApplyTracker(true)
 	elseif event == "PLAYER_REGEN_ENABLED" then

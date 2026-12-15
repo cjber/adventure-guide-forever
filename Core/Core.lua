@@ -112,6 +112,8 @@ local PREFS_DEFAULTS = {
 	previewGroups = {},
 	-- Quests added to the route with a shift-click: quest ID -> true.
 	pinned = {},
+	-- Held quests chosen from Questie, kept with the journey they were added to.
+	questRoutes = {},
 	-- Route pickups their giver's window left out (Offers.lua): quest ID -> the level the player was then.
 	notOffered = {},
 	-- RestedXP guide steps skipped while RestedXP had not reached them, by guide key: step index -> true (RestedXP.lua).
@@ -259,6 +261,18 @@ local function LoadCharDB()
 	for id, value in pairs(loaded.pinned) do
 		if type(id) ~= "number" or value ~= true then
 			loaded.pinned[id] = nil
+		end
+	end
+	for key, ids in pairs(loaded.questRoutes) do
+		if type(key) == "string" and type(ids) == "table" then
+			for id, added in pairs(ids) do
+				if type(id) ~= "number" or id <= 0 or id % 1 ~= 0 or added ~= true then
+					ids[id] = nil
+				end
+			end
+		end
+		if type(key) ~= "string" or type(ids) ~= "table" or not next(ids) then
+			loaded.questRoutes[key] = nil
 		end
 	end
 	for id, level in pairs(loaded.notOffered) do
@@ -682,7 +696,7 @@ local pendingRebuild = false
 local rebuildCo
 local invalidations = 0
 local flightStart = 0
-local flightTracked = 0
+local flightQuestChoice = 0
 ---@type fun()[]
 local routeListeners = {}
 
@@ -770,7 +784,7 @@ local function BuildRoute()
 		player = player,
 		completed = world.completed,
 		log = log,
-		prefs = prefs,
+		prefs = ns.QuestieOptions.PlanningPrefs(prefs),
 		held = held,
 		mapName = state.MapName,
 		instanceName = state.InstanceName,
@@ -1152,7 +1166,7 @@ local function StepRebuild()
 			return
 		end
 		flightStart = invalidations
-		flightTracked = ns.Shown.TrackedRevision()
+		flightQuestChoice = ns.Shown.QuestRevision()
 		rebuildCo = coroutine.create(BuildRoute)
 	end
 	local started = debugprofilestop()
@@ -1179,9 +1193,9 @@ local function StepRebuild()
 		return
 	end
 	rebuildCo = nil
-	-- An explicit tracked choice landed while this build ran: its result starts from the retired route. Drop it
+	-- An explicit quest choice landed while this build ran: its result starts from the retired route. Drop it
 	-- and build again, so no stale head is committed or starts guidance. The next build captures the new choice.
-	if ns.Shown.TrackedRevision() ~= flightTracked then
+	if ns.Shown.QuestRevision() ~= flightQuestChoice then
 		dirty, fullDue, pendingRebuild = true, true, true
 		C_Timer.After(0, StepRebuild)
 		return
@@ -1189,6 +1203,11 @@ local function StepRebuild()
 	CommitRoute(shown, full, world)
 	pendingRebuild = false
 	FinishRebuild()
+	-- A Questie menu pick waits for the complete plan containing its edit.
+	-- A combat refresh can only remove stops from the previous plan.
+	if invalidations == flightStart and not InCombatLockdown() then
+		ns.QuestieOptions.RouteBuilt(shown)
+	end
 	-- A listener that invalidated during FinishRebuild's notify already set `pendingRebuild` and queued its own step,
 	-- so only queue one here when nothing else has. Without the guard two chains would resume the same coroutine,
 	-- giving a spurious extra notification and rebuild frames that run several slices.

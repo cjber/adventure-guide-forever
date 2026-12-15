@@ -16,7 +16,7 @@ ns.Shown = Shown
 ---@type table<string, true>
 local forget = {}
 local releaseHeld = false
-local trackedRevision = 0
+local questRevision = 0
 
 ---@param journey string
 ---@param release? boolean let go of the held step on that build too
@@ -27,15 +27,15 @@ function Shown.Forget(journey, release)
 	end
 end
 
--- Every explicit choice that enters or leaves My tracked quests bumps this, so a build that started under the old
--- choice cannot commit its steps or start its guidance.
-function Shown.TrackedChoice()
-	trackedRevision = trackedRevision + 1
+-- Entering or leaving My tracked quests, or changing a Questie menu selection,
+-- retires any sliced build that began with the previous choice.
+function Shown.QuestChoice()
+	questRevision = questRevision + 1
 end
 
 ---@return integer
-function Shown.TrackedRevision()
-	return trackedRevision
+function Shown.QuestRevision()
+	return questRevision
 end
 
 -- The player's saved order, merged into each card it names; the head's "you're here" and the card's hub line follow

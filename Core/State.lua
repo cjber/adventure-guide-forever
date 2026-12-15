@@ -810,6 +810,7 @@ local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("QUEST_LOG_UPDATE")
 events:RegisterEvent("QUEST_TURNED_IN")
+events:RegisterEvent("QUEST_REMOVED")
 events:RegisterEvent("PLAYER_LEVEL_UP")
 events:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 -- A skill rank or a standing changed: skill- and reputation-gated quests may open or close (GatesMoved).
@@ -932,6 +933,16 @@ local function OnEvent(_, event, arg, isReloadingUI)
 		-- A timer's cached deadline is rebuilt from the client's elapsed after the screen; a shot still queued for
 		-- the old set is superseded by the fresh arming.
 		questTimers, armedDeadline = {}, nil
+	end
+	if (event == "QUEST_REMOVED" or event == "QUEST_TURNED_IN") and type(arg) == "number" then
+		ns.QuestieOptions.ForgetRequest(arg)
+		local routes = ns.Prefs().questRoutes
+		for key, ids in pairs(routes) do
+			ids[arg] = nil
+			if not next(ids) then
+				routes[key] = nil
+			end
+		end
 	end
 	if event == "QUEST_TURNED_IN" then
 		ns.Sound.ClientEvent()

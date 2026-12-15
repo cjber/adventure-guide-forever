@@ -78,6 +78,13 @@ ns.L = {
 	TURNINS_REASON = "Hand in completed quests, without picking up more",
 	-- My tracked quests (#772): exactly the quests the player has tracked, in the route's order, ready hand-ins
 	-- included.
+	QUESTIE_NO_ROUTE = "No route is available for that quest.",
+	QUESTIE_REMOVE_SELECTION = "Remove from my selected quests",
+	QUESTIE_ADD_TO_ROUTE = "Add to Adventure Guide route",
+	QUESTIE_ROUTE_SELECTED = "Route in My selected quests",
+	JOURNEY_SELECTED = "My selected quests",
+	SELECTED_QUESTS_ONE = "1 selected quest",
+	SELECTED_QUESTS = "%d selected quests",
 	JOURNEY_TRACKED = "My tracked quests",
 	TRACKED_QUESTS = "%d tracked quests",
 	TRACKED_QUESTS_ONE = "1 tracked quest",

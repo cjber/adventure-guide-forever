@@ -604,6 +604,13 @@ local function Consider(lap, walk, choice, step, anchor, cost, kind)
 			and Cost(anchor.pos, at(step)) <= LAP_YARDS / 2
 		pref = held and held - 6000000 or (pin and -5000000 or (lead and -4000000 or (same and -3000000 or 0)))
 	end
+	-- Explicitly requested log stops enter the bounded lap before incidental
+	-- quest suggestions. A visit back must still wait for its work to be done.
+	if
+		kind ~= "close" and (step --[[@as AGFStep]]).chosenQuest
+	then
+		pref = -math.huge
+	end
 	-- A visit back is a ready hand-in, and a stop keeps its own quests' tier (Model.StopTier).
 	local map = kind == "close" and anchor.place.map or step.map
 	local tier = 0
@@ -1106,6 +1113,17 @@ local function CommitLap(lap)
 			end
 		end
 	end
+	-- Stabilising a zone can return an explicit stop to the end of a full
+	-- suggestion window. Each promotion gets the existing dependency checks.
+	if lap.hasChosenQuests then
+		local before = route
+		for index = #before, Model.MAX_STEPS + 1, -1 do
+			local stop = before[index]
+			if stop.chosenQuest then
+				route = Front(valid, route, stop)
+			end
+		end
+	end
 	-- An expiring quest can lead even a held step.
 	route = LeadUrgent(route, log, valid)
 	if planned then
@@ -1318,6 +1336,7 @@ local function Laps(data, player, completed, log, candidates, plan, prefs, mapNa
 		ranked = {},
 		skipped = skipped,
 		pinned = pinned,
+		hasChosenQuests = prefs.questRoutes and prefs.questRoutes[card] ~= nil,
 		where = where,
 		towns = towns,
 		others = others,

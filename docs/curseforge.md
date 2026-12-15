@@ -44,7 +44,7 @@ These images are generated previews of the guide UI.
 - **Your route.** Ready hand-ins come first, towns group their givers into checklists, and a quest missing from its giver's list drops off with a line in chat.
 - **Where to do objectives.** A camp with mobs 3 or more levels above you gives way to a lower one. *Next spot* moves the arrow to another camp, even where you stand.
 - **Search.** Search puts the best match first, with each quest's requirements and, for a locked one, the first quest in its chain you can take.
-- **Your say.** Drag steps, use their menu or pick *Move this step* and click where it goes; moves that break quest order are greyed out. Stop and Back to suggested order lead the cog. Skip a step, hide a journey or rule out a quest. The guide never abandons quests for you. Map marks are off by default.
+- **Your say.** Right-click a quest title in Questie's tracker to add its objectives and hand-in to your route. Drag steps, use their menu or pick *Move this step* and click where it goes; moves that break quest order are greyed out. Stop and Back to suggested order lead the cog. Skip a step, hide a journey or rule out a quest. The guide never abandons quests for you. Map marks are off by default.
 
 Forever's new quests are only considered once they are in your log, and a missing location stays missing. This is not a complete levelling walkthrough.
 
