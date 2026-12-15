@@ -60,8 +60,8 @@ assert(ns.Route().journey == "selected", "the first click starts the manual jour
 assert(OnRoute(843) and not OnRoute(845) and not OnRoute(850), "only chosen objectives")
 Click(845, ns.L.QUESTIE_ADD_TO_ROUTE)
 assert(OnRoute(843) and OnRoute(845) and not OnRoute(850), "another click adds a turn-in")
-Click(845, ns.L.QUESTIE_ADD_TO_ROUTE)
-assert(OnRoute(843) and OnRoute(845), "adding the same quest twice never removes it")
+Click(845, ns.L.QUESTIE_REMOVE_SELECTION)
+assert(OnRoute(843) and not OnRoute(845), "undoing a choice keeps the other quest")
 
 -- An unknown, unplaced quest cannot take over guidance from a working route.
 table.insert(log, { id = 987654, title = "Unknown quest", level = 18, complete = false })
@@ -72,17 +72,26 @@ assert(ns.CurrentJourney().key == "selected" and OnRoute(843), "unplaced selecti
 assert(not ns.Prefs().questRoutes.selected[987654], "failed selection leaves no stored quest")
 
 local stale = Menu(850)[2]
-ns.Choose("carry", true)
+ns.Choose("zone:1413", true)
 h.flush()
 stale.func()
 assert(not ns.Prefs().questRoutes.selected[850], "an old menu cannot edit another journey")
 Click(850, ns.L.QUESTIE_ADD_TO_ROUTE)
-assert(ns.Route().journey == "carry" and OnRoute(850), "compatible journey stays active")
+assert(ns.Route().journey == "zone:1413" and OnRoute(850), "compatible journey stays active")
+-- A native hand-in on another map is outside this zone until explicitly added.
+log[1].map = 1445
+h.fire("QUEST_LOG_UPDATE")
+h.flush()
+assert(not OnRoute(845), "the zone normally leaves this hand-in out")
+Click(845, ns.L.QUESTIE_ADD_TO_ROUTE)
+assert(ns.Route().journey == "zone:1413" and OnRoute(845), "foreign hand-in joins the existing zone route")
+Click(845, ns.L.QUESTIE_REMOVE_SELECTION)
+assert(not OnRoute(845), "removing the selection restores the zone policy")
 local abandoned = Menu(850)[2]
 table.remove(log, 3)
 h.fire("QUEST_REMOVED", 850)
 abandoned.func()
 h.flush()
-assert(not (ns.Prefs().questRoutes.carry or {})[850], "abandoned quest cannot return from a stale menu")
+assert(not (ns.Prefs().questRoutes["zone:1413"] or {})[850], "abandoned quest cannot return from a stale menu")
 assert(#h.errors == 0, table.concat(h.errors, "\n"))
 print("Questie tracker quest selection passed")

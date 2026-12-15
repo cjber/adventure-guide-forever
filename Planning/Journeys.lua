@@ -631,9 +631,13 @@ local function Pickups(
 	for _, step in ipairs(TrainerSteps(data, player, prefs, key)) do
 		candidates[#candidates + 1] = step
 	end
+	local selected = prefs.questRoutes and prefs.questRoutes[key]
 	for _, step in ipairs(candidates) do
 		for _, id in ipairs(step.quests) do
 			lead = id == leadID and step or lead
+			if selected and selected[id] then
+				step.chosenQuest = true
+			end
 		end
 	end
 	local steps = laps

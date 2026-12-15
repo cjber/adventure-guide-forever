@@ -142,6 +142,7 @@ L["JOURNEY_CARRY"] = "Nettoyer mon journal"
 L["JOURNEY_TURNINS"] = "Rendre les quêtes uniquement" -- mt
 L["TURNINS_REASON"] = "Rendez les quêtes terminées sans en accepter de nouvelles" -- mt
 L["QUESTIE_NO_ROUTE"] = "Aucun itinéraire disponible pour cette quête." -- mt
+L["QUESTIE_REMOVE_SELECTION"] = "Retirer de mes quêtes sélectionnées" -- mt
 L["QUESTIE_ADD_TO_ROUTE"] = "Ajouter à l’itinéraire d’Adventure Guide" -- mt
 L["QUESTIE_ROUTE_SELECTED"] = "Suivre dans Mes quêtes sélectionnées" -- mt
 L["JOURNEY_SELECTED"] = "Mes quêtes sélectionnées" -- mt

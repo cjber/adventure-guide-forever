@@ -280,7 +280,7 @@ local function Build(data, player, completed, log, candidates, prefs, mapName, l
 	end
 	-- Explicit destinations reserve their place in the step budget; Order still places them by travel cost.
 	for _, step in ipairs(pool) do
-		if step.chosenTrainer and #selected < Model.MAX_STEPS - 1 then
+		if (step.chosenTrainer or step.chosenQuest) and not chosen[step] and #selected < Model.MAX_STEPS - 1 then
 			Take(step)
 		end
 	end

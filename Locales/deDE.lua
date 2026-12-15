@@ -143,6 +143,7 @@ L["JOURNEY_CARRY"] = "Log aufräumen"
 L["JOURNEY_TURNINS"] = "Nur Questabgaben" -- mt
 L["TURNINS_REASON"] = "Schließt fertige Quests ab, ohne weitere anzunehmen" -- mt
 L["QUESTIE_NO_ROUTE"] = "Für diese Quest ist keine Route verfügbar." -- mt
+L["QUESTIE_REMOVE_SELECTION"] = "Aus meinen ausgewählten Quests entfernen" -- mt
 L["QUESTIE_ADD_TO_ROUTE"] = "Zur Route von Adventure Guide hinzufügen" -- mt
 L["QUESTIE_ROUTE_SELECTED"] = "Mit „Meine ausgewählten Quests“ planen" -- mt
 L["JOURNEY_SELECTED"] = "Meine ausgewählten Quests" -- mt

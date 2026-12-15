@@ -290,6 +290,7 @@
 ---@field finish? string the town key ("town:<hub>") of the quest's hand-in, when the data has one
 
 ---@class AGFStep
+---@field chosenQuest? boolean a held quest the player explicitly added to this zone journey
 ---@field chosenTrainer? boolean explicitly chosen destination, independent of automatic training suggestions
 ---@field rxpIndex? integer
 ---@field rxpSummary? string a RestedXP step in one line: its title, else its first line (#903)
@@ -856,6 +857,7 @@
 ---@field JOURNEY_SELECTED string
 ---@field SELECTED_QUESTS string
 ---@field SELECTED_QUESTS_ONE string
+---@field QUESTIE_REMOVE_SELECTION string
 ---@field QUESTIE_NO_ROUTE string
 ---@field QUESTIE_ADD_TO_ROUTE string
 ---@field QUESTIE_ROUTE_SELECTED string
@@ -1825,6 +1827,7 @@
 ---@field ranked table<integer, integer> each quest's first place in the committed order among its work's areas
 ---@field skipped table<string, boolean>
 ---@field pinned table<integer, boolean>
+---@field hasChosenQuests? boolean the card has explicit log quest selections
 ---@field where table<table, AGFPosition|false>
 ---@field at fun(place: table): AGFPosition?
 ---@field towns AGFStep[]

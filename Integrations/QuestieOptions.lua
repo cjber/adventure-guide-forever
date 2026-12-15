@@ -57,6 +57,15 @@ local menuHooked = false
 ---@type {from: string?, key: string, ids: table<integer, boolean>}?
 local request
 
+-- Only a zone card can add an out-of-zone log quest to its membership. Carry
+-- already holds the entire log; My tracked quests belongs to the native watches.
+---@param prefs AGFPrefs
+---@return string
+local function RouteKey(prefs)
+	local key = prefs.journey
+	return (key and prefs.quests and key:match("^zone:%d+$") and key) or "selected"
+end
+
 ---@param route AGFRoute
 function QuestieOptions.RouteBuilt(route)
 	local asked = request
@@ -65,7 +74,7 @@ function QuestieOptions.RouteBuilt(route)
 	end
 	request = nil
 	local prefs = ns.Prefs()
-	if prefs.journey ~= asked.from then
+	if prefs.journey ~= asked.from or RouteKey(prefs) ~= asked.key then
 		return
 	end
 	local placed = {}
@@ -115,32 +124,61 @@ local function AddRouteEntry(entries, quest)
 	if type(id) ~= "number" or not C_QuestLog.IsOnQuest(id) then
 		return
 	end
-	local active = ns.Prefs().journey
-	local extend = active == "carry" or (active and active:match("^zone:%d+$") and ns.Prefs().quests)
-	local key = extend and active or "selected"
-	---@cast key string
-	entries[#entries + 1] = {
-		text = (extend or active == "selected") and ns.L.QUESTIE_ADD_TO_ROUTE or ns.L.QUESTIE_ROUTE_SELECTED,
-		func = function()
-			local prefs = ns.Prefs()
-			-- A queued menu can outlive the quest or the journey the player meant to extend.
-			if not C_QuestLog.IsOnQuest(id) or prefs.journey ~= active then
-				return
-			end
-			local ids = prefs.questRoutes[key] or {}
-			if not request or request.from ~= active or request.key ~= key then
-				request = { from = active, key = key, ids = {} }
-			end
-			if request.ids[id] == nil then
-				request.ids[id] = not ids[id]
-			end
-			ids[id] = true
-			prefs.questRoutes[key] = ids
-			prefs.notInterested["quest:" .. id] = nil
-			prefs.notInterested[key] = nil
-			ns.Invalidate()
-		end,
-	}
+	local prefs = ns.Prefs()
+	local active, key = prefs.journey, RouteKey(prefs)
+	-- The open menu names its destination. A change of quest, journey or zone
+	-- filter before the click must not redirect either action to another route.
+	local function Current()
+		return C_QuestLog.IsOnQuest(id) and prefs.journey == active and RouteKey(prefs) == key
+	end
+	local selected = prefs.questRoutes[key] and prefs.questRoutes[key][id]
+	if not selected or active ~= key then
+		entries[#entries + 1] = {
+			text = active == key and ns.L.QUESTIE_ADD_TO_ROUTE or ns.L.QUESTIE_ROUTE_SELECTED,
+			func = function()
+				if not Current() then
+					return
+				end
+				local ids = prefs.questRoutes[key] or {}
+				if not request or request.from ~= active or request.key ~= key then
+					request = { from = active, key = key, ids = {} }
+				end
+				if request.ids[id] == nil then
+					request.ids[id] = not ids[id]
+				end
+				ids[id] = true
+				prefs.questRoutes[key] = ids
+				prefs.notInterested["quest:" .. id] = nil
+				prefs.notInterested[key] = nil
+				ns.Invalidate()
+			end,
+		}
+	end
+	if selected then
+		entries[#entries + 1] = {
+			text = ns.L.QUESTIE_REMOVE_SELECTION,
+			func = function()
+				if not Current() then
+					return
+				end
+				local ids = prefs.questRoutes[key]
+				if not ids or not ids[id] then
+					return
+				end
+				ids[id] = nil
+				if not next(ids) then
+					prefs.questRoutes[key] = nil
+				end
+				if request and request.key == key then
+					request.ids[id] = nil
+					if not next(request.ids) then
+						request = nil
+					end
+				end
+				ns.Invalidate()
+			end,
+		}
+	end
 end
 
 local function HookRouteEntry()
