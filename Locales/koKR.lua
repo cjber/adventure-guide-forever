@@ -144,6 +144,7 @@ L["JOURNEY_CALLING"] = "당신의 소명"
 L["JOURNEY_CARRY"] = "내 퀘스트 목록 정리"
 L["JOURNEY_TURNINS"] = "완료한 퀘스트만 반납" -- mt
 L["TURNINS_REASON"] = "새 퀘스트를 받지 않고 완료한 퀘스트를 반납합니다" -- mt
+L["QUESTIE_NO_ROUTE"] = "해당 퀘스트의 경로를 찾을 수 없습니다." -- mt
 L["QUESTIE_ADD_TO_ROUTE"] = "Adventure Guide 경로에 추가" -- mt
 L["QUESTIE_ROUTE_SELECTED"] = "내가 선택한 퀘스트 경로로 안내" -- mt
 L["JOURNEY_SELECTED"] = "내가 선택한 퀘스트" -- mt

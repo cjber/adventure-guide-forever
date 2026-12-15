@@ -48,6 +48,13 @@ local function OnRoute(id)
 end
 
 assert(#Menu(999999) == 1, "no route action for an absent quest")
+-- A plan started before the click must not finish by discarding the player's new selection.
+h.MovePlayer(1445, 0.518, 0.53)
+h.fire("ZONE_CHANGED_NEW_AREA")
+h.clockStep = 1
+h.tick()
+h.tick()
+assert(not ns.RouteSettled(), "planner is still building the previous zone")
 Click(843, ns.L.QUESTIE_ROUTE_SELECTED)
 assert(ns.Route().journey == "selected", "the first click starts the manual journey")
 assert(OnRoute(843) and not OnRoute(845) and not OnRoute(850), "only chosen objectives")
@@ -55,6 +62,14 @@ Click(845, ns.L.QUESTIE_ADD_TO_ROUTE)
 assert(OnRoute(843) and OnRoute(845) and not OnRoute(850), "another click adds a turn-in")
 Click(845, ns.L.QUESTIE_ADD_TO_ROUTE)
 assert(OnRoute(843) and OnRoute(845), "adding the same quest twice never removes it")
+
+-- An unknown, unplaced quest cannot take over guidance from a working route.
+table.insert(log, { id = 987654, title = "Unknown quest", level = 18, complete = false })
+h.fire("QUEST_LOG_UPDATE")
+h.flush()
+Click(987654, ns.L.QUESTIE_ADD_TO_ROUTE)
+assert(ns.CurrentJourney().key == "selected" and OnRoute(843), "unplaced selection preserves guidance")
+assert(not ns.Prefs().questRoutes.selected[987654], "failed selection leaves no stored quest")
 
 local stale = Menu(850)[2]
 ns.Choose("carry", true)

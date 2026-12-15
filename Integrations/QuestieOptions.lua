@@ -52,6 +52,62 @@ end
 -- is called once per quest, even when Questie has no matching objective locations.
 local menuHooked = false
 
+-- A click submits the IDs to the planner before changing guidance. Its settled
+-- route is authoritative about the level ceiling, skips, locations and filters.
+---@type {from: string?, key: string, ids: table<integer, boolean>}?
+local request
+
+---@param route AGFRoute
+function QuestieOptions.RouteBuilt(route)
+	local asked = request
+	if not asked then
+		return
+	end
+	request = nil
+	local prefs = ns.Prefs()
+	if prefs.journey ~= asked.from then
+		return
+	end
+	local placed = {}
+	for _, card in ipairs(route.journeys) do
+		if card.key == asked.key then
+			for _, step in ipairs(card.steps) do
+				for _, id in ipairs(ns.LogQuests(step)) do
+					placed[id] = true
+				end
+			end
+			break
+		end
+	end
+	local start, missing = false, false
+	local selected = prefs.questRoutes[asked.key]
+	for id, fresh in pairs(asked.ids) do
+		if selected and selected[id] and C_QuestLog.IsOnQuest(id) then
+			if placed[id] then
+				start = true
+			else
+				missing = true
+				if fresh then
+					selected[id] = nil
+				end
+			end
+		end
+	end
+	if selected and not next(selected) then
+		prefs.questRoutes[asked.key] = nil
+	end
+	if missing then
+		ns.Print(ns.L.QUESTIE_NO_ROUTE)
+	end
+	if start then
+		-- Resume on the rebuild with this choice. Re-sending also updates the
+		-- remaining stops when the active route keeps its current head.
+		ns.Choose(asked.key, true)
+	elseif missing then
+		ns.Invalidate()
+	end
+end
+
 ---@param entries {text: string, func: fun()}[]
 ---@param quest {Id: integer}
 local function AddRouteEntry(entries, quest)
@@ -72,13 +128,17 @@ local function AddRouteEntry(entries, quest)
 				return
 			end
 			local ids = prefs.questRoutes[key] or {}
+			if not request or request.from ~= active or request.key ~= key then
+				request = { from = active, key = key, ids = {} }
+			end
+			if request.ids[id] == nil then
+				request.ids[id] = not ids[id]
+			end
 			ids[id] = true
 			prefs.questRoutes[key] = ids
 			prefs.notInterested["quest:" .. id] = nil
 			prefs.notInterested[key] = nil
-			-- Start on the rebuild that contains the new stop, including when a
-			-- journey already runs. Its unchanged head alone would not resend a route.
-			ns.Choose(key, true)
+			ns.Invalidate()
 		end,
 	}
 end

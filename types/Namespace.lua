@@ -856,6 +856,7 @@
 ---@field JOURNEY_SELECTED string
 ---@field SELECTED_QUESTS string
 ---@field SELECTED_QUESTS_ONE string
+---@field QUESTIE_NO_ROUTE string
 ---@field QUESTIE_ADD_TO_ROUTE string
 ---@field QUESTIE_ROUTE_SELECTED string
 ---@field JOURNEY_TRACKED string the My tracked quests card's title

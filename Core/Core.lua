@@ -1203,6 +1203,11 @@ local function StepRebuild()
 	CommitRoute(shown, full, world)
 	pendingRebuild = false
 	FinishRebuild()
+	-- A Questie menu pick waits for the complete plan containing its edit.
+	-- A combat refresh can only remove stops from the previous plan.
+	if invalidations == flightStart and not InCombatLockdown() then
+		ns.QuestieOptions.RouteBuilt(shown)
+	end
 	-- A listener that invalidated during FinishRebuild's notify already set `pendingRebuild` and queued its own step,
 	-- so only queue one here when nothing else has. Without the guard two chains would resume the same coroutine,
 	-- giving a spurious extra notification and rebuild frames that run several slices.

@@ -151,6 +151,7 @@ L["JOURNEY_CALLING"] = "Ваше призвание"
 L["JOURNEY_CARRY"] = "Очистить журнал"
 L["JOURNEY_TURNINS"] = "Только сдача заданий" -- mt
 L["TURNINS_REASON"] = "Сдайте выполненные задания, не принимая новых" -- mt
+L["QUESTIE_NO_ROUTE"] = "Для этого задания нет доступного маршрута." -- mt
 L["QUESTIE_ADD_TO_ROUTE"] = "Добавить в маршрут Adventure Guide" -- mt
 L["QUESTIE_ROUTE_SELECTED"] = "Включить в маршрут «Мои выбранные задания»" -- mt
 L["JOURNEY_SELECTED"] = "Мои выбранные задания" -- mt

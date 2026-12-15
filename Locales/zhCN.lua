@@ -136,6 +136,7 @@ L["JOURNEY_CALLING"] = "你的使命" -- mt
 L["JOURNEY_CARRY"] = "整理任务日志" -- mt
 L["JOURNEY_TURNINS"] = "仅交任务" -- mt
 L["TURNINS_REASON"] = "交付已完成的任务，不接取新任务" -- mt
+L["QUESTIE_NO_ROUTE"] = "该任务没有可用的路线。" -- mt
 L["QUESTIE_ADD_TO_ROUTE"] = "添加到 Adventure Guide 路线" -- mt
 L["QUESTIE_ROUTE_SELECTED"] = "使用“我选择的任务”规划路线" -- mt
 L["JOURNEY_SELECTED"] = "我选择的任务" -- mt

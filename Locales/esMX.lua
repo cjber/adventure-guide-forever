@@ -141,6 +141,7 @@ L["JOURNEY_CALLING"] = "Tu vocación"
 L["JOURNEY_CARRY"] = "Limpiar mi registro"
 L["JOURNEY_TURNINS"] = "Solo entregas" -- mt
 L["TURNINS_REASON"] = "Entrega misiones completadas sin aceptar más" -- mt
+L["QUESTIE_NO_ROUTE"] = "No hay una ruta disponible para esa misión." -- mt
 L["QUESTIE_ADD_TO_ROUTE"] = "Agregar a la ruta de Adventure Guide" -- mt
 L["QUESTIE_ROUTE_SELECTED"] = "Seguir en Mis misiones seleccionadas" -- mt
 L["JOURNEY_SELECTED"] = "Mis misiones seleccionadas" -- mt
