@@ -154,7 +154,19 @@ end
 -- A quest can still appear in a future outline or dungeon chain after its cutoff only if it is already held.
 function Model.Remaining(quest, id, completed, log)
 	local cutoff = quest.availableUntilCompleted
-	return not completed[id] and (log[id] ~= nil or not cutoff or not completed[cutoff])
+	local parent = quest.parentQuest
+	return not completed[id]
+		and (
+			log[id] ~= nil
+			or ((not cutoff or not completed[cutoff]) and (not parent or log[parent] ~= nil or not completed[parent]))
+		)
+end
+
+-- Either a dedicated cutoff or an active parent can close a pickup during the current route.
+function Model.PickupClosed(quest, handed)
+	return (quest.availableUntilCompleted and handed[quest.availableUntilCompleted])
+		or (quest.parentQuest and handed[quest.parentQuest])
+		or false
 end
 
 -- Whether the player could ever take `quest`: it is open to their character, and the data places its start. The
@@ -1124,7 +1136,11 @@ function Model.ChainStart(data, player, completed, log, questID)
 			return nil
 		end
 		seen[id] = true
-		for _, list in ipairs({ quest.pre or NONE, quest.preAny or NONE }) do
+		for _, list in ipairs({
+			quest.pre or NONE,
+			quest.preAny or NONE,
+			quest.parentQuest and { quest.parentQuest } or NONE,
+		}) do
 			for _, pre in ipairs(list) do
 				if not completed[pre] and not log[pre] then
 					local found = Start(pre, depth + 1)

@@ -782,8 +782,11 @@ local function Verify(lap, steps)
 			end)
 			for _, id in ipairs(order) do
 				owed = owed - (picked[id] and 1 or 0)
-				local cutoff = lap.data.quests[id].availableUntilCompleted
-				if left + (picked[id] and 0 or owed) < cap and not have[id] and not (cutoff and handed[cutoff]) then
+				if
+					left + (picked[id] and 0 or owed) < cap
+					and not have[id]
+					and not Model.PickupClosed(lap.data.quests[id], handed)
+				then
 					pickups[#pickups + 1], have[id], left = id, true, left + 1
 				end
 			end
@@ -834,7 +837,8 @@ local function ResolveVisits(lap, route, into)
 			for _, id in ipairs(b.handins) do
 				apart = apart or a.spots[id] ~= nil
 				for _, pickup in ipairs(a.pickups) do
-					apart = apart or lap.data.quests[pickup].availableUntilCompleted == id
+					local quest = lap.data.quests[pickup]
+					apart = apart or quest.availableUntilCompleted == id or quest.parentQuest == id
 				end
 			end
 			if not apart then

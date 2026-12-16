@@ -40,8 +40,9 @@ function Order.Dependencies(data, steps)
 	for id, index in pairs(pickups) do
 		Before(index, hands[id])
 		local quest = quests[id]
-		if quest and quest.availableUntilCompleted then
+		if quest then
 			Before(index, hands[quest.availableUntilCompleted])
+			Before(index, hands[quest.parentQuest])
 		end
 	end
 	return edges

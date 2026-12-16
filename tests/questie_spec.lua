@@ -560,7 +560,15 @@ equal(
 	true,
 	"active parent opens child"
 )
+linked.ns.Data.quests[900010].provider = nil
+equal(parentModel.ChainStart(parentData, player, beforeParent, {}, 900014), 900010, "chain search locates the parent")
 beforeParent[900010] = true
+equal(
+	parentModel.Remaining(parentData.quests[900014], 900014, beforeParent, {}),
+	false,
+	"parent hand-in closes outline"
+)
+equal(parentModel.PickupClosed(parentData.quests[900014], beforeParent), true, "parent hand-in closes route pickup")
 equal(parentModel.Eligible(parentData, player, beforeParent, {}, 900014), false, "parent hand-in closes child")
 local lone = linked.ns.Data.quests[900010]
 equal(lone.pre and lone.pre[1], 900001, "a lone preQuestSingle is the required quest")
