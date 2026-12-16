@@ -151,11 +151,12 @@ class RefreshPins(unittest.TestCase):
         builds = dict(BUILDS, wowf=[{"version": "1.60.1.71427"}], wow_classic_beta=[{"version": "1.60.2.71347"}])
         payload = json.dumps(builds).encode()
         with (
-            mock.patch("urllib.request.urlopen", side_effect=lambda *args, **kwargs: io.BytesIO(payload)),
+            mock.patch("urllib.request.urlopen", return_value=io.BytesIO(payload)) as fetch,
             mock.patch.object(refresh_pins.gen_quests, "BUILD", "1.60.1.71346"),
             mock.patch.object(refresh_pins.diff_forever, "ERA", "1.15.9.69722"),
         ):
             live, era = refresh_pins.build_pins()
+        fetch.assert_called_once()
         self.assertEqual(live[-1], "1.60.1.71427")
         self.assertEqual(era[-1], "1.15.9.70003")
 

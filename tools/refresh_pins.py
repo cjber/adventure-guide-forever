@@ -36,7 +36,7 @@ def latest_era(builds, pinned):
 
 def fetch_builds():
     request = urllib.request.Request(
-        "https://wago.tools/api/builds", headers={"User-Agent": "AdventureGuideForever/1.0"}
+        latest_build.BUILDS_URL, headers={"User-Agent": "AdventureGuideForever/1.0"}
     )
     with urllib.request.urlopen(request, timeout=60) as response:
         return json.load(response)
@@ -185,10 +185,11 @@ def pin(text, name, value):
 
 
 def build_pins():
-    live = latest_build.latest("AdventureGuideForever/1.0")
+    builds = fetch_builds()
+    live = latest_build.select(builds)
     return (
         ("gen_quests.py", "BUILD", gen_quests.BUILD, max(live, gen_quests.BUILD, key=latest_build.version_key)),
-        ("diff_forever.py", "ERA", diff_forever.ERA, latest_era(fetch_builds(), diff_forever.ERA)),
+        ("diff_forever.py", "ERA", diff_forever.ERA, latest_era(builds, diff_forever.ERA)),
     )
 
 
