@@ -624,6 +624,8 @@ local function WhyText(data, key, arg, names)
 		return L.WHY_ONE_OF:format(table.concat(titles, L.LIST_SEPARATOR))
 	elseif key == "group" then
 		return L.WHY_CHOSE:format(Title(data, arg, names))
+	elseif key == "parentQuest" then
+		return L.WHY_ACTIVE_PARENT:format(Title(data, arg, names))
 	elseif key == "availableUntilCompleted" then
 		return L.WHY_UNTIL_COMPLETED:format(Title(data, arg, names))
 	elseif key == "breadcrumb" then
@@ -697,6 +699,10 @@ local function Check(data, player, completed, log, id, groups, lines, names)
 		if not Line(data, lines, met, "classes", quest.classes, names) then
 			return false
 		end
+	end
+	local parent = quest.parentQuest
+	if parent and not Line(data, lines, log[parent] ~= nil, "parentQuest", parent, names) then
+		return false
 	end
 	local cutoff = quest.availableUntilCompleted
 	if cutoff and not Line(data, lines, not completed[cutoff], "availableUntilCompleted", cutoff, names) then
@@ -780,6 +786,7 @@ local function SimpleOpen(quest, player, completed, log, id)
 		and not quest.preAny
 		and not quest.group
 		and not quest.breadcrumb
+		and not quest.parentQuest
 		and not quest.availableUntilCompleted
 		and not (player.notOffered and player.notOffered[id] == player.level)
 end

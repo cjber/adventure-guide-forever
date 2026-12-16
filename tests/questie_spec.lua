@@ -551,6 +551,17 @@ equal(linked.ns.QuestieStatus.state, "questie", "prerequisite build ready")
 equal(linked.ns.Data.quests[900014].pre[1], 900001, "a child needs the prerequisite that unlocked its parent")
 equal(linked.ns.Data.quests[94316].start, nil, "the writ has no actionable NPC pickup")
 equal(linked.ns.Data.quests[94316].finish.npc, 8379, "Xylem remains the writ destination")
+linked.ns.Data.quests[900014].provider = nil
+local parentModel, parentData = linked.ns.Model, linked.ns.Data
+local beforeParent = { [900001] = true }
+equal(parentModel.Eligible(parentData, player, beforeParent, {}, 900014), false, "child waits for parent pickup")
+equal(
+	parentModel.Eligible(parentData, player, beforeParent, { [900010] = {} }, 900014),
+	true,
+	"active parent opens child"
+)
+beforeParent[900010] = true
+equal(parentModel.Eligible(parentData, player, beforeParent, {}, 900014), false, "parent hand-in closes child")
 local lone = linked.ns.Data.quests[900010]
 equal(lone.pre and lone.pre[1], 900001, "a lone preQuestSingle is the required quest")
 equal(lone.preAny, nil, "a lone preQuestSingle leaves no any-of set")
