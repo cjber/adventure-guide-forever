@@ -21,7 +21,7 @@ Questie draws the quest markers; the guide adds route rings. With RestedXP insta
 - **Quest data comes from the QuestieDB addon.** Without QuestieDB installed there are no quests to route, and a quest that is new or changed in WoW: Forever can be missing, or have the wrong prerequisites, until QuestieDB's data catches up.
 - **The game does not tell an addon what a quest giver offers until you talk to them.** The guide can send you to a giver who has nothing for you. Once you talk to them, it drops that quest from the route.
 - **Some stops have no known place.** QuestieDB has no location for some quests and books, so they show as text, with no waypoint or map pin.
-- **Sync only shares quests with party members who run the guide.** For anyone else, the guide sees only the quests in your own log that they also have, not their finished quests or quests you have not taken.
+- **Party quests come only from what your client shows.** In a party, the guide sees which of the quests in your own log a party member also has. It never asks other players for anything and sends nothing to them, so it cannot see their finished quests or quests you have not taken.
 
 <p align="center"><img src="https://raw.githubusercontent.com/cjber/adventure-guide-forever/main/docs/screenshots/spf_map.png" width="640" alt="The Barrens story chosen: the journey card, its numbered stops and Shortest Path's route from the first"></p>
 
@@ -37,16 +37,16 @@ Questie draws the quest markers; the guide adds route rings. With RestedXP insta
 
 ## Features
 
-- **Zone stories.** Each zone's quest chains read as chapters, such as *Chapter 3 of 7*, on the journey card, the map and the tracker, without naming later quests. Finishing a story shows a short popup, once per character, then moves on to the next zone for your level.
-- **Journeys.** Pick a journey on the map: follow a zone's story, find nearby zones for your level, take class quests or tidy your log. Each journey explains why it fits.
+- **Zone stories.** Each zone's quest chains read as chapters, such as *Chapter 3 of 7*, on the journey card, the map and the tracker, without naming later quests. Finishing a story shows a short popup, once per character.
+- **Journeys.** Pick a journey on the map: follow a zone's story, find nearby zones for your level, take class quests or tidy your log.
 - **Library books.** A Library books journey gathers the books in your faction's territory and the contested zones, then ends at the librarian who takes them.
 - **Play together.** In a party, steps for quests a party member also has count as a little nearer, so you tend to do them together. The guide reads this from your own client and sends nothing to anyone.
 - **Dungeons.** Read a dungeon's quests and prerequisites, then visit its givers as a numbered route. Right-click a dungeon card for [AtlasLoot Classic Forever](https://www.curseforge.com/wow/addons/atlasloot-forever) bosses, drops and item tooltips.
-- **A route walked for you.** Choose a journey and Shortest Path Forever takes each stop in order, on foot, by flight or by boat, with its minutes on the card. Its tracker sits above Shortest Path's directions.
+- **A route walked for you.** Choose a journey and Shortest Path Forever takes each stop in order, on foot, by flight or by boat, with its minutes on the card.
 - **Quests in your log.** Finishes what you already carry so the log empties instead of growing. Ready hand-ins come first, and towns group their givers into checklists.
 - **Where to do objectives.** A camp with mobs 3 or more levels above you gives way to a lower one. *Next spot* in the step's menu moves the arrow to another camp, even where you stand.
-- **Search.** Search puts the best match first and shows which requirements you meet. For a locked quest it names the earliest quest in its chain you can take, and a shift-click adds that one.
-- **Your say.** Skip a step until your next reload, hide a journey or rule out a quest. Right-click a quest title in Questie's tracker to route its objectives and hand-in. Choose *My selected quests* to follow your own list. Shift-click a search result or map quest giver to add pickups. The guide never abandons quests for you. Map marks are off by default.
+- **Search.** Search puts the best match first and shows which requirements you meet. For a locked quest it names the first quest in its chain you can take.
+- **Your say.** Skip a step until your next reload, hide a journey or rule out a quest. Right-click a quest title in Questie's tracker to route its objectives and hand-in. The guide never abandons quests for you. Map marks are off by default.
 - **RestedXP guides.** Choose a guide from the Continue cards and follow its steps on the map and tracker. RestedXP handles completion; Shortest Path Forever handles travel.
 
 <p align="center"><img src="https://raw.githubusercontent.com/cjber/adventure-guide-forever/main/docs/screenshots/panel.png" width="640" alt="Adventure Guide beside The Barrens map"></p>
@@ -71,7 +71,7 @@ Questie draws the quest markers; the guide adds route rings. With RestedXP insta
 
 ## Install
 
-Install from [CurseForge](https://www.curseforge.com/wow/addons/adventure-guide-forever), or download the zip from [Releases](https://github.com/cjber/adventure-guide-forever/releases). To install the zip by hand, extract it into the WoW: Forever client's `Interface/AddOns/` folder (`_forever_` on the live client, `_classic_beta_` on the beta), so you end up with `AddOns/AdventureGuideForever/AdventureGuideForever.toc`. After an update, `/reload`.
+Install from [CurseForge](https://www.curseforge.com/wow/addons/adventure-guide-forever), or download the zip from [Releases](https://github.com/cjber/adventure-guide-forever/releases). To install the zip by hand, extract it into the client's `Interface/AddOns/` folder so you end up with `AddOns/AdventureGuideForever/AdventureGuideForever.toc`. After an update, `/reload`.
 
 ## Usage
 
@@ -81,19 +81,11 @@ Install from [CurseForge](https://www.curseforge.com/wow/addons/adventure-guide-
 | `/agf report` | Show a report to copy into a bug report: versions, your current stop and why, recent errors |
 | `/agf issue` | Open a ready-made GitHub issue link to report a bug or request a feature |
 | `/agf where` | Show the stop the guide is on, for a wrong-stop report |
-| `/agf travel` | Print guidance state for a travel report |
-| `/agf timing` | Print where the login's wait went, for a slow-login report |
-| `/agf tracker` | Print the tracker anchors for an overlap report |
+| `/agf travel`, `/agf timing`, `/agf tracker` | Print guidance, login timing or tracker anchors for a report |
 | `/agf audit` | Compare the quest data with the game and report its source |
 | `/agf dump` | Save the drawn layout; `/reload`, then attach `SavedVariables/AdventureGuideForever.lua` |
 
 Open the guide from its world-map tab, Alt-G, `/agf` or the addon compartment. The guide's cog holds journey filters, map marks and skipped suggestions. Other options live under Settings > AddOns > Adventure Guide, including tracking route quests. The shared Forever column sits under the game's quest tracker: drag a section's heading to move it, or right-click a heading for **Tracker position** to put it left of the quest tracker, and **Lock the tracker** to stop dragging.
-
-## Where the quests come from
-
-The installed Forever edition of QuestieDB supplies quests and locations. Questie checks pickup availability; the game supplies finished quests and objective progress. Missing QuestieDB is shown explicitly.
-
-Forever's new quests are only considered once they are in your log. The guide recommends only quests whose eligibility it can establish and never invents a location. This is not a complete levelling walkthrough.
 
 ## Works alongside
 
@@ -124,21 +116,13 @@ For help, ideas and each day's release notes, join [cjber's Workshop on Discord]
 
 Installed together, Shortest Path Forever plans the way to every stop, SkillUp Forever fills the Professions tab, and Legacy Forever adds your zone completion. Tweaks Forever supplies class trainer locations and dungeon entrances, and its Windows option moves the guide window. Without Shortest Path Forever, Waypoint UI's arrow and pin steer to each stop instead.
 
-## Ways to help
+## Reporting problems
 
-No code needed:
-
-- **Wrong stop:** paste `/agf where` into a [Wrong stop issue](https://github.com/cjber/adventure-guide-forever/issues/new?template=wrong_stop.yml).
-- **An error:** paste `/agf report` into a [bug report](https://github.com/cjber/adventure-guide-forever/issues/new?template=bug_report.yml).
-- **A translation:** it's machine translated into German, French, Spanish, Brazilian Portuguese, Russian, Korean and Chinese; send corrections through the [translation form](https://github.com/cjber/adventure-guide-forever/issues/new?template=translation.yml).
+Paste `/agf where` into a [wrong stop issue](https://github.com/cjber/adventure-guide-forever/issues/new?template=wrong_stop.yml), or `/agf report` into a [bug report](https://github.com/cjber/adventure-guide-forever/issues/new?template=bug_report.yml). The addon is machine translated into German, French, Spanish, Brazilian Portuguese, Russian, Korean and Chinese; send corrections through the [translation form](https://github.com/cjber/adventure-guide-forever/issues/new?template=translation.yml).
 
 ## Development
 
-Run the full gate in [AGENTS.md](AGENTS.md#gate). `python3 tools/doctor.py` lists the tools it needs, with a fix for each problem. Screenshots use Pillow and the [shared renderer in forever-core](https://github.com/cjber/forever-core): set `FOREVER_CORE` to the forever-core checkout and run `python3 tools/screenshots.py` twice; both runs must match. [tests/README.md](tests/README.md) describes the test layers. Contributing and security policies are inherited from [cjber/.github](https://github.com/cjber/.github).
-
-## Support
-
-The addon is free and stays GPL-3.0. If it saves you time, you can [sponsor me on GitHub](https://github.com/sponsors/cjber), which takes no fees, or [buy me a coffee on Ko-fi](https://ko-fi.com/cjber); nothing is locked behind it.
+The gate and screenshot commands are in [AGENTS.md](AGENTS.md#gate); `python3 tools/doctor.py` lists the tools they need. [tests/README.md](tests/README.md) describes the test layers. Contributing and security policies come from [cjber/.github](https://github.com/cjber/.github).
 
 ## Credits
 
