@@ -1816,8 +1816,9 @@ do
 			assert(ns.Data.instances[q.dungeon].name ~= "", q.title)
 		end
 	end
-	equal(flagged, 668, "dungeon and raid quests flagged")
-	equal(raids, 283, "raid quests flagged")
+	-- QuestieDB v1.1.15 adds three City of Dalaran quests and removes the Zul'Gurub filing for 8181.
+	equal(flagged, 670, "dungeon and raid quests flagged")
+	equal(raids, 282, "raid quests flagged")
 end
 -- Raid quests filed outdoors (typed Raid) are on no card, nor is a raid's quest given outdoors under its instance:
 -- Zul'Gurub's Paragons of Power, handed out on Yojamba Isle, are on no card for a level-60 paladin standing there,
@@ -1940,9 +1941,9 @@ do
 			end
 		end
 	end
-	-- Slake That Thirst (379) continues into Tanaris Field Sampling (654), joining two proven chains.
-	equal(#heads, 1123, "walk: chain heads in the data")
-	equal(totals, 863, "walk: heads whose total the data proves")
+	-- Blackmaw Pouches (97327) starts a complete chain leading to 96246.
+	equal(#heads, 1124, "walk: chain heads in the data")
+	equal(totals, 864, "walk: heads whose total the data proves")
 	equal(textOnly, 260, "walk: heads shown as a chapter only")
 	equal(#heads - totals - textOnly, 0, "walk: heads whose next dangles at once")
 end

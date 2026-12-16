@@ -39,6 +39,8 @@ card | zone:1426 | Head to Dun Morogh | 4 quests near your level | 2 quests will
   step 2 | town:1426:1537 | Pick up: A Visitor to Dun Morogh | 1426 0.5044,0.4909 | near your level
   step 3 | town:1426:803 | Pick up: Protecting the Herd | 1426 0.6308,0.4985 | near your level
   step 4 | town:1426:134 | Pick up: Farsen's Watch | 1426 0.6487,0.5847 | near your level
+card | zone:1434 | Head to Stranglethorn Vale | 1 quest near your level | - | map 1436
+  step 1 | town:1436:921 | Pick up: Of Mice and Milk | 1436 0.3251,0.7178 | near your level
 card | zone:1440 | Head to Ashenvale | 2 quests near your level | - | map 1439
   step 1 | town:1439:442 | Pick up: Trek to Ashenvale | 1439 0.3928,0.4346 | Continues a story you started
   step 2 | town:1440:415 | Pick up: The Zoram Strand | 1440 0.3467,0.4884 | near your level

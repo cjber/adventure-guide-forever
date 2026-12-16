@@ -51,7 +51,7 @@ local function Load(quests)
 	return harness.load({ questiedb = fake })
 end
 
--- The pinned released data (QuestieDB 1.1.14) files all 13 under the instance for both factions.
+-- The catalogue maps all 13 records from the pinned companion to instance 2999 and keeps their factions.
 do
 	local data = harness.data()
 	for _, row in ipairs(RUINS) do
