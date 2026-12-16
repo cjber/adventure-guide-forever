@@ -18,6 +18,10 @@ optional `### For addon authors` subsection after a version's player bullets.
 
 - **Choose quests from Questie's tracker.** Right-click a quest title to add its objectives and hand-in to your Adventure Guide route. The *My selected quests* journey lets you follow just the quests you pick. Thanks to Enel on peon.gg for the request.
 
+### Fixed
+
+- Ruins of Lordaeron dungeon journeys include their quests with QuestieDB 1.1.15. Thanks to a CurseForge player for the report.
+
 ## [1.13.12] - 2026-12-15
 
 <!-- forever-core-sync -->

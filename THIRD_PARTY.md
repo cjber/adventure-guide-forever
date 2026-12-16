@@ -105,6 +105,7 @@ Credit for the reports and requests behind the addon.
 | t0mj4nk1ns | Time left shown on timed quests in the tracker | Discord; #1078 |
 | BulletProof187 | Tracked journeys start nearby and keep manual order through hand-in updates | GitHub; #1054 |
 | Enel | Choose quests from Questie's tracker | peon.gg; request 19 |
+| A CurseForge player | Ruins of Lordaeron quests appear in the dungeon guide | CurseForge, #1107, thread 100132158 |
 
 ## Inspired by
 
