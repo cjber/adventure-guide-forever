@@ -540,8 +540,11 @@ Linked(900010, { 900001 })
 Linked(900011, { 900001, 900002 })
 Linked(900012, nil, { 900001 })
 Linked(900013, { 900001 }, { 900002 })
+Linked(900014)
+prereqs.quests[900014].parentQuest = 900010
 local linked = harness.load({ questiedb = prereqs, setup = Policy })
 equal(linked.ns.QuestieStatus.state, "questie", "prerequisite build ready")
+equal(linked.ns.Data.quests[900014].pre[1], 900001, "a child needs the prerequisite that unlocked its parent")
 local lone = linked.ns.Data.quests[900010]
 equal(lone.pre and lone.pre[1], 900001, "a lone preQuestSingle is the required quest")
 equal(lone.preAny, nil, "a lone preQuestSingle leaves no any-of set")
