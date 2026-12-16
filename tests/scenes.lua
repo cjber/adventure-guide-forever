@@ -182,6 +182,16 @@ tracked.ns.Invalidate()
 tracked.flush()
 out.tracked_trainers = Panel(tracked, "tracked_trainers")
 
+-- My selected quests: a fresh character with two quests chosen from Questie's tracker, one ready to hand in and
+-- one under way. The journey follows only those quests, with the ready hand-in first.
+local selected = Load("v1", false, true, nil, {
+	{ id = 850, title = "Kolkar Leaders", level = 15, complete = false },
+}, {
+	charDB = { journey = "selected", questRoutes = { selected = { [845] = true, [850] = true } } },
+})
+selected.flush()
+out.selected = Panel(selected, "selected")
+
 -- The completed subset uses the same log, leaving its unfinished quest for ordinary cleanup.
 local turnins = Load("v1", false, true)
 turnins.flush()

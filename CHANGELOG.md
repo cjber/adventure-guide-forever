@@ -12,11 +12,11 @@ optional `### For addon authors` subsection after a version's player bullets.
 
 ## [1.14.0] - 2026-12-16
 
-<!-- discord-image: docs/screenshots/menu.png -->
+<!-- discord-image: docs/evidence/questie-tracker-menu.png -->
 
 ### Added
 
-- **Choose quests from Questie's tracker.** Right-click a quest title to add its objectives and hand-in to your Adventure Guide route. My selected quests lets you follow just the quests you pick.
+- **Choose quests from Questie's tracker.** Right-click a quest title to add its objectives and hand-in to your Adventure Guide route. The *My selected quests* journey lets you follow just the quests you pick. Thanks to Enel on peon.gg for the request.
 
 ## [1.13.12] - 2026-12-15
 

@@ -61,6 +61,7 @@ ns.Credits = {
 			name = "BulletProof187",
 			what = "Tracked journeys start nearby and keep manual order through hand-in updates",
 		},
+		{ name = "Enel", what = "Choose quests from Questie's tracker" },
 	},
 	inspired = {
 		{ name = "Polestar by Fitz", what = "Ideas for many features" },
