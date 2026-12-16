@@ -21,29 +21,17 @@ import diff_forever
 import fdb_pin
 import gen_corpus
 import gen_quests
+from forever_tools import latest_build
 
 TOOLS = Path(__file__).resolve().parent
-# wago.tools products and version prefix: Forever publishes under its own `wowf` product now, and the builds
-# before its creation sit in `wow_classic_beta`, which also carries other Classic betas. Read both, keep 1.6x.
-FOREVER = (("wowf", "wow_classic_beta"), "1.6")
-ERA = (("wow_classic_era",), "1.15.")
 
 
-def version_key(version):
-    return tuple(int(part) for part in version.split("."))
-
-
-def latest(builds, products, prefix, pinned):
-    """The newest build across `products` whose version starts with `prefix`, or `pinned` when that is newer."""
-    versions = [
-        build["version"]
-        for product in products
-        for build in builds.get(product, ())
-        if build["version"].startswith(prefix)
-    ]
+def latest_era(builds, pinned):
+    """The newest supported Classic Era reference build, without downgrading its pin."""
+    versions = [row["version"] for row in builds.get("wow_classic_era", ()) if row["version"].startswith("1.15.")]
     if not versions:
-        raise SystemExit(f"no {'/'.join(products)} {prefix}x build listed on wago.tools")
-    return max([*versions, pinned], key=version_key)
+        raise SystemExit("no wow_classic_era 1.15.x build listed on wago.tools")
+    return max([*versions, pinned], key=latest_build.version_key)
 
 
 def fetch_builds():
@@ -58,7 +46,7 @@ def newest_tag(pinned, tag):
     """The newer of the pinned QuestieDB `vX.Y.Z` tag and `tag`, or `pinned` when `tag` is not newer."""
     if not re.fullmatch(r"v\d+(?:\.\d+)*", tag):
         raise SystemExit(f"QuestieDB release tag {tag!r} is not vX.Y.Z")
-    return max([pinned, tag], key=lambda value: version_key(value[1:]))
+    return max([pinned, tag], key=lambda value: latest_build.version_key(value[1:]))
 
 
 def _forever_asset(release):
@@ -109,7 +97,7 @@ def newest_questiedb_release(releases):
     ]
     if not candidates:
         raise SystemExit("no QuestieDB release on the page carries a -Forever.zip asset")
-    return max(candidates, key=lambda release: version_key(release["tag_name"][1:]))
+    return max(candidates, key=lambda release: latest_build.version_key(release["tag_name"][1:]))
 
 
 def questiedb_digest(url):
@@ -149,14 +137,14 @@ def newest_fdb_release(releases):
     ]
     if not candidates:
         raise SystemExit("no forever-db `data-v*` release on the polestar page carries a forever-db zip")
-    return max(candidates, key=lambda release: version_key(release["tag_name"][len("data-v") :]))
+    return max(candidates, key=lambda release: latest_build.version_key(release["tag_name"][len("data-v") :]))
 
 
 def newest_fdb_tag(pinned, tag):
     """The newer of the pinned forever-db `data-vX.Y.Z` tag and `tag`, or `pinned` when `tag` is not newer."""
     if not re.fullmatch(r"data-v\d+(?:\.\d+)*", tag):
         raise SystemExit(f"forever-db release tag {tag!r} is not data-vX.Y.Z")
-    return max([pinned, tag], key=lambda value: version_key(value[len("data-v") :]))
+    return max([pinned, tag], key=lambda value: latest_build.version_key(value[len("data-v") :]))
 
 
 def fdb_zip_asset(release):
@@ -196,14 +184,17 @@ def pin(text, name, value):
     return replaced
 
 
-def main():
-    builds = fetch_builds()
-    pins = (
-        ("gen_quests.py", "BUILD", gen_quests.BUILD, latest(builds, *FOREVER, gen_quests.BUILD)),
-        ("diff_forever.py", "ERA", diff_forever.ERA, latest(builds, *ERA, diff_forever.ERA)),
+def build_pins():
+    live = latest_build.latest("AdventureGuideForever/1.0")
+    return (
+        ("gen_quests.py", "BUILD", gen_quests.BUILD, max(live, gen_quests.BUILD, key=latest_build.version_key)),
+        ("diff_forever.py", "ERA", diff_forever.ERA, latest_era(fetch_builds(), diff_forever.ERA)),
     )
+
+
+def main():
     moved = []
-    for filename, name, old, new in pins:
+    for filename, name, old, new in build_pins():
         if new != old:
             path = TOOLS / filename
             path.write_text(pin(path.read_text(encoding="utf-8"), name, new), encoding="utf-8")
