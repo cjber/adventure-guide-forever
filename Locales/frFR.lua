@@ -491,6 +491,7 @@ L["WHY_COMPLETED"] = "Terminée : %s"
 L["WHY_DONE"] = "Vous l’avez déjà faite"
 L["WHY_EARLIER_QUEST"] = "une quête précédente"
 L["WHY_HORDE"] = "Horde uniquement"
+L["WHY_ACTIVE_PARENT"] = "%s figure dans votre journal des quêtes" -- mt
 L["WHY_IN_LOG"] = "Dans votre journal des quêtes"
 L["WHY_LEVEL"] = "Niveau %d requis"
 L["WHY_NOT_OFFERED"] = "Le donneur de quêtes ne l’a pas proposée"

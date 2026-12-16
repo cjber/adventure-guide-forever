@@ -489,6 +489,7 @@ L["WHY_COMPLETED"] = "Abgeschlossen: %s"
 L["WHY_DONE"] = "Das habt Ihr erledigt"
 L["WHY_EARLIER_QUEST"] = "eine frühere Quest"
 L["WHY_HORDE"] = "Nur Horde"
+L["WHY_ACTIVE_PARENT"] = "%s ist in Eurem Questlog" -- mt
 L["WHY_IN_LOG"] = "In Eurem Questlog"
 L["WHY_LEVEL"] = "Benötigt Stufe %d"
 L["WHY_NOT_OFFERED"] = "Der Questgeber hat sie nicht angeboten"

@@ -494,6 +494,7 @@ L["WHY_COMPLETED"] = "완료함: %s"
 L["WHY_DONE"] = "이미 완료했습니다"
 L["WHY_EARLIER_QUEST"] = "이전 퀘스트"
 L["WHY_HORDE"] = "호드 전용"
+L["WHY_ACTIVE_PARENT"] = "퀘스트 목록에 %s 있음" -- mt
 L["WHY_IN_LOG"] = "퀘스트 목록에 있음"
 L["WHY_LEVEL"] = "%d레벨 필요"
 L["WHY_NOT_OFFERED"] = "퀘스트 NPC가 제공하지 않았습니다"
