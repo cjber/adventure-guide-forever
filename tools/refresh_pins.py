@@ -35,9 +35,7 @@ def latest_era(builds, pinned):
 
 
 def fetch_builds():
-    request = urllib.request.Request(
-        latest_build.BUILDS_URL, headers={"User-Agent": "AdventureGuideForever/1.0"}
-    )
+    request = urllib.request.Request(latest_build.BUILDS_URL, headers={"User-Agent": "AdventureGuideForever/1.0"})
     with urllib.request.urlopen(request, timeout=60) as response:
         return json.load(response)
 
