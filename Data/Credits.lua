@@ -61,6 +61,7 @@ ns.Credits = {
 			name = "BulletProof187",
 			what = "Tracked journeys start nearby and keep manual order through hand-in updates",
 		},
+		{ name = "A CurseForge player", what = "Ruins of Lordaeron quests appear in the dungeon guide" },
 	},
 	inspired = {
 		{ name = "Polestar by Fitz", what = "Ideas for many features" },
