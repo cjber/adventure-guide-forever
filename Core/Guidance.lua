@@ -359,6 +359,7 @@ end
 -- Shortest Path leaves (Paused), so its card and the tracker title resume it. False when nothing is chosen.
 ---@return boolean
 function Guidance.Pause()
+	ns.QuestieOptions.CancelRequest()
 	local route = ns.Route()
 	if not route.chosen then
 		return false
@@ -606,6 +607,7 @@ end
 ---@param key? string
 ---@param start? boolean
 function ns.Choose(key, start)
+	ns.QuestieOptions.CancelRequest()
 	local prefs = ns.Prefs()
 	local was = prefs.guided
 	-- A different journey is a different route, so no step of the old one is held (docs/design.md §4.2). A fresh
@@ -614,7 +616,7 @@ function ns.Choose(key, start)
 	if prefs.journey ~= key then
 		prefs.heldStep = nil
 		if (prefs.journey == "tracked") ~= (key == "tracked") then
-			ns.Shown.TrackedChoice()
+			ns.Shown.QuestChoice()
 		end
 		if key == "tracked" then
 			ns.Shown.Forget(key, true)
@@ -659,7 +661,7 @@ function ns.StartRoute(step)
 	if not route.chosen then
 		if route.journey == "tracked" then
 			prefs.heldStep = nil
-			ns.Shown.TrackedChoice()
+			ns.Shown.QuestChoice()
 			ns.Shown.Forget(route.journey, true)
 		end
 		prefs.journey = route.journey
