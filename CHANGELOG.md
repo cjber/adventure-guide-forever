@@ -10,6 +10,14 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.14.0] - 2026-12-16
+
+<!-- discord-image: docs/screenshots/menu.png -->
+
+### Added
+
+- **Choose quests from Questie's tracker.** Right-click a quest title to add its objectives and hand-in to your Adventure Guide route. My selected quests lets you follow just the quests you pick.
+
 ## [1.13.12] - 2026-12-15
 
 <!-- forever-core-sync -->
