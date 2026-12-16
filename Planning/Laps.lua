@@ -344,15 +344,7 @@ local function PickLapQuests(lap)
 	-- A new quest's node joins an area only when every quest the route picks up there is its own town's, so an area is
 	-- never worked between two towns' pickups, where the order check would drop one town's work from it.
 	local function Joins(a, b, area)
-		-- A pickup already scheduled after the first area cannot become a prerequisite for its carried work.
-		local town = picks[owner[b]]
-		if lap.rank[area.key] == 1 and town and lap.picked[owner[b]] and lap.rank[town.key] then
-			for _, id in ipairs(area.quests) do
-				if log[id] then
-					return false
-				end
-			end
-		end
+		-- Optional pickup work must not add a prerequisite to an accepted urgent objective (AGF709).
 		if Urgent(log, area) then
 			return false
 		end
@@ -1074,6 +1066,26 @@ local function LeadUrgent(steps, log, valid)
 	return current
 end
 
+-- A moved character can bring later pickups' objectives into the committed first area. Keep
+-- its carried work first while those pickups stay at their towns, as for an area the tracker holds.
+local function CarriedHead(lap, step)
+	if lap.rank[step.key] ~= 1 or not step.planned then
+		return false
+	end
+	for id in pairs(step.planned) do
+		local town = lap.picks[id]
+		if not (town and lap.picked[id] and lap.rank[town.key]) then
+			return false
+		end
+	end
+	for _, id in ipairs(step.quests) do
+		if lap.log[id] then
+			return true
+		end
+	end
+	return false
+end
+
 ---@param lap AGFLapState
 local function CommitLap(lap)
 	local data, log, player, planned, route, offered, rank, origin, card =
@@ -1086,7 +1098,7 @@ local function CommitLap(lap)
 		if step.pickups and #step.pickups > 0 and offered[step.key] and not visited[step.key] then
 			step.pickups = offered[step.key]
 			visited[step.key] = true
-		elseif step.kind == "area" and step.key == lap.held then
+		elseif step.kind == "area" and (step.key == lap.held or CarriedHead(lap, step)) then
 			-- A held area stays actionable on rebuild. Planned work there waits until its pickup is in the log.
 			route[index] = LeadingArea(step)
 		end
