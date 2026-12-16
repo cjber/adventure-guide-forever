@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run from the repository root: python3 tools/refresh_pins_test.py"""
 
+import io
 import json
 import os
 import unittest
@@ -146,16 +147,25 @@ def sent_requests(call, token):
 
 
 class RefreshPins(unittest.TestCase):
-    def test_latest_is_the_newest_build_of_the_prefix_by_number(self):
-        self.assertEqual(refresh_pins.latest(BUILDS, *refresh_pins.FOREVER, "1.60.1.69913"), "1.60.1.70205")
-        self.assertEqual(refresh_pins.latest(BUILDS, *refresh_pins.ERA, "1.15.9.69722"), "1.15.9.70003")
+    def test_build_pins_use_live_forever_and_keep_classic_era_separate(self):
+        builds = dict(BUILDS, wowf=[{"version": "1.60.1.71427"}], wow_classic_beta=[{"version": "1.60.2.71347"}])
+        payload = json.dumps(builds).encode()
+        with (
+            mock.patch("urllib.request.urlopen", return_value=io.BytesIO(payload)) as fetch,
+            mock.patch.object(refresh_pins.gen_quests, "BUILD", "1.60.1.71346"),
+            mock.patch.object(refresh_pins.diff_forever, "ERA", "1.15.9.69722"),
+        ):
+            live, era = refresh_pins.build_pins()
+        fetch.assert_called_once()
+        self.assertEqual(live[-1], "1.60.1.71427")
+        self.assertEqual(era[-1], "1.15.9.70003")
 
-    def test_a_pin_never_moves_backwards(self):
-        self.assertEqual(refresh_pins.latest(BUILDS, *refresh_pins.FOREVER, "1.60.2.70300"), "1.60.2.70300")
+    def test_era_pin_never_moves_backwards(self):
+        self.assertEqual(refresh_pins.latest_era(BUILDS, "1.15.9.71000"), "1.15.9.71000")
 
-    def test_no_listed_build_is_an_error(self):
+    def test_no_supported_era_is_an_error(self):
         with self.assertRaises(SystemExit):
-            refresh_pins.latest({"wow_classic_beta": []}, *refresh_pins.FOREVER, "1.60.1.69913")
+            refresh_pins.latest_era({"wow_classic_era": [{"version": "1.16.0.71000"}]}, "1.15.9.69722")
 
     def test_questiedb_tag_moves_forward_only(self):
         self.assertEqual(refresh_pins.newest_tag("v1.0.4", "v1.0.5"), "v1.0.5")

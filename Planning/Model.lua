@@ -154,7 +154,19 @@ end
 -- A quest can still appear in a future outline or dungeon chain after its cutoff only if it is already held.
 function Model.Remaining(quest, id, completed, log)
 	local cutoff = quest.availableUntilCompleted
-	return not completed[id] and (log[id] ~= nil or not cutoff or not completed[cutoff])
+	local parent = quest.parentQuest
+	return not completed[id]
+		and (
+			log[id] ~= nil
+			or ((not cutoff or not completed[cutoff]) and (not parent or log[parent] ~= nil or not completed[parent]))
+		)
+end
+
+-- Either a dedicated cutoff or an active parent can close a pickup during the current route.
+function Model.PickupClosed(quest, handed)
+	return (quest.availableUntilCompleted and handed[quest.availableUntilCompleted])
+		or (quest.parentQuest and handed[quest.parentQuest])
+		or false
 end
 
 -- Whether the player could ever take `quest`: it is open to their character, and the data places its start. The
@@ -624,6 +636,8 @@ local function WhyText(data, key, arg, names)
 		return L.WHY_ONE_OF:format(table.concat(titles, L.LIST_SEPARATOR))
 	elseif key == "group" then
 		return L.WHY_CHOSE:format(Title(data, arg, names))
+	elseif key == "parentQuest" then
+		return L.WHY_ACTIVE_PARENT:format(Title(data, arg, names))
 	elseif key == "availableUntilCompleted" then
 		return L.WHY_UNTIL_COMPLETED:format(Title(data, arg, names))
 	elseif key == "breadcrumb" then
@@ -697,6 +711,10 @@ local function Check(data, player, completed, log, id, groups, lines, names)
 		if not Line(data, lines, met, "classes", quest.classes, names) then
 			return false
 		end
+	end
+	local parent = quest.parentQuest
+	if parent and not Line(data, lines, log[parent] ~= nil, "parentQuest", parent, names) then
+		return false
 	end
 	local cutoff = quest.availableUntilCompleted
 	if cutoff and not Line(data, lines, not completed[cutoff], "availableUntilCompleted", cutoff, names) then
@@ -780,6 +798,7 @@ local function SimpleOpen(quest, player, completed, log, id)
 		and not quest.preAny
 		and not quest.group
 		and not quest.breadcrumb
+		and not quest.parentQuest
 		and not quest.availableUntilCompleted
 		and not (player.notOffered and player.notOffered[id] == player.level)
 end
@@ -1117,7 +1136,11 @@ function Model.ChainStart(data, player, completed, log, questID)
 			return nil
 		end
 		seen[id] = true
-		for _, list in ipairs({ quest.pre or NONE, quest.preAny or NONE }) do
+		for _, list in ipairs({
+			quest.pre or NONE,
+			quest.preAny or NONE,
+			quest.parentQuest and { quest.parentQuest } or NONE,
+		}) do
 			for _, pre in ipairs(list) do
 				if not completed[pre] and not log[pre] then
 					local found = Start(pre, depth + 1)

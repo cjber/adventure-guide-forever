@@ -57,6 +57,7 @@
 ---@field preAny? integer[] one of these must be completed first
 ---@field group? integer exclusive group: completing one member closes the others
 ---@field closedBy? integer[] the members of its group whose taking closes this one (QuestieDB exclusiveTo), ascending
+---@field parentQuest? integer the quest that must be active to accept this child
 ---@field availableUntilCompleted? integer the quest whose hand-in closes this pickup
 ---@field breadcrumb? integer the quest this breadcrumb leads to: open only while that is neither done nor in the log
 ---@field next? integer the chain's follow-up
@@ -912,6 +913,7 @@
 ---@field NO_JOURNEY string the guide with no journey
 ---@field WHY_NO_START string the one line for a quest whose start the generator suppressed
 ---@field WHY_DONE string
+---@field WHY_ACTIVE_PARENT string
 ---@field WHY_IN_LOG string
 ---@field WHY_REPEATABLE string
 ---@field WHY_ALLIANCE string

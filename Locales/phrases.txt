@@ -477,6 +477,7 @@ L["UNLISTED"] = "This land has stories the guide doesn't know yet; look for the 
 L["UPDATED_TO"] = "updated to %s. %s"
 L["VISIT_TRAINER"] = "Visit %s"
 L["WHATS_NEW"] = "Choose quests from Questie's tracker."
+L["WHY_ACTIVE_PARENT"] = "%s in your quest log"
 L["WHY_ALLIANCE"] = "Alliance only"
 L["WHY_BREADCRUMB"] = "Only until you take %s"
 L["WHY_CHOSE"] = "You chose %s instead"

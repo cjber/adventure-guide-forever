@@ -782,8 +782,11 @@ local function Verify(lap, steps)
 			end)
 			for _, id in ipairs(order) do
 				owed = owed - (picked[id] and 1 or 0)
-				local cutoff = lap.data.quests[id].availableUntilCompleted
-				if left + (picked[id] and 0 or owed) < cap and not have[id] and not (cutoff and handed[cutoff]) then
+				if
+					left + (picked[id] and 0 or owed) < cap
+					and not have[id]
+					and not Model.PickupClosed(lap.data.quests[id], handed)
+				then
 					pickups[#pickups + 1], have[id], left = id, true, left + 1
 				end
 			end
@@ -834,7 +837,8 @@ local function ResolveVisits(lap, route, into)
 			for _, id in ipairs(b.handins) do
 				apart = apart or a.spots[id] ~= nil
 				for _, pickup in ipairs(a.pickups) do
-					apart = apart or lap.data.quests[pickup].availableUntilCompleted == id
+					local quest = lap.data.quests[pickup]
+					apart = apart or quest.availableUntilCompleted == id or quest.parentQuest == id
 				end
 			end
 			if not apart then
@@ -1062,6 +1066,26 @@ local function LeadUrgent(steps, log, valid)
 	return current
 end
 
+-- A moved character can bring later pickups' objectives into the committed first area. Keep
+-- its carried work first while those pickups stay at their towns, as for an area the tracker holds.
+local function CarriedHead(lap, step)
+	if lap.rank[step.key] ~= 1 or not step.planned then
+		return false
+	end
+	for id in pairs(step.planned) do
+		local town = lap.picks[id]
+		if not (town and lap.picked[id] and lap.rank[town.key]) then
+			return false
+		end
+	end
+	for _, id in ipairs(step.quests) do
+		if lap.log[id] then
+			return true
+		end
+	end
+	return false
+end
+
 ---@param lap AGFLapState
 local function CommitLap(lap)
 	local data, log, player, planned, route, offered, rank, origin, card =
@@ -1074,7 +1098,7 @@ local function CommitLap(lap)
 		if step.pickups and #step.pickups > 0 and offered[step.key] and not visited[step.key] then
 			step.pickups = offered[step.key]
 			visited[step.key] = true
-		elseif step.kind == "area" and step.key == lap.held then
+		elseif step.kind == "area" and (step.key == lap.held or CarriedHead(lap, step)) then
 			-- A held area stays actionable on rebuild. Planned work there waits until its pickup is in the log.
 			route[index] = LeadingArea(step)
 		end

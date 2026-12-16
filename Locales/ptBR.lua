@@ -485,6 +485,7 @@ L["WHY_COMPLETED"] = "Concluída: %s"
 L["WHY_DONE"] = "Você já fez esta"
 L["WHY_EARLIER_QUEST"] = "uma missão anterior"
 L["WHY_HORDE"] = "Só Horda"
+L["WHY_ACTIVE_PARENT"] = "%s está no seu registro de missões" -- mt
 L["WHY_IN_LOG"] = "No seu registro de missões"
 L["WHY_LEVEL"] = "Requer o nível %d"
 L["WHY_NOT_OFFERED"] = "O recrutador não a ofereceu"

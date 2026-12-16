@@ -540,8 +540,36 @@ Linked(900010, { 900001 })
 Linked(900011, { 900001, 900002 })
 Linked(900012, nil, { 900001 })
 Linked(900013, { 900001 }, { 900002 })
+Linked(900014)
+prereqs.quests[900014].parentQuest = 900010
+Linked(94316)
+prereqs.quests[94316].startedBy = { { 8379 }, nil, { 264116 } }
+prereqs.quests[94316].finishedBy = { { 8379 } }
+prereqs.npcs[8379] = { name = "Archmage Xylem", zoneID = 12, spawns = { [12] = { { 48, 42 } } } }
 local linked = harness.load({ questiedb = prereqs, setup = Policy })
 equal(linked.ns.QuestieStatus.state, "questie", "prerequisite build ready")
+equal(linked.ns.Data.quests[900014].pre[1], 900001, "a child needs the prerequisite that unlocked its parent")
+equal(linked.ns.Data.quests[94316].start, nil, "the writ has no actionable NPC pickup")
+equal(linked.ns.Data.quests[94316].finish.npc, 8379, "Xylem remains the writ destination")
+linked.ns.Data.quests[900014].provider = nil
+local parentModel, parentData = linked.ns.Model, linked.ns.Data
+local beforeParent = { [900001] = true }
+equal(parentModel.Eligible(parentData, player, beforeParent, {}, 900014), false, "child waits for parent pickup")
+equal(
+	parentModel.Eligible(parentData, player, beforeParent, { [900010] = {} }, 900014),
+	true,
+	"active parent opens child"
+)
+linked.ns.Data.quests[900010].provider = nil
+equal(parentModel.ChainStart(parentData, player, beforeParent, {}, 900014), 900010, "chain search locates the parent")
+beforeParent[900010] = true
+equal(
+	parentModel.Remaining(parentData.quests[900014], 900014, beforeParent, {}),
+	false,
+	"parent hand-in closes outline"
+)
+equal(parentModel.PickupClosed(parentData.quests[900014], beforeParent), true, "parent hand-in closes route pickup")
+equal(parentModel.Eligible(parentData, player, beforeParent, {}, 900014), false, "parent hand-in closes child")
 local lone = linked.ns.Data.quests[900010]
 equal(lone.pre and lone.pre[1], 900001, "a lone preQuestSingle is the required quest")
 equal(lone.preAny, nil, "a lone preQuestSingle leaves no any-of set")

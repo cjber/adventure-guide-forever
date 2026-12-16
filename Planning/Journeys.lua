@@ -158,8 +158,7 @@ local function OmittedPickups(data, player, log, steps)
 			handed[id], left = true, left - 1
 		end
 		for _, id in ipairs(step.pickups or NONE) do
-			local cutoff = data.quests[id].availableUntilCompleted
-			if left < cap and not (cutoff and handed[cutoff]) then
+			if left < cap and not Model.PickupClosed(data.quests[id], handed) then
 				left = left + 1
 			else
 				omitted = omitted or {}
