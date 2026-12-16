@@ -21,6 +21,8 @@ optional `### For addon authors` subsection after a version's player bullets.
 ### Fixed
 
 - Ruins of Lordaeron dungeon journeys include their quests with QuestieDB 1.1.15. Thanks to a CurseForge player for the report.
+- The guide keeps child quests with their active parent and directs holders of the Potion of Demonslaying writ to Archmage Xylem for hand-in.
+- Walking to Brill keeps your current Deathknell objective first. Work for a quest you still need to pick up waits for its town visit.
 
 ## [1.13.12] - 2026-12-15
 

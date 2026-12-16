@@ -1,7 +1,7 @@
 # human21_ironforge: level 21, side 1, at 1455 0.5500,0.4800
 card (chosen) | zone:1437 | Wetlands story | Chapter 1 of 8 | A chain begins with Karl Boran | map 1437
   step 1 | town:1437:150 | Visit Menethil Harbor: Pick up 4 | 1437 0.1090,0.5964 | Begins a new story
-  step 2 | area:98197:4 | Complete 2 objectives · Spoils of War | 1437 0.1400,0.5380 | after you pick it up | 191 yd | 98197/4 98197/5
+  step 2 | area:98197:4 | Complete 2 objectives · Spoils of War | 1437 0.1400,0.5370 | after you pick it up | 190 yd | 98197/4 98197/5
   step 3 | area:279:0 | Complete 2 objectives · Claws from the Deep | 1437 0.1400,0.4070 | after you pick it up | 89 yd | 279/0 279/4
   step 4 | area:98282:4 | Complete objectives · Alchemical Hazards | 1437 0.4900,0.6140 | after you pick it up | 100 yd | 98282/4
   step 5 | town:1437:1025 | Visit The Green Belt: Pick up 2 | 1437 0.4992,0.3937 | 2 to pick up
