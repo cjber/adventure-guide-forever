@@ -344,8 +344,8 @@ local function PickLapQuests(lap)
 	-- A new quest's node joins an area only when every quest the route picks up there is its own town's, so an area is
 	-- never worked between two towns' pickups, where the order check would drop one town's work from it.
 	local function Joins(a, b, area)
-		-- Optional pickup work must not add a prerequisite to an accepted urgent objective (AGF709).
-		if Urgent(log, area) then
+		-- An unaccepted pickup cannot precede a committed first area or an urgent objective.
+		if lap.rank[area.key] == 1 or Urgent(log, area) then
 			return false
 		end
 		for id in pairs(area.planned or NONE) do
