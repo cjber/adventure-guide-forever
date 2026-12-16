@@ -1272,9 +1272,8 @@ for _, spf in ipairs({ false, "v1" }) do
 	equal(ring.levelType, "PIN_FRAME_LEVEL_WAYPOINT_LOCATION", label .. ": rings at the user waypoint's level")
 	h.Hover(ring)
 	-- With Shortest Path, step 1 adds its travel line; the stub answers 360 s. Step 1 is the Crossroads, where The
-	-- Zhevra opens its next chapter before the town's pickups. QuestieDB v1.1.4 moves Vrang's Game's objectives,
-	-- leaving room for Harpy Raiders among the six pickups.
-	local expected = { "title: 1. Visit The Crossroads: Pick up 6, turn in 1" }
+	-- Zhevra opens its next chapter before the town's pickups. Harpy Raiders is one of five pickups.
+	local expected = { "title: 1. Visit The Crossroads: Pick up 5, turn in 1" }
 	expected[#expected + 1] = spf and "highlight: About 6 min away" or nil
 	expected[#expected + 1] = "highlight: Opens the next chapter here"
 	expected[#expected + 1] = "normal: |cff009919Sergra Darkthorn|r"
@@ -2427,8 +2426,7 @@ for _, spf in ipairs({ false, "v1" }) do
 	local label = "tracker: " .. (spf or "no Shortest Path")
 	local h = Load(spf)
 	local steps = h.ns.Route().steps
-	-- QuestieDB v1.1.4 moves Vrang's Game's objectives, adding Harpy Raiders as a sixth pickup.
-	local expected = { "1 to hand in, 6 to pick up", "Opens the next chapter here" }
+		local expected = { "1 to hand in, 5 to pick up", "Opens the next chapter here" }
 	for _, giver in ipairs(steps[1].checklist) do
 		expected[#expected + 1] = h.ns.StepStyle.Checklist(steps[1], giver)
 	end
@@ -2588,7 +2586,6 @@ end
 -- A town is titled by its name, so step 1 of the story (Crossroads) shows its counts, then its reason in
 -- place of the NPC line, since the story begins there. With a reason that is only the counts, the line
 -- names its NPCs: two, then how many more. One quest's stop reads "NPC, zone".
--- QuestieDB v1.1.4 moves Vrang's Game's objectives, adding Harpy Raiders as a sixth pickup.
 do
 	local h = Load(false)
 	local ns = h.ns
@@ -2597,8 +2594,8 @@ do
 	h.flush()
 	local steps = ns.Route().steps
 	local step = steps[1]
-	equal(step.title, "Visit The Crossroads: Pick up 6, turn in 1", "tracker, town: town and actions")
-	equal(step.detail, "1 to hand in, 6 to pick up", "tracker, town: the hand-in joins the pickups")
+	equal(step.title, "Visit The Crossroads: Pick up 5, turn in 1", "tracker, town: town and actions")
+	equal(step.detail, "1 to hand in, 5 to pick up", "tracker, town: the hand-in joins the pickups")
 	local expected = { step.detail, "Opens the next chapter here" }
 	for _, giver in ipairs(step.checklist) do
 		expected[#expected + 1] = ns.StepStyle.Checklist(step, giver)
@@ -3094,7 +3091,7 @@ do
 	capped.ns.Invalidate()
 	capped.ns.OpenPanel()
 	capped.flush()
-	equal(#capped.ns.Route().journeys, 14, "guide: at the cap, the library, six dungeons and seven chains remain")
+	equal(#capped.ns.Route().journeys, 15, "guide: at the cap, the library, six dungeons and eight chains remain")
 	equal(Says(capped, "The Shaper's Terrace"), 1, "guide: the closest suitable dungeon card, toggle off")
 	local continueHeader = capped.Find(function(frame)
 		return frame:IsVisible() and frame.key == "continue" and frame.Name ~= nil
