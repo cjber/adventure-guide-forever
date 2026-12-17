@@ -2,10 +2,6 @@ Adventure Guide Forever is an adventure companion for WoW: Forever. Each zone's 
 
 QuestieDB supplies the quests; Questie checks pickup availability. With RestedXP installed, a one-time prompt lets you keep its display or follow its guides here.
 
-Free, with nothing locked behind it. If it saves you time, you can [sponsor me on GitHub](https://github.com/sponsors/cjber), which takes no fees, or [buy me a coffee on Ko-fi](https://ko-fi.com/cjber). For help and each day's release notes, [join me on Discord](https://discord.gg/FpHugGxRJY).
-
-[![Join me on Discord](https://raw.githubusercontent.com/cjber/adventure-guide-forever/main/docs/discord-button.png)](https://discord.gg/FpHugGxRJY) [![Sponsor me on GitHub](https://raw.githubusercontent.com/cjber/adventure-guide-forever/main/docs/github-sponsors-button.png)](https://github.com/sponsors/cjber) [![Support me on Ko-fi](https://raw.githubusercontent.com/cjber/adventure-guide-forever/main/docs/kofi-button.png)](https://ko-fi.com/cjber)
-
 **Known limitations**
 
 - **Quest data comes from the QuestieDB addon.** Without QuestieDB installed there are no quests to route, and a quest that is new or changed in WoW: Forever can be missing, or have the wrong prerequisites, until QuestieDB's data catches up.
@@ -86,6 +82,10 @@ Installed together, Shortest Path Forever plans the way to every stop. SkillUp F
 Thanks to InfamousMunky, Gnatz_0815, starkovsky, iPulse, BulletProof187, moshoutegong, sampconrad, vladsnz, lanprite, Enel3008, t0mj4nk1ns, VinzNL, fuguer-ai, rhednak, jechten, CodeHoax, eliasbusato, wfournier, methabolic, kragmars, Naburiel, jixxor, MrOxiMoron, QuincyO, Zerhathos, Kyorri, cotijelucie, poisenloaf, PorkBrosnans, .roadblock, successfulgeek, pimpim0077, andrew_2133, xh43k, sirbobbydanger, Enel, A CurseForge player and everyone who reported a bug or asked for a feature.
 
 <!-- forever-credits:end -->
+
+Free, with nothing locked behind it. If it saves you time, you can [sponsor me on GitHub](https://github.com/sponsors/cjber), which takes no fees, or [buy me a coffee on Ko-fi](https://ko-fi.com/cjber). For help and each day's release notes, [join me on Discord](https://discord.gg/FpHugGxRJY).
+
+[![Join me on Discord](https://raw.githubusercontent.com/cjber/adventure-guide-forever/main/docs/discord-button.png)](https://discord.gg/FpHugGxRJY) [![Sponsor me on GitHub](https://raw.githubusercontent.com/cjber/adventure-guide-forever/main/docs/github-sponsors-button.png)](https://github.com/sponsors/cjber) [![Support me on Ko-fi](https://raw.githubusercontent.com/cjber/adventure-guide-forever/main/docs/kofi-button.png)](https://ko-fi.com/cjber)
 
 Source code and issues: [github.com/cjber/adventure-guide-forever](https://github.com/cjber/adventure-guide-forever). Licence: GPL-3.0-or-later.
 
