@@ -23,9 +23,9 @@ Questie draws the quest markers; the guide adds route rings. With RestedXP insta
 - **Some stops have no known place.** QuestieDB has no location for some quests and books, so they show as text, with no waypoint or map pin.
 - **Party quests come only from what your client shows.** In a party, the guide sees which of the quests in your own log a party member also has. It never asks other players for anything and sends nothing to them, so it cannot see their finished quests or quests you have not taken.
 
-<p align="center"><img src="https://raw.githubusercontent.com/cjber/adventure-guide-forever/main/docs/screenshots/spf_map.png" width="640" alt="The Barrens story chosen: the journey card, its numbered stops and Shortest Path's route from the first"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/cjber/adventure-guide-forever/main/docs/screenshots/spf_map.png" width="640" alt="The Barrens story chosen: the journey card, its numbered stops and Shortest Path's route to the first"></p>
 
-<p align="center">The Barrens story chosen: the card names the chapter, every stop is numbered, and Shortest Path's route runs from the first.</p>
+<p align="center">The Barrens story chosen: the card names the chapter, every stop is numbered, and Shortest Path's route leads to the first.</p>
 
 <p align="center"><img src="https://raw.githubusercontent.com/cjber/adventure-guide-forever/main/docs/screenshots/spf_steps.png" width="400" alt="The guide's tracker above Shortest Path's steps for a journey across the sea"></p>
 

@@ -488,7 +488,12 @@ def spf_map(ui, content_ui, data, rects):
     Layout(data["map_panel"]["layout"], rects["map_panel"]).draw(canvas)
     tabs = [entry for dump in data["map_panel"]["tabs"] for entry in dump]
     Layout(tabs, layout_rects(ui, tabs, known_frames(frame))).draw(canvas)
-    return canvas
+    # The two parts that matter, side by side: the half of the map the route crosses, and the guide's whole panel.
+    mx, my, mw, mh = frame["map"]
+    px, py, pw, ph = rects["map_panel"]["AdventureGuideForeverPanel"]
+    route = crop(canvas, mx + 170, my, mw / 2, mh)
+    panel = crop(canvas, px - 1, py + 21, pw + 2, ph - 21)  # From the header down, below the map's search box.
+    return [(route, 0, (panel.height - route.height) / 2), (panel, route.width + 8, 0)]
 
 
 def before_stop(points, yards):
@@ -736,7 +741,7 @@ def render():
 
     # The lead images: the guide driving Shortest Path. The route on the map is the one it handed over, walked by
     # Shortest Path's own planner; the tracker beside the minimap is the step it heads for.
-    images["spf_map"] = drawing.wm.scene(ui, [(spf_map(ui, content_ui, data, rects), 0, 0)])
+    images["spf_map"] = drawing.wm.scene(ui, spf_map(ui, content_ui, data, rects), margin=8)
     images["spf_minimap"] = drawing.wm.scene(ui, [(spf_minimap(ui, content_ui, data), 0, 0)])
     images["spf_steps"] = drawing.wm.scene(ui, [(spf_steps(ui, data), 0, 0)])
 
