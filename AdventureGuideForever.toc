@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## X-Forever-Core: v1.18.12
 ## Title: Adventure Guide Forever
-## Notes: Suggests which quests to do next, zone by zone, and with Shortest Path Forever walks you to each pickup, objective and hand-in.
+## Notes: Suggests the next quests in each zone and, with Shortest Path Forever installed, walks you to every pickup, objective and hand-in.
 ## Author: cjber
 ## Version: @project-version@
 ## Category: Quests
