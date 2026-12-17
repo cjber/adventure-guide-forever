@@ -1,4 +1,4 @@
-Adventure Guide Forever is an adventure companion for WoW: Forever. Each zone's quests read as chapters, the map offers journeys worth taking, and Shortest Path Forever walks you to each stop: a pickup, an objective or a hand-in, with the flight or boat in between. Dungeons come with their quests and what each asks first.
+Adventure Guide Forever suggests which quests to do next in WoW: Forever, zone by zone. You pick a journey on the map, and Shortest Path Forever walks you to each pickup, objective and hand-in, with the flight or boat in between. Dungeons come with their quests and what each asks first.
 
 QuestieDB supplies the quests; Questie checks pickup availability. With RestedXP installed, a one-time prompt lets you keep its display or follow its guides here.
 
@@ -40,17 +40,17 @@ These images are generated previews of the guide UI.
 - **Your route.** Ready hand-ins come first, towns group their givers into checklists, and a quest missing from its giver's list drops off with a line in chat.
 - **Where to do objectives.** A camp with mobs 3 or more levels above you gives way to a lower one. *Next spot* moves the arrow to another camp, even where you stand.
 - **Search.** Search puts the best match first, with each quest's requirements and, for a locked one, the first quest in its chain you can take.
-- **Your say.** Right-click a quest title in Questie's tracker to add its objectives and hand-in to your route. Drag steps, use their menu or pick *Move this step* and click where it goes; moves that break quest order are greyed out. Stop and Back to suggested order lead the cog. Skip a step, hide a journey or rule out a quest. The guide never abandons quests for you. Map marks are off by default.
+- **Your say.** Right-click a quest title in Questie's tracker to add its objectives and hand-in to your route. Drag steps, use their menu or pick *Move this step* and click where it goes; moves that break quest order are greyed out. Stop and Back to suggested order lead the settings menu. Skip a step, hide a journey or rule out a quest. The guide never abandons quests for you. Map pins are off by default.
 
-Forever's new quests are only considered once they are in your log, and a missing location stays missing. This is not a complete levelling walkthrough.
+This is not a complete levelling walkthrough.
 
 ## Usage
 
-`/agf`, `/adventureguide`, Alt-G or the addon compartment opens the guide on the world map. Options are in the guide's cog and Settings > AddOns > Adventure Guide.
+`/agf`, `/adventureguide`, Alt-G or the addon compartment opens the guide on the world map. Options are in the guide's settings menu and Settings > AddOns > Adventure Guide.
 
 For a bug report, paste `/agf report`. For a wrong stop, `/agf where`; for a missing quest, add `/agf audit`. `/agf issue` opens a ready-made GitHub issue link.
 
-Translated into German, French, Spanish, Brazilian Portuguese, Russian, Korean and Chinese (machine translated; corrections welcome through the [translation form](https://github.com/cjber/adventure-guide-forever/issues/new?template=translation.yml)).
+Translated into German, French, Spanish, Latin American Spanish, Brazilian Portuguese, Russian, Korean, Simplified Chinese and Traditional Chinese (machine translated; corrections welcome through the [translation form](https://github.com/cjber/adventure-guide-forever/issues/new?template=translation.yml)).
 
 <!-- forever-family:start -->
 
@@ -75,7 +75,7 @@ For help, ideas and each day's release notes, join [cjber's Workshop on Discord]
 
 <!-- forever-family:end -->
 
-Installed together, Shortest Path Forever plans the way to every stop. SkillUp Forever fills the Professions tab, Legacy Forever adds your zone completion, and Tweaks Forever supplies trainer locations, dungeon entrances and the window controls. Without Shortest Path Forever, Waypoint UI's arrow and pin steer to each stop instead.
+Installed together, Shortest Path Forever plans the way to every stop. SkillUp Forever fills the Professions tab, and Tweaks Forever supplies trainer locations and dungeon entrances. Without Shortest Path Forever, Waypoint UI's arrow and pin steer to each stop instead.
 
 <!-- forever-credits:start -->
 
