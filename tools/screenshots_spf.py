@@ -17,7 +17,7 @@ NUMBER_IMAGES = {}
 
 # SPF #52's stock quest POIs. Its geometry is SPF's own Path.FindSync, run by LuaJIT in an extracted copy.
 # The API contract fixture keeps its independent compatibility pin in tests/contract_spec.lua.
-SPF_SHA = "9c2d86bad8418ee07c74b54e2757568b9d5aff3f"
+SPF_SHA = "8b50b841a06d49e629c642bd25e1bb5c77e6a335"
 SPF_TARBALL = f"https://codeload.github.com/cjber/shortest-path-forever/tar.gz/{SPF_SHA}"
 SPF_CACHE = ROOT / "tools/.cache" / f"spf-{SPF_SHA}"
 # Route.lua: walks are DOT 4 breadcrumbs every SPACING 9, each over a dark dot RIM 1 wider at UNDER_ALPHA .5; the walk
@@ -27,17 +27,22 @@ SPF_DOT, SPF_RIM, SPF_SPACING, SPF_UNDER = 4, 1, 9, (0.04, 0.04, 0.04, 0.5)
 SPF_PROGRAM = r"""
 local ns = {}
 local files = {
-    "Data/Routes", "Data/Transports", "Data/Portals", "Data/Taxi",
+    "Data/Routes", "Data/Transports", "Data/Portals", "Data/Taxi", "Data/RoadCells", "Data/RoadEdges",
     "Transport/Model", "Routing/PathGrid", "Routing/Path", "Routing/Planner",
 }
 for _, name in ipairs(files) do
 	local chunk = assert(loadfile(name .. ".lua"))
 	chunk("ShortestPathForever", ns)
 end
+-- Journey/Hazards.lua's profile for the default settings: "Follow roads" at a 50% detour, no zone or town charged.
+local function plain() return 1 end
+local function never() return false end
+local hazards = { key = "roads", roads = true, roadFactor = 1.5 }
+hazards.Point, hazards.Chord, hazards.Near, hazards.Charged = plain, plain, never, never
 local walks = {}
 for index, leg in ipairs(LEGS) do
 	assert(loadfile("tools/load_nav.lua"))(leg.map)
-	local points, why = ns.Path.FindSync(leg.map, leg.from, leg.to)
+	local points, why = ns.Path.FindSync(leg.map, leg.from, leg.to, false, hazards)
 	assert(points, tostring(why))
 	local out = {}
 	for i, point in ipairs(points) do

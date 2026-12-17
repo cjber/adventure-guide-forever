@@ -9,9 +9,9 @@ QuestieDB supplies the quests; Questie checks pickup availability. With RestedXP
 - **Some stops have no known place.** QuestieDB has no location for some quests and books, so they show as text, with no waypoint or map pin.
 - **Party quests come only from what your client shows.** In a party, the guide sees which of the quests in your own log a party member also has. It never asks other players for anything and sends nothing to them, so it cannot see their finished quests or quests you have not taken.
 
-![The Barrens story chosen: the journey card, its numbered stops and Shortest Path's route from the first](https://raw.githubusercontent.com/cjber/adventure-guide-forever/main/docs/screenshots/spf_map.png)
+![The Barrens story chosen: the journey card, its numbered stops and Shortest Path's route to the first](https://raw.githubusercontent.com/cjber/adventure-guide-forever/main/docs/screenshots/spf_map.png)
 
-The Barrens story chosen: the card names the chapter, every stop is numbered, and Shortest Path's route runs from the first.
+The Barrens story chosen: the card names the chapter, every stop is numbered, and Shortest Path's route leads to the first.
 
 ![The guide's tracker above Shortest Path's steps for a journey across the sea](https://raw.githubusercontent.com/cjber/adventure-guide-forever/main/docs/screenshots/spf_steps.png)
 
