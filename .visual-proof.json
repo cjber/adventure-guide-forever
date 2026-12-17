@@ -1,34 +1,23 @@
 {
-  "input_digest": "7c5f4d0836aacd4fc18ee0c29cd16aca764345e409cfcf54f03109983177158e",
-  "runtime_sha256": "7c5f4d0836aacd4fc18ee0c29cd16aca764345e409cfcf54f03109983177158e",
-  "candidate": "41e2df145840cc6ac5b6d4c2cafd29f67140446be1f66fb884fe0f59cbf5e473",
+  "input_digest": "32c12995d526836e10d5c86058c7a532365f96e8c02d12db3047adcfa11352f1",
+  "runtime_sha256": "32c12995d526836e10d5c86058c7a532365f96e8c02d12db3047adcfa11352f1",
+  "candidate": "ad31ea375da44db3d013d17574ddad97a1918d25ad000aca0ccaf2629e8a173c",
   "client_build": "1.60.1.71427 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "755f88724d1ed5ffbfdf2e99f50bdbf6938a4752",
+  "source_commit": "bc864d60b0d612797686b4e7813a89a50451bcbd",
   "flows": [
     {
-      "name": "Questie tracker menu",
+      "name": "addon-list",
       "steps": [
-        "sha256:56fed10674fd88981e1b18a17ec4471d30e09bb12aa2217184d065fa215a119c questie-menu.lua"
-      ],
-      "result": "pass"
-    },
-    {
-      "name": "Questie tracker route",
-      "steps": [
-        "sha256:3cb05748f3208c54bfaa40e47c3b4c3e520e493335df495bc3cb601546fe50fa questie-route.lua"
+        "sha256:b1254d1c0597c648f78e11bdd338e5d3db2277bd606617b9ba4d1d793c36c403 notes-adventure-guide-forever.lua"
       ],
       "result": "pass"
     }
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/67a992e1a532f460b88977afa423dbec/raw/4b91f56e6dc8b14ab5ed3929410793ab5bd7a31d/1-questie-tracker-menu.png",
-      "sha256": "e9575cf1d5b06ed9160857d7dc749eaba22fe5b17977f0d24ef937f6b2a97481"
-    },
-    {
-      "url": "https://gist.githubusercontent.com/cjber/67a992e1a532f460b88977afa423dbec/raw/4b91f56e6dc8b14ab5ed3929410793ab5bd7a31d/2-questie-tracker-route.png",
-      "sha256": "df7dba2b16f66efd5fbd2cb2a28632f19c54ba3298d3c134a9d6dcaedf970f61"
+      "url": "https://gist.githubusercontent.com/cjber/4a9faa0b516d51d77c87d664bb1d7129/raw/4efe148338aab7a7ae6d2c579a9c284e523a705c/1-addon-list.png",
+      "sha256": "49f5982e803b09d8a6b33ccf294ef6ba887872502af7dc12c9e2b594de2787ee"
     }
   ]
 }
