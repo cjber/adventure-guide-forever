@@ -59,7 +59,7 @@ jobs:
       - name: Snapshot the current corpus
         run: |
           python3 tools/gen_corpus.py --offline || python3 tools/gen_corpus.py
-          cp -r tests/.corpus "$RUNNER_TEMP/corpus-prev"
+          cp -R tests/.corpus "$RUNNER_TEMP/corpus-prev"
       - name: Pin the newest Forever, Classic Era, QuestieDB and forever-db releases
         id: pins
         env:
