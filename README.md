@@ -85,7 +85,7 @@ Install from [CurseForge](https://www.curseforge.com/wow/addons/adventure-guide-
 | `/agf audit` | Compare the quest data with the game and report its source |
 | `/agf dump` | Save the drawn layout; `/reload`, then attach `SavedVariables/AdventureGuideForever.lua` |
 
-Open the guide from its world-map tab, Alt-G, `/agf` or the addon compartment. The guide's cog holds journey filters, map marks and skipped suggestions. Other options live under Settings > AddOns > Adventure Guide, including tracking route quests. The shared Forever column sits under the game's quest tracker: drag a section's heading to move it, or right-click a heading for **Tracker position** to put it left of the quest tracker, and **Lock the tracker** to stop dragging.
+Open the guide from its world-map tab, Alt-G, `/agf` or the addon compartment. The guide's cog holds journey filters, map pins and skipped suggestions. Other options live under Settings > AddOns > Adventure Guide, including tracking route quests. The shared Forever column sits under the game's quest tracker: drag a section's heading to move it, or right-click a heading for **Tracker position** to put it left of the quest tracker, and **Lock the tracker** to stop dragging.
 
 ## Works alongside
 
@@ -114,7 +114,7 @@ For help, ideas and each day's release notes, join [cjber's Workshop on Discord]
 
 <!-- forever-family:end -->
 
-Installed together, Shortest Path Forever plans the way to every stop, SkillUp Forever fills the Professions tab, and Legacy Forever adds your zone completion. Tweaks Forever supplies class trainer locations and dungeon entrances, and its Windows option moves the guide window. Without Shortest Path Forever, Waypoint UI's arrow and pin steer to each stop instead.
+Installed together, Shortest Path Forever plans the way to every stop, SkillUp Forever fills the Professions tab, and Tweaks Forever supplies class trainer locations and dungeon entrances. Without Shortest Path Forever, Waypoint UI's arrow and pin steer to each stop instead.
 
 ## Reporting problems
 
