@@ -10,13 +10,14 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
-## [1.14.0] - 2026-12-16
+## [1.14.0] - 2026-12-18
 
 <!-- discord-image: docs/evidence/questie-tracker-menu.png -->
 
 ### Added
 
 - **Choose quests from Questie's tracker.** Right-click a quest title to add its objectives and hand-in to your Adventure Guide route. The *My selected quests* journey lets you follow just the quests you pick. Thanks to Enel on peon.gg for the request.
+- **Patch notes in Addon Gazette.** With Addon Gazette installed, Adventure Guide Forever's release notes show in game after each update. Without it nothing changes.
 
 ### Fixed
 
