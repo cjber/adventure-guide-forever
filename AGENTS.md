@@ -61,10 +61,8 @@ image is only a warning (`SCREENSHOTS_STALE_WARN`), so re-render straight after 
   button atlas or `|A`/`|T` markup elsewhere unless the line says `-- art-ok: reason`.
 - Every line the player reads is in `Locales/enUS.lua`; after changing copy run
   `python3 tools/phrases.py > Locales/phrases.txt`.
-- Tracker section: keep it in ForeverCore's shared column (set `legacySettings` and `safeCall`, add
-  `AddHeaderMenuEntries`, attach with `ForeverCore.TrackerHost.Attach`); never register with Blizzard's tracker
-  manager. This supersedes WFA-5. Render only after `PLAYER_ENTERING_WORLD` and `VARIABLES_LOADED`, deferred one
-  frame. Never touch Blizzard's Lua state (WFA-38). Test event ordering and reuse, not just method existence.
+- Tracker section: keep it in ForeverCore's shared column (WFA-5): set `legacySettings` and `safeCall`, add
+  `AddHeaderMenuEntries`, attach with `ForeverCore.TrackerHost.Attach`. Never touch Blizzard's Lua state (WFA-38). Test event ordering and reuse, not just method existence.
 - Player-facing notes go in `changes/<issue>.md`; only the release commit edits `CHANGELOG.md`
   (`python3 tools/changelog.py release X.Y.Z`). Read `.sloppatrol/instructions.md` before dead-code or refactoring work.
 - The PR lists what was checked (offline specs, the simulated game API, a manual check in game) and what waits as a
@@ -78,8 +76,7 @@ image is only a warning (`SCREENSHOTS_STALE_WARN`), so re-render straight after 
 
 ## Core flows
 
-The flows players rely on, each walked by a scenario that must stay green (WFA-41). A change to
-how one behaves ships as a CurseForge beta first.
+The flows players rely on; WFA-41 says how a change to one ships.
 
 - Open the guide beside the world map, close the map, and reopen it to find the guide again: `tests/sim/guide_panel_close_scenario.lua`
 - A quest you accept stays on the quest tracker, while the journey tracks and releases only its own quests: `tests/sim/journey_watch_scenario.lua`
