@@ -380,12 +380,12 @@
 -- The carry card's cleanup line (docs/design.md §2.18): what the player could hand in, what has gone grey, and what
 -- they can't finish from here. Each quest counts once; the ID lists are sorted for a stable tooltip.
 ---@class AGFCleanup
----@field ready integer complete quests in the log
+---@field ready integer finished quests the card counts as ready to hand in
 ---@field grey integer unfinished quests grey for the player's level
----@field elsewhere integer unfinished quests unplaced, across the sea, or ruled out
----@field readyIDs integer[] the complete quests' IDs
+---@field elsewhere integer finished quests the card leaves out, and unfinished ones unplaced, across the sea or ruled out
+---@field readyIDs integer[] the ready quests' IDs
 ---@field greyIDs integer[] the grey quests' IDs
----@field elsewhereIDs integer[] the unplaced, oversea and ruled-out quests' IDs
+---@field elsewhereIDs integer[] the IDs counted in elsewhere
 
 -- One card in the guide (docs/design.md §2.2): only steps the player can take now.
 ---@class AGFJourney
