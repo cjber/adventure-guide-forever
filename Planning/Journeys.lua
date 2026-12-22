@@ -106,16 +106,21 @@ local function Droppable(data, player, log)
 	return #ids > 0 and ids or nil
 end
 
--- The carry card's cleanup line (docs/design.md §2.18): the log's finished quests, its unfinished quests gone grey,
--- and its unfinished quests the player can't finish from here -- unplaced, across an ocean, or ruled out with "Not
--- this quest". Each quest counts once: ruled out and unplaced come before grey, so a grey one the player also ruled
--- out is only "elsewhere". IDs are sorted for a stable tooltip. Nil when the log has nothing to report.
+-- The carry card's cleanup line (docs/design.md §2.18): the finished quests Tally counts as ready, the unfinished
+-- quests gone grey, and the quests the player can't finish from here -- finished ones Tally leaves out, and unfinished
+-- ones unplaced, across an ocean, or ruled out with "Not this quest". Each quest counts once: ruled out and unplaced
+-- come before grey, so a grey one the player also ruled out is only "elsewhere".
+-- IDs are sorted for a stable tooltip. Nil when the log has nothing to report.
 ---@return AGFCleanup?
-local function Cleanup(data, player, log)
+---@param held table<integer, AGFStep|false>
+local function Cleanup(data, player, log, held, prefs)
 	local ready, grey, elsewhere = {}, {}, {}
 	for id, entry in pairs(log) do
 		if entry.complete then
-			ready[#ready + 1] = id
+			local step = held[id]
+			local here = step ~= nil and not (step and (prefs.skipped[step.key] or Oversea(data, player, step)))
+			local group = here and ready or elsewhere
+			group[#group + 1] = id
 		else
 			local quest = data.quests[id]
 			local place = quest and Nodes(data, entry, player.level)[1] or nil
@@ -456,7 +461,7 @@ local function Carry(data, player, completed, log, ready, prefs, mapName, added,
 		steps = steps,
 		ready = finished,
 		underway = underway,
-		cleanup = Cleanup(data, player, log),
+		cleanup = Cleanup(data, player, log, held, prefs),
 	}
 end
 
