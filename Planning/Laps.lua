@@ -212,7 +212,8 @@ local function PickLapQuests(lap)
 
 	-- The quests each town offers this lap, taken or not (docs/design.md §4.2): every outdoor quest its givers hand out
 	-- that the zone choices would offer with an empty log (Model.Shortlisted, then Model.Choosable), plus the route's own
-	-- pickups. Both this set and its mean below are computed without the log, so the cut-off never reads the log.
+	-- pickups. Both this set and its mean below are computed without the log, so taking a quest never moves the cut-off.
+	-- The one exception is a quest's opener: a quest it opens stays on offer while the log carries it.
 	---@type AGFIndex
 	local hubIndex = Index(data)
 	local pool, pooled = {}, {}
@@ -224,10 +225,12 @@ local function PickLapQuests(lap)
 			-- The lead and a pinned quest are offered whether or not a lap could plan them, as the pick loop above takes
 			-- them up; every other offer is one a lap plans too.
 			local extra = id == leadID or pinned[id] or false
+			local opener = quest.availableStartingWith
+			local held = opener and log[opener] and { [opener] = log[opener] } or NO_LOG
 			if
 				not (quest.dungeon or quest.raid)
 				and (extra or (Model.Shortlisted(quest, player, showOutgrown) and Pickable(quest)))
-				and Model.Choosable(data, player, completed, NO_LOG, id, pinned, showOutgrown, hubIndex.groups)
+				and Model.Choosable(data, player, completed, held, id, pinned, showOutgrown, hubIndex.groups)
 			then
 				offers[#offers + 1], pooled[id] = id, true
 			end

@@ -120,4 +120,55 @@ eq(Joined(offered), "958 983 1141 2118 98025", "a pinned quest a lap cannot plan
 local pinnedAfter = Pickups(elwynn.Build(elwynn.Take(elwynn.baseLog, PINNED), pin), AUBERDINE)
 eq(Joined(pinnedAfter), Joined(Without(offered, PINNED)), "taking a pinned quest leaves the town's other pickups")
 
+-- A quest opened by one still in the log stays one of its town's offers once it is taken: dropping it would lower the
+-- mean and add the cheap pickup.
+do
+	local ns = { Data = harness.data() }
+	harness.model(ns)
+	local function Quest(hub, xp, objectiveX)
+		local giver = { map = 1, x = 0.2, y = 0.5, hub = hub, name = hub }
+		return {
+			title = hub,
+			level = 18,
+			min = 10,
+			side = 2,
+			zone = 1,
+			xp = xp,
+			start = giver,
+			finish = giver,
+			obj = objectiveX and { { 0, objectiveX, 500, 10 } } or nil,
+			need = objectiveX and { [0] = 5 } or nil,
+		}
+	end
+	local world = {
+		quests = {
+			Quest("Town", 10000, 600),
+			Quest("Town", 4000, 600),
+			Quest("Town", 20000, 600),
+			Quest("Away", 1000),
+		},
+		maps = { { name = "Zone", continent = 0, cx = 0, cy = 0, sx = 1000, sy = 1000 } },
+		zones = { { name = "Zone", min = 10, max = 25 } },
+		continents = { [0] = { x = 0, y = 0 } },
+		towns = {},
+	}
+	world.quests[3].availableStartingWith = 4
+	local visitor = { level = 18, maxLevel = 60, side = 2, raceBit = 2, classBit = 1, map = 1, x = 0.2, y = 0.5 }
+	local planned = { quests = true, skipped = {}, journey = "zone:1", optimisedRoute = true }
+	local log = { [4] = { id = 4, title = "Away", level = 18, objectives = {} } }
+	local function Offers()
+		for _, step in ipairs(ns.Model.Plan(world, visitor, {}, log, planned).steps) do
+			if step.kind == "town" and step.pickups and #step.pickups > 0 then
+				local ids = { unpack(step.pickups) }
+				table.sort(ids)
+				return Joined(ids)
+			end
+		end
+		return ""
+	end
+	eq(Offers(), "1 3", "the cheap pickup waits")
+	log[3] = { id = 3, title = "Town", level = 18, objectives = { { type = "monster", have = 0, need = 5 } } }
+	eq(Offers(), "1", "taking the opened quest leaves it waiting")
+end
+
 print(("lap_cutoff_spec: %d checks passed"):format(checks))
