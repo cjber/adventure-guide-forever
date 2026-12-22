@@ -1,23 +1,23 @@
 {
-  "input_digest": "f14a4436b693aac5ba4dd19656d6a28c8cbb2e080ed8bc861f637a7b8c79c422",
-  "runtime_sha256": "f14a4436b693aac5ba4dd19656d6a28c8cbb2e080ed8bc861f637a7b8c79c422",
-  "candidate": "2b7cd6bdb4c3222a15499d3ca1abce72697508a44f9c84af4182f39cd718759b",
+  "input_digest": "11b246febc1eec15f392d68b414e79b70ef7172af84f1803b6098ba99f928872",
+  "runtime_sha256": "11b246febc1eec15f392d68b414e79b70ef7172af84f1803b6098ba99f928872",
+  "candidate": "4fd78c8fd189aa516d363022c591c879ee787e668937cb3e7d26d7784bb88c91",
   "client_build": "1.60.1.71542 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "700b917835f205e38eaf1fb3da782054811d535c",
+  "source_commit": "dfc4307e68a9697f834c64dac4015fd964fec4c5",
   "flows": [
     {
-      "name": "window",
+      "name": "cleanup",
       "steps": [
-        "/agf"
+        "sha256:361124a24ece1f0131d7b95563c2b5e10b3fe4ac307183f7fc3ec544a76b4080 ag-carry.lua"
       ],
       "result": "pass"
     }
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/fb1fe94b162543cf55285e7fee94e067/raw/c38480b70cb0cd9236757147187661ed9e00b882/1-window.png",
-      "sha256": "24e7bf2ca3ab9992adbcc28ec8aeec68f1b28e94c7ecddeb7abda5d38c9f61ce"
+      "url": "https://gist.githubusercontent.com/cjber/8ac8a52423f14156ba107c6d244235f4/raw/5f16a0d5896f234e8c12309ef6e04bbb76a3e06f/1-cleanup.png",
+      "sha256": "d1abc7952fb3328ee568cccf123ca34e4856dae03be3a804896c44cf27401119"
     }
   ]
 }
