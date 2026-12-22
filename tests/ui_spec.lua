@@ -503,11 +503,11 @@ do
 	equal(h.spf.NavigateRoute, 1, "follow: started once")
 	Moved(h, h.player.map, h.player.x, h.player.y)
 	equal(h.spf.NavigateRoute, 1, "follow: a rebuild that changes nothing sends nothing")
-	-- Southsea Freebooters and WANTED: Baron Longshore go in the log: the route already picked them up at Ratchet and
+	-- Parts and Pieces and WANTED: Baron Longshore go in the log: the route already picked them up at Ratchet and
 	-- worked their camps after, so no stop it handed leaves and nothing is sent (a stop leaving is the stale cases
 	-- above). The town's cut-off is over every quest it offers, taken or not, so taking them moves no other pickup.
 	-- Walking into their area does not take step 1: the town hand-in the guidance holds stays (docs/design.md §4.2).
-	h.log[#h.log + 1] = { id = 887, title = "Southsea Freebooters", level = 14, complete = false }
+	h.log[#h.log + 1] = { id = 97253, title = "Parts and Pieces", level = 15, complete = false }
 	h.log[#h.log + 1] = { id = 895, title = "WANTED: Baron Longshore", level = 16, complete = false }
 	h.fire("QUEST_LOG_UPDATE")
 	h.flush()
@@ -3091,7 +3091,7 @@ do
 	capped.ns.Invalidate()
 	capped.ns.OpenPanel()
 	capped.flush()
-	equal(#capped.ns.Route().journeys, 15, "guide: at the cap, the library, six dungeons and eight chains remain")
+	equal(#capped.ns.Route().journeys, 14, "guide: at the cap, the library, six dungeons and seven chains remain")
 	equal(Says(capped, "The Shaper's Terrace"), 1, "guide: the closest suitable dungeon card, toggle off")
 	local continueHeader = capped.Find(function(frame)
 		return frame:IsVisible() and frame.key == "continue" and frame.Name ~= nil

@@ -184,6 +184,22 @@ do
 	}, { __index = player })
 	equal(Model.Eligible(world, who, { [2] = true }, {}, 1), false, "live availability cannot reopen a closed quest")
 end
+do
+	local world = { quests = { quest(), quest() }, zones = data.zones }
+	world.quests[1].availableStartingWith = 2
+	world.quests[2].title = "Wild Guardians"
+	local function CheckOpener(completed, log, open)
+		local why = Model.Why(world, player, completed, log, 1)
+		local line = why[#why]
+		equal(line.text, "Wild Guardians in your quest log or completed", "why names the opening quest")
+		equal(line.met, open, "why counts a taken or finished opener")
+		equal(Model.Eligible(world, player, completed, log, 1), open, "eligibility follows the opener")
+		equal(Model.Choosable(world, player, completed, log, 1, {}, false, {}), open, "fast pickup follows the opener")
+	end
+	CheckOpener({}, {}, false)
+	CheckOpener({}, { [2] = { complete = false } }, true)
+	CheckOpener({ [2] = true }, {}, true)
+end
 do -- Missing In Action at 19: open from its minimum, but red, so never offered; the map's "!" still shows it.
 	local fits, red, orange = quest(), quest(0.2, 0.2), quest(0.8, 0.8)
 	fits.level = player.level + 2
@@ -1942,9 +1958,9 @@ do
 		end
 	end
 	-- Blackmaw Pouches (97327) starts a complete chain leading to 96246.
-	equal(#heads, 1124, "walk: chain heads in the data")
+	equal(#heads, 1126, "walk: chain heads in the data")
 	equal(totals, 864, "walk: heads whose total the data proves")
-	equal(textOnly, 260, "walk: heads shown as a chapter only")
+	equal(textOnly, 262, "walk: heads shown as a chapter only")
 	equal(#heads - totals - textOnly, 0, "walk: heads whose next dangles at once")
 end
 

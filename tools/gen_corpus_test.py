@@ -105,7 +105,7 @@ class CorpusTest(unittest.TestCase):
         quests, _ = check_refresh.dump(CORPUS)
         for quest, role in ((84137, "finish"), (84138, "start"), (84212, "finish"), (84213, "start")):
             with self.subTest(quest=quest):
-                self.assertEqual(quests[quest].get("unplaced"), {role: {"npc:228956": {"worldMap": [10089]}}})
+                self.assertEqual(quests[quest].get("unplaced"), {role: {"npc:228956": {"worldMap": [10073]}}})
         self.assertEqual(quests[1051]["unplaced"]["start"], {"npc:3981": {"noSpot": [796]}})
 
         # Both givers have coordinates. Only Sebastian's world-map point explains a lost start.

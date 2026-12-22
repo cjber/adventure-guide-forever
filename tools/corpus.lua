@@ -152,6 +152,7 @@ Write(directory .. "/quests.lua", {
 	"-- quest exclusiveTo names and every follower that inherits its closure; closedBy: the quests whose taking closes",
 	"-- it, where the links keep their direction;",
 	"-- availableUntilCompleted: the quest whose hand-in closes this pickup.",
+	"-- availableStartingWith: the quest that must be in the log or completed to open this pickup.",
 	"-- breadcrumb: BreadcrumbForQuestId, open only while the quest it leads to is neither done nor in the log.",
 	"-- need: each objective's slot; 0 until the client's log gives its count. obj: where one is done, as",
 	"-- { slot, x, y, r[, map[, level]] }, x and y in thousandths of the map, level its mobs' lowest. xp: a start's XP.",
@@ -221,7 +222,9 @@ end
 local homeRows, homeCount = Rows(homes)
 
 -- Explain a missing role only when every giver has spawns and all are area placeholders or points on the
--- whole-world map. Key the evidence by giver so a surviving giver cannot explain a different giver's loss.
+-- whole-world map or a continent map (Azeroth, Kalimdor, Eastern Kingdoms), which place nobody in a zone. Key the
+-- evidence by giver so a surviving giver cannot explain a different giver's loss.
+local WORLD_MAPS = { [947] = true, [1414] = true, [1415] = true }
 local function Unplaced(by)
 	if type(by) ~= "table" then
 		return nil
@@ -240,7 +243,7 @@ local function Unplaced(by)
 					end
 					local reason = "noSpot"
 					if x >= 0 and x <= 100 and y >= 0 and y <= 100 then
-						if UiMap(areaID) ~= 947 then
+						if not WORLD_MAPS[UiMap(areaID)] then
 							return nil
 						end
 						reason = "worldMap"
@@ -295,7 +298,7 @@ Write(directory .. "/towns.lua", {
 	"-- shipped in the addon; in game the QuestieDB build composes hubs and NPC places (QuestieTowns.lua,",
 	"-- QuestieSource.lua).",
 	"-- unplaced: per quest, role and NPC or object ID, noSpot lists areas with placeholder spawns, and worldMap",
-	"-- lists areas with points on the whole-world map. Only tools/check_refresh.py reads this evidence.",
+	"-- lists areas with points on the whole-world or a continent map. Only tools/check_refresh.py reads this evidence.",
 	"-- stylua: ignore",
 	"return {",
 	"\thubs = {",
