@@ -84,6 +84,9 @@ PUBLISHED = {
     # Riverglades: WoW: Forever's own zone map, so it has no warcraft.wiki range; the client's AreaTable
     # ExplorationLevel carries 36-44 (Data/Forever.lua lands).
     2548: (36, 44),
+    # Mount Hyjal: WoW: Forever's own zone map, so warcraft.wiki (original) has no row and its AreaTable
+    # ExplorationLevel is 0 everywhere; the range is the client's GroupFinderActivity 1991 MinLevel/MaxLevelSuggestion.
+    2482: (55, 60),
 }
 TABLES = {
     "game_event_creature",

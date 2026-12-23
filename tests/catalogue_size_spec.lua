@@ -81,6 +81,7 @@ local before = {
 }
 local beforeBytes, afterBytes = #Write(before), #Write(saved)
 assert(beforeBytes > afterBytes, ("packing did not shrink catalogue: %d -> %d bytes"):format(beforeBytes, afterBytes))
--- 1,750,000: exclusive groups inherited along a head's prerequisites (#1073) took the packed catalogue past 1,700,000.
-assert(afterBytes <= 1750000, ("saved catalogue exceeded 1,750,000 byte budget: %d"):format(afterBytes))
-print(("catalogue serialized bytes: %d -> %d (budget 1,750,000)"):format(beforeBytes, afterBytes))
+-- 1,750,000: exclusive groups inherited along a head's prerequisites (#1073) took the packed catalogue past 1,700,000,
+-- and 1,800,000: placing Mount Hyjal's quests (#1153) took it past 1,750,000.
+assert(afterBytes <= 1800000, ("saved catalogue exceeded 1,800,000 byte budget: %d"):format(afterBytes))
+print(("catalogue serialized bytes: %d -> %d (budget 1,800,000)"):format(beforeBytes, afterBytes))

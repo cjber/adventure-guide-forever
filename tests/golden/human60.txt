@@ -14,11 +14,22 @@ card | zone:1451 | Head to Silithus | 13 quests near your level | Twilight Base 
   step 1 | town:1451:2739 | Visit Twilight Base Camp: Pick up 10 | 1451 0.5135,0.3827 | 10 to pick up
   step 2 | town:1451:2742 | Visit Hive'Ashi: Pick up 2 | 1451 0.4920,0.3418 | 2 to pick up
   step 3 | town:1451:2740 | Pick up: Primestone the Elder | 1451 0.2308,0.1184 | near your level
-card | zone:1452 | Head to Winterspring | 17 quests near your level | - | map 1452
-  step 1 | town:1452:2246 | Visit Frostfire Hot Springs: Pick up 2 | 1452 0.2769,0.4406 | 2 to pick up
+card | zone:2482 | Head to Mount Hyjal | 55 quests near your level | Elderwild needs hands | map 2482
+  step 1 | town:2482:16848 | Visit Elderwild: Pick up 6 | 2482 0.1567,0.5466 | 6 to pick up
+  step 2 | town:2482:16868 | Visit Mourning's Rest: Pick up 5 | 2482 0.2251,0.4864 | 5 to pick up
+  step 3 | town:2482:17145 | Visit Cradle of Tranquility: Pick up 2 | 2482 0.3130,0.5030 | 2 to pick up
+  step 4 | town:2482:16866 | Visit Dae'gun: Pick up 5 | 2482 0.4377,0.3224 | 5 to pick up
+  step 5 | town:2482:16867 | Visit Shrine of Aviana: Pick up 7 | 2482 0.5431,0.6395 | 7 to pick up
+  step 6 | town:2482:17050 | Visit Felblood Scar: Pick up 5 | 2482 0.5483,0.8456 | 5 to pick up
+  step 7 | town:2482:16853 | Visit Tainted Foothills: Pick up 3 | 2482 0.7334,0.8188 | 3 to pick up
+  step 8 | town:2482:16849 | Visit Summit of Eternity: Pick up 9 | 2482 0.6830,0.4671 | 9 to pick up
+  step 9 | town:1452:2246 | Pick up: Rocket Gnomes | 1452 0.2769,0.4406 | near your level
+  step 10 | town:2482:17144 | Visit Malorne's Retreat: Pick up 11 | 2482 0.2177,0.7898 | 11 to pick up
+card | zone:1452 | Head to Winterspring | 15 quests near your level | - | map 1452
+  step 1 | town:1452:2246 | Pick up: Threat of the Winterfall | 1452 0.3127,0.4516 | near your level
   step 2 | town:1452:2253 | Visit Starfall Village: Pick up 2 | 1452 0.5214,0.3043 | 2 to pick up
   step 3 | town:1452:2251 | Visit Lake Kel'Theril: Pick up 3 | 1452 0.5561,0.4365 | 3 to pick up
-  step 4 | town:1452:2255 | Visit Everlook: Pick up 10 | 1452 0.6192,0.3830 | 10 to pick up
+  step 4 | town:1452:2255 | Visit Everlook: Pick up 9 | 1452 0.6192,0.3830 | 9 to pick up
 card | zone:1450 | Head to Moonglade | 2 quests near your level | - | map 1450
   step 1 | town:1450:493 | Visit Moonglade: Pick up 2 | 1450 0.5169,0.4510 | 2 to pick up
 card | zone:1422 | Head to Western Plaguelands | 13 quests near your level | - | map 1422
