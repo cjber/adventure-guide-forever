@@ -1970,7 +1970,7 @@
 ---@field Ident fun(step: AGFStep|AGFAnchor): string
 ---@field Idents fun(route: AGFStep[]): string[]
 ---@field NearAction fun(from?: AGFPosition, log: table<integer, AGFLogQuest>, steps: AGFStep[], at: (fun(step: AGFStep): AGFPosition?)): AGFStep? the ready hand-in or pickup beside the player that goes before the head, or nil
----@field Stabilise fun(data: AGFData, route: AGFStep[], rank: table<string, integer>, holds: (fun(steps: AGFStep[], original: AGFStep[]): boolean), at: (fun(step: AGFStep): AGFPosition?), origin: AGFPosition): AGFStep[]
+---@field Stabilise fun(data: AGFData, route: AGFStep[], rank: table<string, integer>, holds: (fun(steps: AGFStep[], original: AGFStep[]): boolean), keeps: (fun(steps: AGFStep[], original: AGFStep[]): boolean), at: (fun(step: AGFStep): AGFPosition?), origin: AGFPosition): AGFStep[]
 
 ---@class AGFPlannerLaps
 ---@field Empty fun(data: AGFData, player: AGFPlayer, prefs: AGFPrefs, card: string): AGFStep[]?
