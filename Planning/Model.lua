@@ -638,6 +638,8 @@ local function WhyText(data, key, arg, names)
 		return L.WHY_CHOSE:format(Title(data, arg, names))
 	elseif key == "parentQuest" then
 		return L.WHY_ACTIVE_PARENT:format(Title(data, arg, names))
+	elseif key == "availableStartingWith" then
+		return L.WHY_STARTING_WITH:format(Title(data, arg, names))
 	elseif key == "availableUntilCompleted" then
 		return L.WHY_UNTIL_COMPLETED:format(Title(data, arg, names))
 	elseif key == "breadcrumb" then
@@ -715,6 +717,13 @@ local function Check(data, player, completed, log, id, groups, lines, names)
 	local parent = quest.parentQuest
 	if parent and not Line(data, lines, log[parent] ~= nil, "parentQuest", parent, names) then
 		return false
+	end
+	local opener = quest.availableStartingWith
+	if opener then
+		met = completed[opener] == true or log[opener] ~= nil
+		if not Line(data, lines, met, "availableStartingWith", opener, names) then
+			return false
+		end
 	end
 	local cutoff = quest.availableUntilCompleted
 	if cutoff and not Line(data, lines, not completed[cutoff], "availableUntilCompleted", cutoff, names) then
@@ -800,6 +809,7 @@ local function SimpleOpen(quest, player, completed, log, id)
 		and not quest.breadcrumb
 		and not quest.parentQuest
 		and not quest.availableUntilCompleted
+		and not quest.availableStartingWith
 		and not (player.notOffered and player.notOffered[id] == player.level)
 end
 
@@ -1140,6 +1150,7 @@ function Model.ChainStart(data, player, completed, log, questID)
 			quest.pre or NONE,
 			quest.preAny or NONE,
 			quest.parentQuest and { quest.parentQuest } or NONE,
+			quest.availableStartingWith and { quest.availableStartingWith } or NONE,
 		}) do
 			for _, pre in ipairs(list) do
 				if not completed[pre] and not log[pre] then

@@ -127,6 +127,18 @@ do
 		area and secondArea and town and area < secondArea and secondArea < town,
 		"both areas keep their committed order"
 	)
+
+	-- The same pickups, on offer before and left for later by a full log: once there is room, their work waits at
+	-- their towns and the committed first area stays first.
+	world.quests[3].pre, world.quests[5].pre = nil, nil
+	visitor.x, visitor.logMax = 0.2, 2
+	before = Model.Plan(world, visitor, {}, log, planned)
+	check(not Positions(before)["town:Camp"], "a full log leaves the pickup for later")
+	visitor.x, visitor.logMax = 0.8, nil
+	after = Model.Plan(world, visitor, {}, log, planned, nil, nil, before)
+	check(before.steps[1].key == "area:4:0", "a carried area leads: " .. Keys(before, "zone:1"))
+	check(after.steps[1].key == "area:4:0", "the committed first area stays first: " .. Keys(after, "zone:1"))
+	check(table.concat(after.steps[1].quests, " ") == "4", "and keeps to the carried work")
 end
 
 if failures > 0 then

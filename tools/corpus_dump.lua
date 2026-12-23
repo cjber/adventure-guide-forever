@@ -111,6 +111,7 @@ local function dump_quest(id, quest)
 		next = quest.next,
 		breadcrumb = quest.breadcrumb,
 		availableUntilCompleted = quest.availableUntilCompleted,
+		availableStartingWith = quest.availableStartingWith,
 		group = quest.group,
 		closedBy = dump_ids(quest.closedBy),
 		unplaced = unplaced[id],

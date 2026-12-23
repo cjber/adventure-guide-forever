@@ -488,6 +488,7 @@ L["WHY_DONE"] = "Ya la has hecho"
 L["WHY_EARLIER_QUEST"] = "una misión anterior"
 L["WHY_HORDE"] = "Solo Horda"
 L["WHY_ACTIVE_PARENT"] = "%s está en tu registro de misiones" -- mt
+L["WHY_STARTING_WITH"] = "%s está en tu registro de misiones o completada" -- mt
 L["WHY_IN_LOG"] = "En tu registro de misiones"
 L["WHY_LEVEL"] = "Requiere nivel %d"
 L["WHY_NOT_OFFERED"] = "El asignador no la ofreció"

@@ -59,6 +59,7 @@
 ---@field closedBy? integer[] the members of its group whose taking closes this one (QuestieDB exclusiveTo), ascending
 ---@field parentQuest? integer the quest that must be active to accept this child
 ---@field availableUntilCompleted? integer the quest whose hand-in closes this pickup
+---@field availableStartingWith? integer the quest that must be in the log or completed to open this pickup
 ---@field breadcrumb? integer the quest this breadcrumb leads to: open only while that is neither done nor in the log
 ---@field next? integer the chain's follow-up
 ---@field repeatable? boolean
@@ -440,6 +441,7 @@
 -- its route picks up, which keep their slots in the log on the next build.
 ---@class AGFOrder: string[]
 ---@field picked? table<integer, true>
+---@field offers? table<integer, true> every pickup its towns had on offer, taken into the lap or left for later
 ---@field taken? table<integer, true> the quests its steps pick up, past the step limit too
 ---@field pickups? integer[] the carry card's pickups on its way, which the next build keeps
 
@@ -914,6 +916,7 @@
 ---@field WHY_NO_START string the one line for a quest whose start the generator suppressed
 ---@field WHY_DONE string
 ---@field WHY_ACTIVE_PARENT string
+---@field WHY_STARTING_WITH string format: the quest that must be in the log or completed
 ---@field WHY_IN_LOG string
 ---@field WHY_REPEATABLE string
 ---@field WHY_ALLIANCE string
@@ -1847,6 +1850,8 @@
 ---@field cap number
 ---@field count integer
 ---@field picked table<integer, true>
+---@field onOffer table<integer, true>
+---@field pooled? table<integer, true>
 ---@field taken table<integer, true>
 ---@field route AGFStep[]
 ---@field order? AGFOrder
@@ -1892,6 +1897,7 @@
 ---@field committedOrders? table<string, AGFOrder>
 ---@field planDocks? {data: AGFData, [integer]: AGFFrameCrossing[]}
 ---@field heldHere? string
+---@field onOffer? table<integer, true> the pickups any card had on offer in the last build
 ---@field held? string the tracker's current step, which this build keeps at the head
 ---@field camps? table<string, table<string, true>> one plan's spots "Next spot" passed over, by area step key
 

@@ -209,6 +209,7 @@ ns.L = {
 	WHY_NO_START = "The guide can't tell where this starts",
 	WHY_DONE = "You've done this",
 	WHY_ACTIVE_PARENT = "%s in your quest log",
+	WHY_STARTING_WITH = "%s in your quest log or completed",
 	WHY_IN_LOG = "In your quest log",
 	WHY_REPEATABLE = "Repeatable quests aren't suggested",
 	WHY_ALLIANCE = "Alliance only",

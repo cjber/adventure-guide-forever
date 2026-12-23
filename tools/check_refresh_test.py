@@ -326,6 +326,33 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(regressions, [])
         self.assertEqual(sum("replaced its group" in line for line in reports), 2)
 
+    def test_a_group_goes_once_a_closer_opens_the_follower(self):
+        old = {
+            1463: {"pre": [1517], "group": 1463, "closedBy": [1520, 92467]},
+            1517: {"group": 1463, "closedBy": [1520, 92467]},
+            1520: {"group": 1463, "closedBy": [1517, 92467]},
+        }
+        new = {**old, 1463: {"preAny": [1517, 1520]}}
+        _, reports = self.compare(old, new, fdb={"prereqs": {1463: [{"pre": 1517, "mode": "any"}]}})
+        self.assertTrue(any("one of its closers now opens it" in line for line in reports))
+        # A closer that still leaves an alternative open has to keep closing the follower.
+        new[1520] = {"group": 1463, "closedBy": [1517]}
+        regressions, _ = self.compare(old, new)
+        self.assertTrue(any("dropped its group" in line for _, line in regressions))
+
+    def test_an_opening_quest_replaces_only_a_prereq_it_requires(self):
+        old = {4721: {"pre": [4741]}, 4882: {"pre": [4741]}}
+        new = {4721: {"pre": [4741]}, 4882: {"availableStartingWith": 4721}}
+        regressions, _ = self.compare(old, new)
+        self.assertEqual(regressions, [])
+        new[4721] = {}
+        regressions, _ = self.compare(old, new)
+        self.assertEqual([quest_id for quest_id, _ in regressions], [4721, 4882])
+
+    def test_a_lost_opening_quest_is_a_regression(self):
+        regressions, _ = self.compare({6: {"availableStartingWith": 7}}, {6: {}})
+        self.assertIn("dropped its starting quest (7)", regressions[0][1])
+
     def test_every_other_member_needs_a_completion_link(self):
         old = {member: {"group": 654} for member in (654, 841, 900)}
         old[841]["closedBy"], old[900]["closedBy"] = [654, 900], [654]

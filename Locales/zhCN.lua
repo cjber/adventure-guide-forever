@@ -481,6 +481,7 @@ L["WHY_DONE"] = "你已完成此任务" -- mt
 L["WHY_EARLIER_QUEST"] = "一个前置任务" -- mt
 L["WHY_HORDE"] = "仅限部落" -- mt
 L["WHY_ACTIVE_PARENT"] = "%s在你的任务日志中" -- mt
+L["WHY_STARTING_WITH"] = "%s在你的任务日志中或已完成" -- mt
 L["WHY_IN_LOG"] = "在你的任务日志中" -- mt
 L["WHY_LEVEL"] = "需要等级%d" -- mt
 L["WHY_NOT_OFFERED"] = "任务NPC没有提供该任务" -- mt
