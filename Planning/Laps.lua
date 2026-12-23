@@ -967,8 +967,9 @@ end
 ---@param steps AGFStep[]
 ---@param original AGFStep[] the complete route this reorder would replace
 ---@param preview fun(steps: AGFStep[]): AGFStep[], table<integer, boolean>
+---@param only? table<integer, boolean> the pickups that must survive, else all of them
 ---@return boolean
-local function Holds(lap, steps, original, preview)
+local function Holds(lap, steps, original, preview, only)
 	for index, step in ipairs(steps) do
 		if step ~= original[index] then
 			local early = Premature(lap.log, steps)
@@ -978,7 +979,12 @@ local function Holds(lap, steps, original, preview)
 			if next(lap.picks) then
 				local _, kept = preview(steps)
 				local _, required = preview(original)
-				return Includes(kept, required)
+				for id in pairs(required) do
+					if not kept[id] and (not only or only[id]) then
+						return false
+					end
+				end
+				return true
 			end
 			break
 		end
@@ -1121,7 +1127,10 @@ local function CommitLap(lap)
 		return Holds(lap, steps, original, Preview)
 	end
 	if planned then
-		route = Stabilise(lap.data, route, rank, valid, at, origin)
+		-- A pickup the order never held gives way to it in a full log, so a move does not trade the order's head for one.
+		route = Stabilise(lap.data, route, rank, function(steps, original)
+			return Holds(lap, steps, original, Preview, lap.picked)
+		end, at, origin)
 	end
 	if not lap.held then
 		local visits = Preview(route)

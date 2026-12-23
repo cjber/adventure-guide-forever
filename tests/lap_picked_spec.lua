@@ -141,6 +141,27 @@ do
 	check(table.concat(after.steps[1].quests, " ") == "4", "and keeps to the carried work")
 end
 
+-- A move never trades the committed step 1 for a pickup the order did not hold. With a 4-quest log full from
+-- Bloodhoof Village, the walk from Winterhoof Water Well would take 98430 first and leave no room for the village's.
+do
+	local walker = {}
+	for name, value in pairs(player) do
+		walker[name] = value
+	end
+	walker.x, walker.y, walker.logMax, walker.classBit = 0.4752, 0.6358, 4, 256
+	local done = {}
+	for _, id in ipairs({ 364, 376, 747, 787, 788, 3090, 8744, 8788, 8828, 93161, 94414, 97029, 97279 }) do
+		done[id] = true
+	end
+	local before = Model.Plan(data, walker, done, {}, prefs)
+	before = Model.Plan(data, walker, done, {}, prefs, nil, nil, before)
+	local area = before.steps[2]
+	walker.map, walker.x, walker.y = area.map, area.x, area.y
+	local after = Model.Plan(data, walker, done, {}, prefs, nil, nil, before)
+	check(before.steps[1].key == "town:1412:222", "the village leads: " .. Keys(before, key))
+	check(after.steps[1].key == "town:1412:222", "and still leads from " .. area.key .. ": " .. Keys(after, key))
+end
+
 if failures > 0 then
 	error(failures .. " failure(s)")
 end
