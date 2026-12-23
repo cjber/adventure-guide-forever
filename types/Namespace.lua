@@ -1832,7 +1832,7 @@
 ---@field ranked table<integer, integer> each quest's first place in the committed order among its work's areas
 ---@field skipped table<string, boolean>
 ---@field pinned table<integer, boolean>
----@field hasChosenQuests? boolean the card has explicit log quest selections
+---@field chosen? table<integer, boolean> the card's explicit log quest selections
 ---@field where table<table, AGFPosition|false>
 ---@field at fun(place: table): AGFPosition?
 ---@field towns AGFStep[]

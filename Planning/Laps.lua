@@ -1127,8 +1127,15 @@ local function CommitLap(lap)
 		return Holds(lap, steps, original, Preview)
 	end
 	if planned then
+		-- What a committed order never costs: the pickups it held, and those the player or the lead asked for.
+		local only = { [lap.leadID or 0] = true }
+		for _, set in ipairs({ lap.picked, lap.pinned, lap.chosen or NONE }) do
+			for id in pairs(set) do
+				only[id] = true
+			end
+		end
 		local function keeps(steps, original)
-			return Holds(lap, steps, original, Preview, lap.picked)
+			return Holds(lap, steps, original, Preview, only)
 		end
 		route = Stabilise(lap.data, route, rank, valid, keeps, at, origin)
 	end
@@ -1152,7 +1159,7 @@ local function CommitLap(lap)
 	end
 	-- Stabilising a zone can return an explicit stop to the end of a full
 	-- suggestion window. Each promotion gets the existing dependency checks.
-	if lap.hasChosenQuests then
+	if lap.chosen then
 		local before = route
 		for index = #before, Model.MAX_STEPS + 1, -1 do
 			local stop = before[index]
@@ -1374,7 +1381,7 @@ local function Laps(data, player, completed, log, candidates, plan, prefs, mapNa
 		ranked = {},
 		skipped = skipped,
 		pinned = pinned,
-		hasChosenQuests = prefs.questRoutes and prefs.questRoutes[card] ~= nil,
+		chosen = prefs.questRoutes and prefs.questRoutes[card],
 		where = where,
 		towns = towns,
 		others = others,
