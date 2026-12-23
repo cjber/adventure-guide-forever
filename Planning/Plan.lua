@@ -47,9 +47,13 @@ function Model.Plan(data, player, completed, log, prefs, mapName, instanceName, 
 	local arrived = here ~= nil and was ~= nil and (here ~= was or (changedWorld and plannedMap ~= player.map))
 	State.skippedSeen, State.committedOrders, State.planDocks, State.heldHere, State.camps, State.held =
 		{}, {}, { data = data }, last and last.here, prefs.camps, not arrived and inputs and inputs.held or nil
+	State.onOffer = {}
 	local forget = inputs and inputs.forget or NONE
 	for key, order in pairs(not arrived and last and last.orders or NONE) do
 		State.committedOrders[key] = not forget[key] and order or nil
+		for id in pairs(order.offers or NONE) do
+			State.onOffer[id] = true
+		end
 	end
 	local lead = last and last.lead or prefs.lead
 	local left = last and last.left or prefs.left
@@ -76,6 +80,7 @@ function Model.Plan(data, player, completed, log, prefs, mapName, instanceName, 
 	route.skipped, State.skippedSeen, route.stranded = State.skippedSeen, nil, stranded or nil
 	route.orders, State.committedOrders, State.planDocks, State.heldHere, State.camps, State.held =
 		State.committedOrders, nil, nil, nil, nil, nil
+	State.onOffer = nil
 	FinishRoute(data, player, completed, log, route, last, prefs)
 	return route
 end

@@ -4,8 +4,8 @@
     python3 tools/check_refresh.py --old <corpus-dir> --new <corpus-dir> --fdb <forever-db.zip>
 
 Dumps both corpora through tools/corpus_dump.lua (LuaJIT) and fails if a quest lost a place, a prerequisite link,
-its breadcrumb, its completion cutoff, its exclusive group or its XP, or if a book lost spots or changed its finish
-NPC or map.
+its breadcrumb, its completion cutoff, its starting quest, its exclusive group or its XP, or if a book lost spots or
+changed its finish NPC or map.
 Prerequisites are compared for the corpus character: one available alternative is a required quest, and an any-of
 with no available alternatives still prevents eligibility. On a quest that character can take, changes to Horde-only
 alternatives are reported without failing. A quest Horde-only in both corpora keeps every alternative.
@@ -13,8 +13,11 @@ alternatives are reported without failing. A quest Horde-only in both corpora ke
 A lost place is only reported when forever-db puts that giver outside the map the old corpus placed it on (the new
 QuestieDB dropped a stand-in spawn), and a required quest that becomes an any-of link is only reported when
 forever-db lists it as one. The corpus's `unplaced` records a lost place when every giver spawn of that role is
-an area without a spot or a point on the world map. The giver of the former place must still be among them.
-A completion cutoff can replace an exclusive group when every old closure of or by the quest keeps its direction.
+an area without a spot or a point on the world or a continent map. The giver of the former place must still be among
+them. A completion cutoff can replace an exclusive group when every old closure of or by the quest keeps its direction.
+A required or any-of link is only reported when the quest gains an opening quest (in the log or completed) that
+requires that link itself. A follower that loses its group is only reported when one of its old closers now opens it
+beside its old requirement, every other old closer closes each alternative, and the follower closed no quest.
 
 With forever-db supplied, four further corrections are reported rather than failed, each only with the data that
 makes it a correction:
@@ -330,6 +333,23 @@ def group_replaced(quest_id, group, old_quests, new_quests):
     )
 
 
+def opened_by_a_closer(quest_id, was, now, old_quests, new_quests):
+    """A follower of one quest inherits that quest's closers. Once one of them opens it too, its group is gone: each
+    old closer is a new alternative or closes every one, and the quest closed nobody itself."""
+    closers = set(was.get("closedBy") or ())
+    alternatives = set(now.get("preAny") or ())
+    return (
+        bool(closers & alternatives)
+        and bool(alternatives.intersection(was.get("pre") or ()))
+        and all(
+            closer in alternatives
+            or all(closer in (new_quests.get(link, {}).get("closedBy") or ()) for link in alternatives)
+            for closer in closers
+        )
+        and not any(quest_id in (quest.get("closedBy") or ()) for quest in old_quests.values())
+    )
+
+
 def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
     """The refresh's regressions, which fail it, and its other changes, which are only reported: a regression is a
     (quest id, line) pair, so its forever-db evidence can be printed once per quest. With `fdb` and `maps`, a lost
@@ -393,7 +413,10 @@ def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
         has_any_links = has_any or set()
         for field, had, has in (("pre", had_pre, has_pre), ("preAny", had_any or set(), has_any or set())):
             for link in sorted(had - has):
-                if field == "pre" and link in has_any_links and fdb_any_of(fdb, quest_id, link):
+                opener = now.get("availableStartingWith")
+                if opener and link in prerequisites(new_quests.get(opener, {}), new_quests, horde_quest)[0]:
+                    report(label, f"dropped {field} {link}: quest {opener}, which now opens it, requires it")
+                elif field == "pre" and link in has_any_links and fdb_any_of(fdb, quest_id, link):
                     report(label, f"moved pre {link} into preAny")
                 elif fdb and follows_fdb(fdb, quest_id, link, now, new_quests):
                     report(label, f"dropped {field} {link}: the new links are forever-db's own")
@@ -405,11 +428,16 @@ def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
             report(label, f"dropped preAny {link} (Horde-only for the Alliance corpus)")
         for link in sorted(has_horde.difference(was.get("preAny") or ())):
             report(label, f"gained preAny {link} (Horde-only for the Alliance corpus)")
-        for field in ("breadcrumb", "group", "availableUntilCompleted"):
+        names = {"availableUntilCompleted": "completion cutoff", "availableStartingWith": "starting quest"}
+        for field in ("breadcrumb", "group", "availableUntilCompleted", "availableStartingWith"):
             had, has = was.get(field), now.get(field)
-            name = "completion cutoff" if field == "availableUntilCompleted" else field
+            name = names.get(field, field)
             if field == "group" and had and not has and group_replaced(quest_id, had, old_quests, new_quests):
                 report(label, f"replaced its group ({had}) with completion cutoffs")
+            elif (
+                field == "group" and had and not has and opened_by_a_closer(quest_id, was, now, old_quests, new_quests)
+            ):
+                report(label, f"dropped its group ({had}): one of its closers now opens it")
             elif had and not has:
                 regression(quest_id, label, f"dropped its {name} ({had})")
             elif has and not had:

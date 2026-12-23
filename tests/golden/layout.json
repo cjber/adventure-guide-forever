@@ -230,7 +230,7 @@
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild",
       "size": [
         306.00,
-        1076.00
+        1062.00
       ],
       "type": "Frame"
     },
@@ -255,7 +255,7 @@
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1]",
       "size": [
         0.00,
-        1076.00
+        1062.00
       ],
       "type": "Frame"
     },
@@ -405,7 +405,7 @@
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
       "size": [
         0.00,
-        1024.00
+        1010.00
       ],
       "type": "Frame"
     },
@@ -917,7 +917,7 @@
       "justifyH": "LEFT",
       "layer": "ARTWORK",
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Button[2].Title",
-      "text": "Visit Ratchet: Pick up 5",
+      "text": "Visit Ratchet: Pick up 4",
       "type": "FontString",
       "wordWrap": false
     },
@@ -939,7 +939,7 @@
         72.00,
         0.00
       ],
-      "text": "5 to pick up",
+      "text": "4 to pick up",
       "type": "FontString",
       "wordWrap": false
     },
@@ -1030,14 +1030,14 @@
           "relativePoint": "TOPLEFT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 6.00,
-          "y": -356.00
+          "y": -342.00
         },
         {
           "point": "TOPRIGHT",
           "relativePoint": "TOPRIGHT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": -6.00,
-          "y": -356.00
+          "y": -342.00
         }
       ],
       "onUpdate": false,
@@ -1129,7 +1129,7 @@
       "justifyH": "LEFT",
       "layer": "ARTWORK",
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Button[3].Title",
-      "text": "Complete 2 objectives · |cffffd100Southsea Freebooters|r",
+      "text": "Complete objectives · |cffffd100Parts and Pieces|r",
       "type": "FontString",
       "wordWrap": false
     },
@@ -1165,11 +1165,11 @@
           "y": 5.00
         }
       ],
-      "atlas": "UI-HUD-UnitFrame-Target-HighLevelTarget_Icon",
+      "atlas": "QuestObjective",
       "layer": "OVERLAY",
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Button[3].Kind",
       "size": [
-        12.52,
+        16.00,
         16.00
       ],
       "subLevel": 1.00,
@@ -1242,14 +1242,14 @@
           "relativePoint": "TOPLEFT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 6.00,
-          "y": -402.00
+          "y": -388.00
         },
         {
           "point": "TOPRIGHT",
           "relativePoint": "TOPRIGHT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": -6.00,
-          "y": -402.00
+          "y": -388.00
         }
       ],
       "onUpdate": false,
@@ -1341,7 +1341,7 @@
       "justifyH": "LEFT",
       "layer": "ARTWORK",
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Button[4].Title",
-      "text": "Complete objectives · |cffffd100Parts and Pieces|r",
+      "text": "Complete objectives · |cffffd100WANTED: Baron Longshore|r",
       "type": "FontString",
       "wordWrap": false
     },
@@ -1454,14 +1454,14 @@
           "relativePoint": "TOPLEFT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 6.00,
-          "y": -448.00
+          "y": -434.00
         },
         {
           "point": "TOPRIGHT",
           "relativePoint": "TOPRIGHT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": -6.00,
-          "y": -448.00
+          "y": -434.00
         }
       ],
       "onUpdate": false,
@@ -1553,7 +1553,7 @@
       "justifyH": "LEFT",
       "layer": "ARTWORK",
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Button[5].Title",
-      "text": "Complete objectives · |cffffd100WANTED: Baron Longshore|r",
+      "text": "Complete objectives · |cffffd100Raptor Horns|r",
       "type": "FontString",
       "wordWrap": false
     },
@@ -1666,14 +1666,14 @@
           "relativePoint": "TOPLEFT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 6.00,
-          "y": -494.00
+          "y": -480.00
         },
         {
           "point": "TOPRIGHT",
           "relativePoint": "TOPRIGHT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": -6.00,
-          "y": -494.00
+          "y": -480.00
         }
       ],
       "onUpdate": false,
@@ -1765,7 +1765,7 @@
       "justifyH": "LEFT",
       "layer": "ARTWORK",
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Button[6].Title",
-      "text": "Complete objectives · |cffffd100Raptor Horns|r",
+      "text": "Visit Ratchet: Turn in 3",
       "type": "FontString",
       "wordWrap": false
     },
@@ -1784,10 +1784,10 @@
       "layer": "ARTWORK",
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Button[6].Detail",
       "size": [
-        120.00,
+        72.00,
         0.00
       ],
-      "text": "after you pick it up",
+      "text": "3 to hand in",
       "type": "FontString",
       "wordWrap": false
     },
@@ -1801,7 +1801,7 @@
           "y": 5.00
         }
       ],
-      "atlas": "QuestObjective",
+      "atlas": "QuestTurnin",
       "layer": "OVERLAY",
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Button[6].Kind",
       "size": [
@@ -1878,14 +1878,14 @@
           "relativePoint": "TOPLEFT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 6.00,
-          "y": -540.00
+          "y": -570.00
         },
         {
           "point": "TOPRIGHT",
           "relativePoint": "TOPRIGHT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": -6.00,
-          "y": -540.00
+          "y": -570.00
         }
       ],
       "onUpdate": false,
@@ -1977,7 +1977,7 @@
       "justifyH": "LEFT",
       "layer": "ARTWORK",
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Button[7].Title",
-      "text": "Visit Ratchet: Turn in 4",
+      "text": "Complete objectives · |cffffd100Raptor Thieves|r",
       "type": "FontString",
       "wordWrap": false
     },
@@ -1996,10 +1996,10 @@
       "layer": "ARTWORK",
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Button[7].Detail",
       "size": [
-        72.00,
+        120.00,
         0.00
       ],
-      "text": "4 to hand in",
+      "text": "after you pick it up",
       "type": "FontString",
       "wordWrap": false
     },
@@ -2013,7 +2013,7 @@
           "y": 5.00
         }
       ],
-      "atlas": "QuestTurnin",
+      "atlas": "QuestObjective",
       "layer": "OVERLAY",
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Button[7].Kind",
       "size": [
@@ -2090,14 +2090,14 @@
           "relativePoint": "TOPLEFT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 6.00,
-          "y": -630.00
+          "y": -616.00
         },
         {
           "point": "TOPRIGHT",
           "relativePoint": "TOPRIGHT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": -6.00,
-          "y": -630.00
+          "y": -616.00
         }
       ],
       "onUpdate": false,
@@ -2189,7 +2189,7 @@
       "justifyH": "LEFT",
       "layer": "ARTWORK",
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Button[8].Title",
-      "text": "Complete objectives · |cffffd100Raptor Thieves|r",
+      "text": "Complete objectives · |cffffd100Consumed by Hatred|r",
       "type": "FontString",
       "wordWrap": false
     },
@@ -2302,14 +2302,14 @@
           "relativePoint": "TOPLEFT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 6.00,
-          "y": -676.00
+          "y": -662.00
         },
         {
           "point": "TOPRIGHT",
           "relativePoint": "TOPRIGHT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": -6.00,
-          "y": -676.00
+          "y": -662.00
         }
       ],
       "onUpdate": false,
@@ -2401,7 +2401,7 @@
       "justifyH": "LEFT",
       "layer": "ARTWORK",
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Button[9].Title",
-      "text": "Complete objectives · |cffffd100Consumed by Hatred|r",
+      "text": "Complete objectives · |cffffd100Fungal Spores|r",
       "type": "FontString",
       "wordWrap": false
     },
@@ -2514,14 +2514,14 @@
           "relativePoint": "TOPLEFT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 6.00,
-          "y": -722.00
+          "y": -708.00
         },
         {
           "point": "TOPRIGHT",
           "relativePoint": "TOPRIGHT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": -6.00,
-          "y": -722.00
+          "y": -708.00
         }
       ],
       "onUpdate": false,
@@ -2613,7 +2613,7 @@
       "justifyH": "LEFT",
       "layer": "ARTWORK",
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Button[10].Title",
-      "text": "Complete objectives · |cffffd100Fungal Spores|r",
+      "text": "Complete objectives · |cffffd100Harpy Raiders|r",
       "type": "FontString",
       "wordWrap": false
     },
@@ -2924,7 +2924,7 @@
           "relativePoint": "TOP",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 0.00,
-          "y": -772.00
+          "y": -758.00
         }
       ],
       "highlightAtlas": "_options_listexpand_middle",
@@ -3064,7 +3064,7 @@
           "relativePoint": "TOP",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 0.00,
-          "y": -800.00
+          "y": -786.00
         }
       ],
       "highlightAtlas": "_options_listexpand_middle",
@@ -3204,7 +3204,7 @@
           "relativePoint": "TOP",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 0.00,
-          "y": -828.00
+          "y": -814.00
         }
       ],
       "highlightAtlas": "_options_listexpand_middle",
@@ -3344,7 +3344,7 @@
           "relativePoint": "TOP",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 0.00,
-          "y": -856.00
+          "y": -842.00
         }
       ],
       "highlightAtlas": "_options_listexpand_middle",
@@ -3484,7 +3484,7 @@
           "relativePoint": "TOP",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 0.00,
-          "y": -884.00
+          "y": -870.00
         }
       ],
       "highlightAtlas": "_options_listexpand_middle",
@@ -3624,7 +3624,7 @@
           "relativePoint": "TOP",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 0.00,
-          "y": -912.00
+          "y": -898.00
         }
       ],
       "highlightAtlas": "_options_listexpand_middle",
@@ -3764,7 +3764,7 @@
           "relativePoint": "TOP",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 0.00,
-          "y": -940.00
+          "y": -926.00
         }
       ],
       "highlightAtlas": "_options_listexpand_middle",
@@ -3904,7 +3904,7 @@
           "relativePoint": "TOP",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 0.00,
-          "y": -968.00
+          "y": -954.00
         }
       ],
       "highlightAtlas": "_options_listexpand_middle",
@@ -4044,7 +4044,7 @@
           "relativePoint": "TOP",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 0.00,
-          "y": -996.00
+          "y": -982.00
         }
       ],
       "highlightAtlas": "_options_listexpand_middle",
@@ -4838,7 +4838,7 @@
       "justifyH": "LEFT",
       "layer": "ARTWORK",
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Frame[22].Text",
-      "text": "|cff009919Gazlowe|r: Pick up 1",
+      "text": "|cff009919Sputtervalve|r: Pick up 1",
       "textColor": [
         0.90,
         0.90,
@@ -4854,7 +4854,7 @@
           "relativePoint": "TOPLEFT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 46.00,
-          "y": -340.00
+          "y": -526.00
         }
       ],
       "onUpdate": false,
@@ -4905,7 +4905,7 @@
       "justifyH": "LEFT",
       "layer": "ARTWORK",
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Frame[23].Text",
-      "text": "|cff009919Sputtervalve|r: Pick up 1",
+      "text": "|cff009919Mebok Mizzyrix|r: Turn in 1",
       "textColor": [
         0.90,
         0.90,
@@ -4921,7 +4921,7 @@
           "relativePoint": "TOPLEFT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 46.00,
-          "y": -586.00
+          "y": -540.00
         }
       ],
       "onUpdate": false,
@@ -4972,7 +4972,7 @@
       "justifyH": "LEFT",
       "layer": "ARTWORK",
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Frame[24].Text",
-      "text": "|cff009919Mebok Mizzyrix|r: Turn in 1",
+      "text": "|cff009919Gazlowe|r: Turn in 1",
       "textColor": [
         0.90,
         0.90,
@@ -4988,7 +4988,7 @@
           "relativePoint": "TOPLEFT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
           "x": 46.00,
-          "y": -600.00
+          "y": -554.00
         }
       ],
       "onUpdate": false,
@@ -5039,73 +5039,6 @@
       "justifyH": "LEFT",
       "layer": "ARTWORK",
       "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Frame[25].Text",
-      "text": "|cff009919Gazlowe|r: Turn in 2",
-      "textColor": [
-        0.90,
-        0.90,
-        0.90
-      ],
-      "type": "FontString",
-      "wordWrap": false
-    },
-    {
-      "anchors": [
-        {
-          "point": "TOPLEFT",
-          "relativePoint": "TOPLEFT",
-          "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2]",
-          "x": 46.00,
-          "y": -614.00
-        }
-      ],
-      "onUpdate": false,
-      "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Frame[26]",
-      "size": [
-        236.00,
-        14.00
-      ],
-      "type": "Frame"
-    },
-    {
-      "anchors": [
-        {
-          "point": "LEFT",
-          "relativePoint": "LEFT",
-          "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Frame[26]",
-          "x": 0.00,
-          "y": 0.00
-        }
-      ],
-      "atlas": "UI-QuestTracker-Objective-Nub",
-      "layer": "ARTWORK",
-      "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Frame[26].Tick",
-      "size": [
-        12.00,
-        12.00
-      ],
-      "type": "Texture"
-    },
-    {
-      "anchors": [
-        {
-          "point": "LEFT",
-          "relativePoint": "LEFT",
-          "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Frame[26]",
-          "x": 16.00,
-          "y": 0.00
-        },
-        {
-          "point": "RIGHT",
-          "relativePoint": "RIGHT",
-          "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Frame[26]",
-          "x": 0.00,
-          "y": 0.00
-        }
-      ],
-      "font": "GameFontHighlightSmall",
-      "justifyH": "LEFT",
-      "layer": "ARTWORK",
-      "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Frame[26].Text",
       "text": "|cff009919Wrenix the Wretched|r: Turn in 1",
       "textColor": [
         0.90,

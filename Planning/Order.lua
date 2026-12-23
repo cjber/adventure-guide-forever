@@ -43,6 +43,7 @@ function Order.Dependencies(data, steps)
 		if quest then
 			Before(index, hands[quest.availableUntilCompleted])
 			Before(index, hands[quest.parentQuest])
+			Before(pickups[quest.availableStartingWith], index)
 		end
 	end
 	return edges

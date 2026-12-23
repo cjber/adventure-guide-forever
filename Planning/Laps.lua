@@ -212,7 +212,8 @@ local function PickLapQuests(lap)
 
 	-- The quests each town offers this lap, taken or not (docs/design.md §4.2): every outdoor quest its givers hand out
 	-- that the zone choices would offer with an empty log (Model.Shortlisted, then Model.Choosable), plus the route's own
-	-- pickups. Both this set and its mean below are computed without the log, so the cut-off never reads the log.
+	-- pickups. Both this set and its mean below are computed without the log, so taking a quest never moves the cut-off.
+	-- The one exception is a quest's opener: a quest it opens stays on offer while the log carries it.
 	---@type AGFIndex
 	local hubIndex = Index(data)
 	local pool, pooled = {}, {}
@@ -224,15 +225,18 @@ local function PickLapQuests(lap)
 			-- The lead and a pinned quest are offered whether or not a lap could plan them, as the pick loop above takes
 			-- them up; every other offer is one a lap plans too.
 			local extra = id == leadID or pinned[id] or false
+			local opener = quest.availableStartingWith
+			local held = opener and log[opener] and { [opener] = log[opener] } or NO_LOG
 			if
 				not (quest.dungeon or quest.raid)
 				and (extra or (Model.Shortlisted(quest, player, showOutgrown) and Pickable(quest)))
-				and Model.Choosable(data, player, completed, NO_LOG, id, pinned, showOutgrown, hubIndex.groups)
+				and Model.Choosable(data, player, completed, held, id, pinned, showOutgrown, hubIndex.groups)
 			then
 				offers[#offers + 1], pooled[id] = id, true
 			end
 		end
 	end
+	lap.pooled = pooled
 	-- The route's own pickups are offers too, whatever set them apart (a lead or a pinned quest the guide would not
 	-- otherwise offer): they count in their town's mean from this build on.
 	for _, id in ipairs(ids) do
@@ -1066,15 +1070,15 @@ local function LeadUrgent(steps, log, valid)
 	return current
 end
 
--- A moved character can bring later pickups' objectives into the committed first area. Keep
--- its carried work first while those pickups stay at their towns, as for an area the tracker holds.
+-- A moved character, or a quest taken up, can bring the objectives of pickups already on offer into the committed first
+-- area. Keep its carried work first while those pickups wait at their towns, as for an area the tracker holds. A pickup
+-- that has only just opened shares the area instead.
 local function CarriedHead(lap, step)
 	if lap.rank[step.key] ~= 1 or not step.planned then
 		return false
 	end
 	for id in pairs(step.planned) do
-		local town = lap.picks[id]
-		if not (town and lap.picked[id] and lap.rank[town.key]) then
+		if not lap.onOffer[id] then
 			return false
 		end
 	end
@@ -1162,7 +1166,7 @@ local function CommitLap(lap)
 end
 
 -- Shared by merged visits and a producer with no candidates: retain the same order cleanup.
-local function FinishLapOrder(route, skipped, order, card, ordered, into)
+local function FinishLapOrder(route, skipped, order, card, ordered, into, offers)
 	-- A step the check dropped (its pickups gave way to the log's limit) leaves the order with it, so the next build
 	-- ranks only steps this one holds and a rebuild with nothing changed is the same route. A step past the step limit
 	-- stays in the order.
@@ -1207,6 +1211,7 @@ local function FinishLapOrder(route, skipped, order, card, ordered, into)
 		end
 		-- The pickups the order holds, past the step limit too, keep their log room on the next build (Verify).
 		order.picked = picked
+		order.offers = next(offers) and offers or nil
 		State.committedOrders[card] = order
 	end
 end
@@ -1378,6 +1383,7 @@ local function Laps(data, player, completed, log, candidates, plan, prefs, mapNa
 		count = count,
 		picked = State.committedOrders and State.committedOrders[card] and State.committedOrders[card].picked or {},
 		taken = State.committedOrders and State.committedOrders[card] and State.committedOrders[card].taken or {},
+		onOffer = State.onOffer or {},
 		route = {},
 		ordered = {},
 	}
@@ -1388,7 +1394,7 @@ local function Laps(data, player, completed, log, candidates, plan, prefs, mapNa
 	CommitLap(lap)
 	local into = {}
 	lap.route = ResolveVisits(lap, lap.route, into)
-	FinishLapOrder(lap.route, lap.skipped, lap.order, lap.card, lap.ordered, into)
+	FinishLapOrder(lap.route, lap.skipped, lap.order, lap.card, lap.ordered, into, lap.pooled)
 	ns.Planner.Routing.MarkHead(data, player, lap.route[1], State.heldHere, prefs.camps)
 	DescribeLap(lap)
 	return lap.route
@@ -1403,7 +1409,7 @@ local function Empty(data, player, prefs, card)
 	end
 	local route = {}
 	local order = prefs.optimisedRoute == true and State.committedOrders and card and Idents(route)
-	FinishLapOrder(route, prefs.skipped, order, card, {}, {})
+	FinishLapOrder(route, prefs.skipped, order, card, {}, {}, {})
 	return route
 end
 
