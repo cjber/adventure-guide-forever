@@ -1,10 +1,10 @@
 {
-  "input_digest": "8286a61a3b0c1234b1bb2b89dd84a00f31991edaab100fbb5988a829fd2fe790",
-  "runtime_sha256": "8286a61a3b0c1234b1bb2b89dd84a00f31991edaab100fbb5988a829fd2fe790",
-  "candidate": "cdbdd9230322bc7a8d0fae119775c5c1d47c3e57b861ab15c666d9f6177cee5e",
+  "input_digest": "23b90ae4c85291d99aa8af65072a4827e8460681657661339c2a0befc5c14f1e",
+  "runtime_sha256": "23b90ae4c85291d99aa8af65072a4827e8460681657661339c2a0befc5c14f1e",
+  "candidate": "654db39b2d6d3d029bcef240399309e62bf9f55eb9ebf09bf3f4442c7c2a0a01",
   "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "eb082c87612c93df959ea9985e8facd5223f6898",
+  "source_commit": "ca009adf2b83697eee36730fc3f123208a6f5cf7",
   "flows": [
     {
       "name": "hyjal",
@@ -16,8 +16,8 @@
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/7965167bf638f074d724ffbdceb752d3/raw/527421de9d22bdeb4fdc948b805cb3aa3f163900/1-hyjal.png",
-      "sha256": "df788775eb3aa1ef148fd0a8644f43b23324e3c2fa4d12e54fda9e9c30eba50d"
+      "url": "https://gist.githubusercontent.com/cjber/bc9f50c3dfe67a6fbfb3dabd742f4f1d/raw/9eba5210e2c9bd5ea438c0bd069067c699b6f4f0/1-hyjal.png",
+      "sha256": "877b9cb50278214768fa2eb109372059378465204d5f6e6d09cf3dc04d05f9a1"
     }
   ]
 }
