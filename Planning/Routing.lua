@@ -438,10 +438,11 @@ end
 ---@param route AGFStep[] the fresh route
 ---@param rank table<string, integer> each identity's place in the committed order
 ---@param holds fun(steps: AGFStep[], original: AGFStep[]): boolean checks the complete reorder
+---@param keeps fun(steps: AGFStep[], original: AGFStep[]): boolean the same, for the committed order's pickups only
 ---@param at fun(step: AGFStep): AGFPosition?
 ---@param origin AGFPosition
 ---@return AGFStep[]
-local function Stabilise(data, route, rank, holds, at, origin)
+local function Stabilise(data, route, rank, holds, keeps, at, origin)
 	local ranks, kept, fresh, place = Ranks(route, rank), {}, {}, {}
 	for index, step in ipairs(route) do
 		place[step] = ranks[index]
@@ -500,7 +501,11 @@ local function Stabilise(data, route, rank, holds, at, origin)
 		for _, step in ipairs(fresh) do
 			fallback[#fallback + 1] = step
 		end
-		return holds(fallback, route) and fallback or route
+		if holds(fallback, route) then
+			return fallback
+		end
+		-- No order carries all of the fresh route's pickups: the committed one wins over a pickup it never held.
+		return keeps(fallback, route) and fallback or route
 	end
 	local head, alt = kept[1], { kept[1] }
 	for _, step in ipairs(route) do

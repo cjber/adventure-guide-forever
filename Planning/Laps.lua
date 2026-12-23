@@ -1127,10 +1127,10 @@ local function CommitLap(lap)
 		return Holds(lap, steps, original, Preview)
 	end
 	if planned then
-		-- A pickup the order never held gives way to it in a full log, so a move does not trade the order's head for one.
-		route = Stabilise(lap.data, route, rank, function(steps, original)
+		local function keeps(steps, original)
 			return Holds(lap, steps, original, Preview, lap.picked)
-		end, at, origin)
+		end
+		route = Stabilise(lap.data, route, rank, valid, keeps, at, origin)
 	end
 	if not lap.held then
 		local visits = Preview(route)

@@ -162,6 +162,41 @@ do
 	check(after.steps[1].key == "town:1412:222", "and still leads from " .. area.key .. ": " .. Keys(after, key))
 end
 
+-- The other way round: a pickup that fits after the committed hand-in stays on the route, though the cheapest place
+-- for it is where the log is full.
+do
+	local function Quest(hub, giverX, objectiveX)
+		local giver = { map = 1, x = giverX, y = 0.5, hub = hub, name = hub }
+		return {
+			title = hub,
+			level = 18,
+			min = 10,
+			side = 2,
+			zone = 1,
+			xp = 1000,
+			start = giver,
+			finish = giver,
+			obj = { { 0, objectiveX * 1000, 500, 10 } },
+			need = { [0] = 5 },
+		}
+	end
+	local world = {
+		quests = { Quest("Home", 0.2, 0.8), Quest("Far", 0.5, 0.5) },
+		maps = { { name = "Zone", continent = 0, cx = 0, cy = 0, sx = 1000, sy = 1000 } },
+		zones = { { name = "Zone", min = 10, max = 25 } },
+		continents = { [0] = { x = 0, y = 0 } },
+		towns = {},
+	}
+	world.quests[2].pre = { 10 }
+	local visitor = { level = 18, maxLevel = 60, side = 2, raceBit = 2, classBit = 1, map = 1, x = 0.2, y = 0.5 }
+	visitor.logMax = 1
+	local planned = { quests = true, skipped = {}, journey = "zone:1", optimisedRoute = true }
+	local before = Model.Plan(world, visitor, {}, {}, planned)
+	before = Model.Plan(world, visitor, {}, {}, planned, nil, nil, before)
+	local after = Model.Plan(world, visitor, { [10] = true }, {}, planned, nil, nil, before)
+	check(Keys(after, "zone:1"):find("town:Far", 1, true), "the new pickup is routed: " .. Keys(after, "zone:1"))
+end
+
 if failures > 0 then
 	error(failures .. " failure(s)")
 end
