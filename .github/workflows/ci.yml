@@ -51,7 +51,7 @@ jobs:
           persist-credentials: false
       # Every tool version lives in this checkout's tools/toolchain.json, which the action reads, installs and
       # verifies; the Python tools are tools/pyproject.toml's dev group, resolved in tools/uv.lock.
-      - uses: cjber/forever-core/.github/actions/toolchain@3edb92cccb027b6fc00bf3571dc105c3e26a9928 # main
+      - uses: cjber/forever-core/.github/actions/toolchain@bef9a85a882c1bbf50539d3fccaba6ce75b7d939 # main
         with:
           tools: lua stylua
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -136,7 +136,7 @@ jobs:
           path: forever-core
           persist-credentials: false
       # tools/gen_corpus_test.py, among the unit tests typecheck.sh runs, reads the built corpus.
-      - uses: cjber/forever-core/.github/actions/toolchain@3edb92cccb027b6fc00bf3571dc105c3e26a9928 # main
+      - uses: cjber/forever-core/.github/actions/toolchain@bef9a85a882c1bbf50539d3fccaba6ce75b7d939 # main
         with:
           tools: lua luals wowlua_ls
       # The test corpus is never committed (QuestieDB carries no licence): it is built from the sha-pinned release,
@@ -220,7 +220,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: cjber/forever-core/.github/actions/toolchain@3edb92cccb027b6fc00bf3571dc105c3e26a9928 # main
+      - uses: cjber/forever-core/.github/actions/toolchain@bef9a85a882c1bbf50539d3fccaba6ce75b7d939 # main
         with:
           tools: gitleaks
       - name: Gitleaks over the full history
@@ -255,7 +255,7 @@ jobs:
           path: forever-core
           persist-credentials: false
       # LuaJIT and luac5.1 at tools/toolchain.json's pins, which the packager's smoke spec runs on.
-      - uses: cjber/forever-core/.github/actions/toolchain@3edb92cccb027b6fc00bf3571dc105c3e26a9928 # main
+      - uses: cjber/forever-core/.github/actions/toolchain@bef9a85a882c1bbf50539d3fccaba6ce75b7d939 # main
         with:
           tools: lua
       # The smoke spec runs on the packaged files with tests/ laid over them, the built corpus with it.
@@ -285,7 +285,7 @@ jobs:
         run: python3 -m tools.forever_tools.gazette prepare "$RUNNER_TEMP/gazette-changelog.md"
       - name: Generate the Addon Gazette provider
         if: steps.gazette.outputs.run == 'true'
-        uses: simonjacknine/addongazette@4404aa18782ab3368e593751cf937290fd1c04e0 # v1.5.0
+        uses: simonjacknine/addongazette@17ffbfcdfa647b8e4020a7a45257c8724d30198c # v1.5.1
         with:
           mode: generate
           packager: bigwigs
@@ -300,7 +300,7 @@ jobs:
           args: -d
       - name: Check the Addon Gazette provider in the ZIP
         if: steps.gazette.outputs.run == 'true'
-        uses: simonjacknine/addongazette@4404aa18782ab3368e593751cf937290fd1c04e0 # v1.5.0
+        uses: simonjacknine/addongazette@17ffbfcdfa647b8e4020a7a45257c8724d30198c # v1.5.1
         with:
           mode: verify-zip
           packager: bigwigs
