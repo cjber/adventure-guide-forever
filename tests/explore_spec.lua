@@ -90,14 +90,8 @@ do
 
 	local built = harness.load({ questiedb = harness.questieMirror(harness.data()) })
 	built.flush()
-	local placed = 0
-	for _, quest in pairs(built.ns.Data.quests) do
-		if quest.start and quest.start.map == 2482 then
-			placed = placed + 1
-		end
-	end
-	equal(placed > 0, true, "the built quest data places Hyjal quests on map 2482")
-	equal(built.ns.Data.quests[91564] and built.ns.Data.quests[91564].start.map, 2482, "including Itching for a Fixing")
+	local quest = built.ns.Data.quests[91564]
+	equal(quest and quest.start and quest.start.map, 2482, "the built quest data places Itching for a Fixing there")
 	clean(built, "Mount Hyjal catalogue")
 end
 
