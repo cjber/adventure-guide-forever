@@ -1,34 +1,23 @@
 {
-  "input_digest": "d4fb70f326cc1608bb663e3ffda9bd9678c9027e4f53d2dcbda8ccd5d0b2a17a",
-  "runtime_sha256": "d4fb70f326cc1608bb663e3ffda9bd9678c9027e4f53d2dcbda8ccd5d0b2a17a",
-  "candidate": "d88d1fa46f57d39d893d79255664e54dc50e3de929bba507f424accc1a6ba094",
+  "input_digest": "8286a61a3b0c1234b1bb2b89dd84a00f31991edaab100fbb5988a829fd2fe790",
+  "runtime_sha256": "8286a61a3b0c1234b1bb2b89dd84a00f31991edaab100fbb5988a829fd2fe790",
+  "candidate": "cdbdd9230322bc7a8d0fae119775c5c1d47c3e57b861ab15c666d9f6177cee5e",
   "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "7485fc8c6c0afe3814bd2f26c7c44569078bfe56",
+  "source_commit": "eb082c87612c93df959ea9985e8facd5223f6898",
   "flows": [
     {
-      "name": "catalogue",
+      "name": "hyjal",
       "steps": [
-        "sha256:4a2b35f3de1772a75ed72173cb6bc11a80444af2e79c61ec10ccdb477eff63bf catalogue.lua"
-      ],
-      "result": "pass"
-    },
-    {
-      "name": "opener",
-      "steps": [
-        "sha256:71a2d2e48fb2359c88aa1bed1b4034c5d91331a301ff819fcee2a3d13eca8a80 opener.lua"
+        "sha256:f4c50631110f00faaecceac3516e27c989017e6874fab2a8445e71272edd3901 hyjal-after.lua"
       ],
       "result": "pass"
     }
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/1dae1296248df2a867144c3355766b3f/raw/78a871dc1ec9ab252bca0a3177de19d891f976fd/1-catalogue.png",
-      "sha256": "0c0e7ad23af0028763a059ed442c394218e86f93f23bd69e4f391b3664f6f676"
-    },
-    {
-      "url": "https://gist.githubusercontent.com/cjber/1dae1296248df2a867144c3355766b3f/raw/78a871dc1ec9ab252bca0a3177de19d891f976fd/2-opener.png",
-      "sha256": "0cd3bf35f06a4f74c255fb34ee990c8c0d133566d7a2fd86036d4be550aa5258"
+      "url": "https://gist.githubusercontent.com/cjber/7965167bf638f074d724ffbdceb752d3/raw/527421de9d22bdeb4fdc948b805cb3aa3f163900/1-hyjal.png",
+      "sha256": "df788775eb3aa1ef148fd0a8644f43b23324e3c2fa4d12e54fda9e9c30eba50d"
     }
   ]
 }
