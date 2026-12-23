@@ -106,6 +106,7 @@ Credit for the reports and requests behind the addon.
 | BulletProof187 | Tracked journeys start nearby and keep manual order through hand-in updates | GitHub; #1054 |
 | Enel | Choose quests from Questie's tracker | peon.gg; request 19 |
 | A CurseForge player | Ruins of Lordaeron quests appear in the dungeon guide | CurseForge, #1107, thread 100132158 |
+| KumoKairo | Mount Hyjal is now a quest destination | GitHub; #1153 |
 
 ## Inspired by
 

@@ -79,6 +79,22 @@ do
 	clean(h, "data")
 end
 
+-- Mount Hyjal: the client's areas there are all ExplorationLevel 0, so it is published from GroupFinderActivity 1991.
+do
+	local data = harness.load().ns.Data
+	local zone, map = data.zones[2482], data.maps[2482]
+	equal(zone and zone.name, "Mount Hyjal", "Mount Hyjal is a zone")
+	equal(zone and (zone.min .. "-" .. zone.max), "55-60", "for levels 55 to 60")
+	equal(map and map.name, "Mount Hyjal", "with its own map")
+	equal(type(map and map.cx) == "number" and type(map and map.cy) == "number", true, "and a map centre")
+
+	local built = harness.load({ questiedb = harness.questieMirror(harness.data()) })
+	built.flush()
+	local quest = built.ns.Data.quests[91564]
+	equal(quest and quest.start and quest.start.map, 2482, "the built quest data places Itching for a Fixing there")
+	clean(built, "Mount Hyjal catalogue")
+end
+
 --[[ New lands ]]
 
 do

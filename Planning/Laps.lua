@@ -967,8 +967,9 @@ end
 ---@param steps AGFStep[]
 ---@param original AGFStep[] the complete route this reorder would replace
 ---@param preview fun(steps: AGFStep[]): AGFStep[], table<integer, boolean>
+---@param only? table<integer, boolean> the pickups that must survive, else all of them
 ---@return boolean
-local function Holds(lap, steps, original, preview)
+local function Holds(lap, steps, original, preview, only)
 	for index, step in ipairs(steps) do
 		if step ~= original[index] then
 			local early = Premature(lap.log, steps)
@@ -978,7 +979,12 @@ local function Holds(lap, steps, original, preview)
 			if next(lap.picks) then
 				local _, kept = preview(steps)
 				local _, required = preview(original)
-				return Includes(kept, required)
+				for id in pairs(required) do
+					if not kept[id] and (not only or only[id]) then
+						return false
+					end
+				end
+				return true
 			end
 			break
 		end
@@ -1121,7 +1127,17 @@ local function CommitLap(lap)
 		return Holds(lap, steps, original, Preview)
 	end
 	if planned then
-		route = Stabilise(lap.data, route, rank, valid, at, origin)
+		-- What a committed order never costs: the pickups it held, and those the player or the lead asked for.
+		local only = { [lap.leadID or 0] = true }
+		for _, set in ipairs({ lap.picked, lap.pinned, lap.chosen or NONE }) do
+			for id in pairs(set) do
+				only[id] = true
+			end
+		end
+		local function keeps(steps, original)
+			return Holds(lap, steps, original, Preview, only)
+		end
+		route = Stabilise(lap.data, route, rank, valid, keeps, at, origin)
 	end
 	if not lap.held then
 		local visits = Preview(route)
@@ -1143,7 +1159,7 @@ local function CommitLap(lap)
 	end
 	-- Stabilising a zone can return an explicit stop to the end of a full
 	-- suggestion window. Each promotion gets the existing dependency checks.
-	if lap.hasChosenQuests then
+	if lap.chosen then
 		local before = route
 		for index = #before, Model.MAX_STEPS + 1, -1 do
 			local stop = before[index]
@@ -1365,7 +1381,7 @@ local function Laps(data, player, completed, log, candidates, plan, prefs, mapNa
 		ranked = {},
 		skipped = skipped,
 		pinned = pinned,
-		hasChosenQuests = prefs.questRoutes and prefs.questRoutes[card] ~= nil,
+		chosen = prefs.questRoutes and prefs.questRoutes[card],
 		where = where,
 		towns = towns,
 		others = others,

@@ -141,6 +141,104 @@ do
 	check(table.concat(after.steps[1].quests, " ") == "4", "and keeps to the carried work")
 end
 
+-- A move never trades the committed step 1 for a pickup the order did not hold. With a 4-quest log full from
+-- Bloodhoof Village, the walk from Winterhoof Water Well would take 98430 first and leave no room for the village's.
+do
+	local walker = {}
+	for name, value in pairs(player) do
+		walker[name] = value
+	end
+	walker.x, walker.y, walker.logMax, walker.classBit = 0.4752, 0.6358, 4, 256
+	local done = {}
+	for _, id in ipairs({ 364, 376, 747, 787, 788, 3090, 8744, 8788, 8828, 93161, 94414, 97029, 97279 }) do
+		done[id] = true
+	end
+	local before = Model.Plan(data, walker, done, {}, prefs)
+	before = Model.Plan(data, walker, done, {}, prefs, nil, nil, before)
+	local area = before.steps[2]
+	walker.map, walker.x, walker.y = area.map, area.x, area.y
+	local after = Model.Plan(data, walker, done, {}, prefs, nil, nil, before)
+	check(before.steps[1].key == "town:1412:222", "the village leads: " .. Keys(before, key))
+	check(after.steps[1].key == "town:1412:222", "and still leads from " .. area.key .. ": " .. Keys(after, key))
+end
+
+-- The other way round: a pickup that fits after the committed hand-in stays on the route, though the cheapest place
+-- for it is where the log is full.
+do
+	local function Quest(hub, giverX, objectiveX)
+		local giver = { map = 1, x = giverX, y = 0.5, hub = hub, name = hub }
+		return {
+			title = hub,
+			level = 18,
+			min = 10,
+			side = 2,
+			zone = 1,
+			xp = 1000,
+			start = giver,
+			finish = giver,
+			obj = { { 0, objectiveX * 1000, 500, 10 } },
+			need = { [0] = 5 },
+		}
+	end
+	local world = {
+		quests = { Quest("Home", 0.2, 0.8), Quest("Far", 0.5, 0.5) },
+		maps = { { name = "Zone", continent = 0, cx = 0, cy = 0, sx = 1000, sy = 1000 } },
+		zones = { { name = "Zone", min = 10, max = 25 } },
+		continents = { [0] = { x = 0, y = 0 } },
+		towns = {},
+	}
+	world.quests[2].pre = { 10 }
+	local visitor = { level = 18, maxLevel = 60, side = 2, raceBit = 2, classBit = 1, map = 1, x = 0.2, y = 0.5 }
+	visitor.logMax = 1
+	local planned = { quests = true, skipped = {}, journey = "zone:1", optimisedRoute = true }
+	local before = Model.Plan(world, visitor, {}, {}, planned)
+	before = Model.Plan(world, visitor, {}, {}, planned, nil, nil, before)
+	local after = Model.Plan(world, visitor, { [10] = true }, {}, planned, nil, nil, before)
+	check(Keys(after, "zone:1"):find("town:Far", 1, true), "the new pickup is routed: " .. Keys(after, "zone:1"))
+end
+
+-- A pinned quest never gives way to the committed order: it is routed though no order of the committed stops fits it.
+do
+	local function Quest(hub, giverX, objectiveX)
+		local giver = { map = 1, x = giverX, y = 0.5, hub = hub, name = hub }
+		return {
+			title = hub,
+			level = 18,
+			min = 10,
+			side = 2,
+			zone = 1,
+			xp = 1000,
+			start = giver,
+			finish = giver,
+			elite = true,
+			obj = { { 0, objectiveX * 1000, 500, 10 } },
+			need = { [0] = 5 },
+		}
+	end
+	local world = {
+		quests = { Quest("1:7", 0.2, 0.25), Quest("1:7", 0.2, 0.22), Quest("1:8", 0.5, 0.55) },
+		maps = { { name = "Zone", continent = 0, cx = 0, cy = 0, sx = 1000, sy = 1000 } },
+		zones = { { name = "Zone", min = 10, max = 25 } },
+		continents = { [0] = { x = 0, y = 0 } },
+		towns = {
+			{
+				{ area = 7, cx = 0.2, cy = 0.5, x0 = 0.15, x1 = 0.21, y0 = 0.4, y1 = 0.6 },
+				{ area = 8, cx = 0.5, cy = 0.5, x0 = 0.45, x1 = 0.54, y0 = 0.4, y1 = 0.6 },
+			},
+		},
+	}
+	world.quests[3].pre = { 10 }
+	local visitor = { level = 18, maxLevel = 60, side = 2, raceBit = 2, classBit = 1, map = 1, x = 0.2, y = 0.5 }
+	visitor.logMax = 1
+	local planned = { quests = true, skipped = {}, pinned = {}, journey = "zone:1", optimisedRoute = true }
+	local before = Model.Plan(world, visitor, {}, {}, planned)
+	before = Model.Plan(world, visitor, {}, {}, planned, nil, nil, before)
+	visitor.logMax, visitor.x, planned.pinned[3] = 2, 0.5, true
+	local after = Model.Plan(world, visitor, { [10] = true }, {}, planned, nil, nil, before)
+	after = Model.Plan(world, visitor, { [10] = true }, {}, planned, nil, nil, after)
+	check(Keys(after, "zone:1"):find("town:1:8", 1, true), "the pinned quest is routed: " .. Keys(after, "zone:1"))
+end
+
 if failures > 0 then
 	error(failures .. " failure(s)")
 end

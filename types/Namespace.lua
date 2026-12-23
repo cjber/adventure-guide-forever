@@ -1832,7 +1832,7 @@
 ---@field ranked table<integer, integer> each quest's first place in the committed order among its work's areas
 ---@field skipped table<string, boolean>
 ---@field pinned table<integer, boolean>
----@field hasChosenQuests? boolean the card has explicit log quest selections
+---@field chosen? table<integer, boolean> the card's explicit log quest selections
 ---@field where table<table, AGFPosition|false>
 ---@field at fun(place: table): AGFPosition?
 ---@field towns AGFStep[]
@@ -1970,7 +1970,7 @@
 ---@field Ident fun(step: AGFStep|AGFAnchor): string
 ---@field Idents fun(route: AGFStep[]): string[]
 ---@field NearAction fun(from?: AGFPosition, log: table<integer, AGFLogQuest>, steps: AGFStep[], at: (fun(step: AGFStep): AGFPosition?)): AGFStep? the ready hand-in or pickup beside the player that goes before the head, or nil
----@field Stabilise fun(data: AGFData, route: AGFStep[], rank: table<string, integer>, holds: (fun(steps: AGFStep[], original: AGFStep[]): boolean), at: (fun(step: AGFStep): AGFPosition?), origin: AGFPosition): AGFStep[]
+---@field Stabilise fun(data: AGFData, route: AGFStep[], rank: table<string, integer>, holds: (fun(steps: AGFStep[], original: AGFStep[]): boolean), keeps: (fun(steps: AGFStep[], original: AGFStep[]): boolean), at: (fun(step: AGFStep): AGFPosition?), origin: AGFPosition): AGFStep[]
 
 ---@class AGFPlannerLaps
 ---@field Empty fun(data: AGFData, player: AGFPlayer, prefs: AGFPrefs, card: string): AGFStep[]?

@@ -301,7 +301,8 @@ follow the shared family voice.
   Standing in the area step 1 leads to is "you're here":
   its in-progress quest is selected, its travel line and numbered pin go, and the route stays on it until its
   objectives are done (a merged visit takes only the objectives the player can work on now).
-- **4.3 Committed order.** Preserve the chosen sequence and visit identities across rebuilds. Reaching another
+- **4.3 Committed order.** Preserve the chosen sequence and visit identities across rebuilds. When no order of the
+  committed stops fits every pickup in the log, a pickup the order never held gives way, unless it is the lead quest or one the player pinned or chose. Reaching another
   continent lets go of the committed orders with the held step (§4.2): the first full build there orders from where the
   player landed, and until then a stop on another continent holds like any other.
 - **4.4 Count ticks.** A burst of quest-log events that leaves the log's shape alone (the same quests, complete and

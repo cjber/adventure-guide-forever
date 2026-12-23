@@ -63,6 +63,7 @@ ns.Credits = {
 		},
 		{ name = "Enel", what = "Choose quests from Questie's tracker" },
 		{ name = "A CurseForge player", what = "Ruins of Lordaeron quests appear in the dungeon guide" },
+		{ name = "KumoKairo", what = "Mount Hyjal is now a quest destination" },
 	},
 	inspired = {
 		{ name = "Polestar by Fitz", what = "Ideas for many features" },
