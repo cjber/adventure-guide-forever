@@ -478,7 +478,7 @@ L["UNAVAILABLE_IN_COMBAT"] = "No disponible en combate"
 L["UNLISTED"] =
 	"Esta tierra tiene historias que la guía aún no conoce; busca el «!» sobre los asignadores de misiones."
 L["UPDATED_TO"] = "actualizado a %s. %s"
-L["WHATS_NEW"] = "Elige misiones en el rastreador de Questie." -- mt
+L["WHATS_NEW"] = "Las misiones ya no aparecen antes que la misión que las desbloquea." -- mt
 L["WHY_ALLIANCE"] = "Solo Alianza"
 L["WHY_BREADCRUMB"] = "Solo hasta que aceptes %s"
 L["WHY_UNTIL_COMPLETED"] = "Solo hasta que completes %s"

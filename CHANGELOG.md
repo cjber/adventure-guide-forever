@@ -14,7 +14,7 @@ optional `### For addon authors` subsection after a version's player bullets.
 
 ### Fixed
 
-- **Quests that open from another quest.** A quest that only becomes available once you have taken or finished another one is no longer suggested before then, and its tooltip names that quest.
+- **Quests no longer appear before the quest that unlocks them.** The tooltip names the quest you need to take or finish first.
 - **The next area stays put.** Taking up a quest no longer sends you to town first for a pickup that was already on offer.
 - Mount Hyjal now appears under quest destinations for levels 55 to 60, thanks to KumoKairo for the report.
 - **With a full quest log, the optimised route keeps its first step when you move.** A new pickup no longer jumps ahead of the town you were heading for.
