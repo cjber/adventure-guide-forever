@@ -1,23 +1,23 @@
 {
-  "input_digest": "23b90ae4c85291d99aa8af65072a4827e8460681657661339c2a0befc5c14f1e",
-  "runtime_sha256": "23b90ae4c85291d99aa8af65072a4827e8460681657661339c2a0befc5c14f1e",
-  "candidate": "654db39b2d6d3d029bcef240399309e62bf9f55eb9ebf09bf3f4442c7c2a0a01",
+  "input_digest": "11edb298294f144122775a19b3c0bf0d96f7549ffa8259c2ed10f86f4e9f78ab",
+  "runtime_sha256": "11edb298294f144122775a19b3c0bf0d96f7549ffa8259c2ed10f86f4e9f78ab",
+  "candidate": "31f0d7075dbdd3b1726818284a4d6d9d57a7b9adf4b26b17ba49923fa30dd3a9",
   "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "ca009adf2b83697eee36730fc3f123208a6f5cf7",
+  "source_commit": "fe8e03c2a09c4855990fec5568a111e484d65a44",
   "flows": [
     {
-      "name": "hyjal",
+      "name": "guide",
       "steps": [
-        "sha256:f4c50631110f00faaecceac3516e27c989017e6874fab2a8445e71272edd3901 hyjal-after.lua"
+        "/agf"
       ],
       "result": "pass"
     }
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/bc9f50c3dfe67a6fbfb3dabd742f4f1d/raw/9eba5210e2c9bd5ea438c0bd069067c699b6f4f0/1-hyjal.png",
-      "sha256": "877b9cb50278214768fa2eb109372059378465204d5f6e6d09cf3dc04d05f9a1"
+      "url": "https://gist.githubusercontent.com/cjber/a33a8daa2d041251ccc2de235c408d6d/raw/72319d03130372f2e44c269bbc687444b6836d4c/1-guide.png",
+      "sha256": "5c4346cadd6282d6bc716d29e3dd4cfc610cbc1ebdca2dc7d1a07d64968beb69"
     }
   ]
 }
