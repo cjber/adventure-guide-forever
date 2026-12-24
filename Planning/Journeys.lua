@@ -109,7 +109,8 @@ end
 -- The carry card's cleanup line (docs/design.md §2.18): the finished quests Tally counts as ready, the unfinished
 -- quests gone grey, and the quests the player can't finish from here -- finished ones Tally leaves out, and unfinished
 -- ones unplaced, across an ocean, or ruled out with "Not this quest". Each quest counts once: ruled out and unplaced
--- come before grey, so a grey one the player also ruled out is only "elsewhere".
+-- come before grey, so a grey one the player also ruled out is only "elsewhere". A finished one whose stop is skipped
+-- is only put off, so it is in no group.
 -- IDs are sorted for a stable tooltip. Nil when the log has nothing to report.
 ---@return AGFCleanup?
 ---@param held table<integer, AGFStep|false>
@@ -118,9 +119,11 @@ local function Cleanup(data, player, log, held, prefs)
 	for id, entry in pairs(log) do
 		if entry.complete then
 			local step = held[id]
-			local here = step ~= nil and not (step and (prefs.skipped[step.key] or Oversea(data, player, step)))
-			local group = here and ready or elsewhere
-			group[#group + 1] = id
+			if not (step and prefs.skipped[step.key]) then
+				local away = step == nil or step and Oversea(data, player, step)
+				local group = away and elsewhere or ready
+				group[#group + 1] = id
+			end
 		else
 			local quest = data.quests[id]
 			local place = quest and Nodes(data, entry, player.level)[1] or nil
