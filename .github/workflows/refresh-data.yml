@@ -51,7 +51,7 @@ jobs:
       # Every tool version lives in this checkout's tools/toolchain.json, which the action reads, installs and
       # verifies; LuaJIT, luac5.1 and luacheck plus StyLua. The corpus snapshot below builds before the pins move,
       # so the toolchain is installed on every run, not only when the pins moved.
-      - uses: cjber/forever-core/.github/actions/toolchain@bef9a85a882c1bbf50539d3fccaba6ce75b7d939 # main
+      - uses: cjber/forever-core/.github/actions/toolchain@3064a57ffe3f3a1dbe7b93439e254b902669a456 # main
         with:
           tools: lua stylua
       # The regression guard below diffs the corpus the current pins build against the regenerated one, so build
