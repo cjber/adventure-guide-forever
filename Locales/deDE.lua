@@ -480,7 +480,7 @@ L["UNAVAILABLE_IN_COMBAT"] = "Im Kampf nicht verfügbar"
 L["UNLISTED"] =
 	"Dieses Land hat Geschichten, die der Führer noch nicht kennt; achtet auf das „!“ über Questgebern."
 L["UPDATED_TO"] = "aktualisiert auf %s. %s"
-L["WHATS_NEW"] = "Wählt Quests in Questies Tracker aus." -- mt
+L["WHATS_NEW"] = "Quests erscheinen nicht mehr vor der Quest, die sie freischaltet." -- mt
 L["WHY_ALLIANCE"] = "Nur Allianz"
 L["WHY_BREADCRUMB"] = "Nur bis Ihr %s annehmt"
 L["WHY_UNTIL_COMPLETED"] = "Nur bis Ihr %s abschließt"

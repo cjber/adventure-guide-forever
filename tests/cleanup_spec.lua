@@ -94,6 +94,26 @@ do
 	check(#h.errors == 0, table.concat(h.errors, "\n"))
 end
 
+-- Skipping the stop a finished quest is handed in at only puts it off, so the quest is never listed as one the player
+-- can't finish.
+do
+	local h = Mixed()
+	local ns = h.ns
+	local key
+	for _, step in ipairs(Carry(ns).steps) do
+		for _, id in ipairs(step.handins or {}) do
+			key = id == 845 and step.key or key
+		end
+	end
+	check(key ~= nil, "the finished quest has a hand-in stop")
+	ns.Skip(key, "The Zhevra")
+	h.flush()
+	local cleanup = Carry(ns).cleanup
+	check(cleanup.ready == 0, "a skipped hand-in is not counted as ready")
+	check(table.concat(cleanup.elsewhereIDs, ",") == "844,999999", "nor listed as one that can't be finished here")
+	check(#h.errors == 0, table.concat(h.errors, "\n"))
+end
+
 -- Nothing to report: a placed, level-appropriate quest in progress leaves no summary at all, and the card's
 -- right-click still does nothing.
 do
