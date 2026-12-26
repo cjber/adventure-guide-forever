@@ -46,9 +46,9 @@ if ((run_specs)); then
     # The test corpus is gitignored and follows the QuestieDB pin: rebuild it (the first run downloads the release).
     python3 tools/gen_corpus.py >/dev/null
     for spec in tests/*_spec.lua; do
-        # Four specs take about three minutes together (playthrough, laps, smoke, ui): CI runs them.
+        # Slow specs take about three minutes together (playthrough, the laps seed files, smoke, ui): CI runs them.
         # GATE_SLOW=1 includes them, as a lap-route or UI change needs.
-        case "$spec" in tests/playthrough_spec.lua | tests/laps_spec.lua | tests/smoke_spec.lua | tests/ui_spec.lua)
+        case "$spec" in tests/playthrough_spec.lua | tests/laps_seed_*_spec.lua | tests/smoke_spec.lua | tests/ui_spec.lua)
             [[ -n ${GATE_SLOW:-} ]] || continue ;;
         esac
         luajit "$spec" >/dev/null || { echo "FAILED: $spec" >&2; luajit "$spec" 2>&1 | tail -20 >&2; exit 1; }

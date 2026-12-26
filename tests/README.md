@@ -3,6 +3,8 @@
 Every spec is a plain LuaJIT script run from the repository root (`luajit tests/<name>_spec.lua`). CI runs them all
 with a glob, so a new `*_spec.lua` is picked up without being listed anywhere. None of them needs the game: the client
 is stubbed in `harness.lua`. Checks that need the real client are manual and are listed in the PR.
+`tests/laps_spec.lua` holds the fixed lap cases, and the eight random-character seeds run in one process each as
+`tests/laps_seed_<n>_spec.lua`; shared setup and checks live in `tests/laps.lua`.
 
 ## Layers
 
