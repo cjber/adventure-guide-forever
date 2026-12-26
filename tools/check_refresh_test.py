@@ -478,6 +478,129 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(len(reports), 1)
         self.assertIn("gained a finish", reports[0])
 
+    def test_a_dropped_breadcrumb_that_the_target_now_requires_is_a_report(self):
+        regressions, reports = self.compare(
+            {1070: {"breadcrumb": 1085}, 1085: {}},
+            {1070: {}, 1085: {"pre": [1070]}},
+        )
+        self.assertEqual(regressions, [])
+        self.assertEqual(
+            reports,
+            [
+                'quest 1070 "Bounty on Garrick Padfoot": dropped its breadcrumb (1085): quest 1085 now requires it',
+                'quest 1085 "Bounty on Garrick Padfoot": gained pre 1070',
+            ],
+        )
+
+    def test_a_dropped_breadcrumb_whose_target_is_gone_stays_a_regression(self):
+        regressions, _ = self.compare({1070: {"breadcrumb": 1085}, 1085: {}}, {1070: {}})
+        self.assertEqual(regressions, [(1070, 'quest 1070 "Bounty on Garrick Padfoot": dropped its breadcrumb (1085)')])
+
+    def test_a_dropped_breadcrumb_whose_target_does_not_require_it_stays_a_regression(self):
+        regressions, _ = self.compare(
+            {1070: {"breadcrumb": 1085}, 1085: {}},
+            {1070: {}, 1085: {}},
+        )
+        self.assertEqual(regressions, [(1070, 'quest 1070 "Bounty on Garrick Padfoot": dropped its breadcrumb (1085)')])
+
+    def test_a_dropped_breadcrumb_the_target_only_has_as_one_alternative_stays_a_regression(self):
+        regressions, _ = self.compare(
+            {1070: {"breadcrumb": 1085}, 1085: {}},
+            {1070: {}, 1085: {"preAny": [1070, 12]}, 12: {}},
+        )
+        self.assertEqual(regressions, [(1070, 'quest 1070 "Bounty on Garrick Padfoot": dropped its breadcrumb (1085)')])
+
+    def test_a_dropped_prereq_required_through_its_replacement_is_a_report(self):
+        regressions, reports = self.compare(
+            {6: {"pre": [7]}, 7: {}, 8: {}},
+            {6: {"pre": [8]}, 7: {}, 8: {"pre": [7]}},
+        )
+        self.assertEqual(regressions, [])
+        self.assertEqual(
+            reports,
+            [
+                'quest 6 "Bounty on Garrick Padfoot": dropped pre 7: quest 8, which it now requires, requires it',
+                'quest 6 "Bounty on Garrick Padfoot": gained pre 8',
+                'quest 8 "Bounty on Garrick Padfoot": gained pre 7',
+            ],
+        )
+
+    def test_a_dropped_prereq_whose_replacement_does_not_require_it_stays_a_regression(self):
+        regressions, _ = self.compare(
+            {6: {"pre": [7]}, 7: {}, 8: {}},
+            {6: {"pre": [8]}, 7: {}, 8: {}},
+        )
+        self.assertEqual(regressions, [(6, 'quest 6 "Bounty on Garrick Padfoot": dropped pre 7')])
+
+    def test_a_dropped_prereq_its_replacement_only_has_as_one_alternative_stays_a_regression(self):
+        regressions, _ = self.compare(
+            {6: {"pre": [7]}, 7: {}, 8: {}, 9: {}},
+            {6: {"pre": [8]}, 7: {}, 8: {"preAny": [7, 9]}, 9: {}},
+        )
+        self.assertEqual(regressions, [(6, 'quest 6 "Bounty on Garrick Padfoot": dropped pre 7')])
+
+    def test_a_dropped_completion_cutoff_forever_db_requires_the_quest_first_is_a_report(self):
+        fdb = {"prereqs": {6383: [{"quest": 6383, "pre": 6382, "mode": "all"}]}}
+        regressions, reports = self.compare(
+            {6382: {"availableUntilCompleted": 6383}, 6383: {}},
+            {6382: {}, 6383: {}},
+            fdb=fdb,
+        )
+        self.assertEqual(regressions, [])
+        self.assertEqual(
+            reports,
+            [
+                'quest 6382 "Bounty on Garrick Padfoot": dropped its completion cutoff (6383): '
+                "forever-db requires this quest before it"
+            ],
+        )
+
+    def test_a_dropped_completion_cutoff_without_forever_db_stays_a_regression(self):
+        regressions, _ = self.compare(
+            {6382: {"availableUntilCompleted": 6383}, 6383: {}},
+            {6382: {}, 6383: {}},
+        )
+        self.assertEqual(
+            regressions,
+            [(6382, 'quest 6382 "Bounty on Garrick Padfoot": dropped its completion cutoff (6383)')],
+        )
+
+    def test_a_dropped_completion_cutoff_forever_db_lists_as_an_any_of_stays_a_regression(self):
+        fdb = {"prereqs": {6383: [{"quest": 6383, "pre": 6382, "mode": "any"}]}}
+        regressions, _ = self.compare(
+            {6382: {"availableUntilCompleted": 6383}, 6383: {}},
+            {6382: {}, 6383: {}},
+            fdb=fdb,
+        )
+        self.assertEqual(
+            regressions,
+            [(6382, 'quest 6382 "Bounty on Garrick Padfoot": dropped its completion cutoff (6383)')],
+        )
+
+    def test_a_dropped_completion_cutoff_forever_db_lists_as_a_breadcrumb_stays_a_regression(self):
+        fdb = {"prereqs": {6383: [{"quest": 6383, "pre": 6382, "mode": "all", "breadcrumb": True}]}}
+        regressions, _ = self.compare(
+            {6382: {"availableUntilCompleted": 6383}, 6383: {}},
+            {6382: {}, 6383: {}},
+            fdb=fdb,
+        )
+        self.assertEqual(
+            regressions,
+            [(6382, 'quest 6382 "Bounty on Garrick Padfoot": dropped its completion cutoff (6383)')],
+        )
+
+    def test_a_dropped_completion_cutoff_forever_db_puts_on_another_quest_stays_a_regression(self):
+        fdb = {"prereqs": {999: [{"quest": 999, "pre": 6382, "mode": "all"}]}}
+        regressions, _ = self.compare(
+            {6382: {"availableUntilCompleted": 6383}, 6383: {}},
+            {6382: {}, 6383: {}},
+            fdb=fdb,
+        )
+        self.assertEqual(
+            regressions,
+            [(6382, 'quest 6382 "Bounty on Garrick Padfoot": dropped its completion cutoff (6383)')],
+        )
+
 
 class FetchFdbTest(unittest.TestCase):
     def test_a_relative_cache_path_resolves_against_the_checkout_root(self):

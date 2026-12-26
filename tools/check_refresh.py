@@ -18,13 +18,17 @@ them. A completion cutoff can replace an exclusive group when every old closure 
 A required or any-of link is only reported when the quest gains an opening quest (in the log or completed) that
 requires that link itself. A follower that loses its group is only reported when one of its old closers now opens it
 beside its old requirement, every other old closer closes each alternative, and the follower closed no quest.
+A dropped breadcrumb is only reported when the new corpus's quest at the old breadcrumb target requires this quest.
+A dropped required link is only reported when a quest still or newly required requires that link itself.
 
-With forever-db supplied, four further corrections are reported rather than failed, each only with the data that
+With forever-db supplied, five further corrections are reported rather than failed, each only with the data that
 makes it a correction:
 - a quest that lost every place forever-db does not record at all: the new QuestieDB retired its ids;
 - a dropped required or any-of link when the new corpus's own links are exactly forever-db's: a link forever-db
   records as a breadcrumb also needs the new corpus to name this quest as that quest's breadcrumb;
 - a dropped start when forever-db starts the quest only from an item, so there is no giver's place to keep;
+- a dropped completion cutoff when forever-db requires this quest, not as a breadcrumb or an alternative, before the
+  cutoff quest: that quest cannot be handed in first, so the cutoff closed nothing;
 - a quest that lost every place when its forever-db twin (same title, same end givers) now covers its side: the
   twin shares the same next quest, keeps a start, and its side changed to cover the lost quest's side.
 
@@ -222,6 +226,23 @@ def item_start(fdb, quest_id):
     return bool(starts) and all(kind == "item" for kind, _ in starts)
 
 
+def required_by(links, link, quests, horde_quest):
+    """The first quest in `links` that requires `link` in the new corpus, or None."""
+    for quest_id in sorted(links):
+        if link in prerequisites(quests.get(quest_id, {}), quests, horde_quest)[0]:
+            return quest_id
+    return None
+
+
+def fdb_requires_first(fdb, quest_id, cutoff):
+    """Whether forever-db requires `quest_id` before `cutoff`, so handing in `cutoff` never closed `quest_id`. An
+    any-of link or a breadcrumb leaves another way to `cutoff`, so neither counts."""
+    return bool(fdb) and any(
+        entry.get("pre") == quest_id and entry.get("mode") == "all" and not entry.get("breadcrumb")
+        for entry in (fdb.get("prereqs") or {}).get(cutoff) or ()
+    )
+
+
 def covers_side(side, target):
     """Whether a quest of `side` is open to a player of `target`'s side: side 3 is both sides, side s covers s."""
     return side in (3, target)
@@ -354,8 +375,9 @@ def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
     """The refresh's regressions, which fail it, and its other changes, which are only reported: a regression is a
     (quest id, line) pair, so its forever-db evidence can be printed once per quest. With `fdb` and `maps`, a lost
     place forever-db puts outside the old place's map is a report. With `fdb`, a retired quest, a dropped link the new
-    corpus matches forever-db on, an item-only start and a line folded into a both-sides quest are reports too. A place
-    whose former giver still appears in the role with only placeholder areas or world-map points is also a report."""
+    corpus matches forever-db on, an item-only start, a completion cutoff forever-db requires this quest before and a
+    line folded into a both-sides quest are reports too. A place whose former giver still appears in the role with
+    only placeholder areas or world-map points is also a report."""
     regressions, reports = [], []
 
     def regression(quest_id, label, text):
@@ -414,10 +436,13 @@ def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
         for field, had, has in (("pre", had_pre, has_pre), ("preAny", had_any or set(), has_any or set())):
             for link in sorted(had - has):
                 opener = now.get("availableStartingWith")
+                replacement = required_by(has_pre, link, new_quests, horde_quest) if field == "pre" else None
                 if opener and link in prerequisites(new_quests.get(opener, {}), new_quests, horde_quest)[0]:
                     report(label, f"dropped {field} {link}: quest {opener}, which now opens it, requires it")
                 elif field == "pre" and link in has_any_links and fdb_any_of(fdb, quest_id, link):
                     report(label, f"moved pre {link} into preAny")
+                elif replacement is not None:
+                    report(label, f"dropped pre {link}: quest {replacement}, which it now requires, requires it")
                 elif fdb and follows_fdb(fdb, quest_id, link, now, new_quests):
                     report(label, f"dropped {field} {link}: the new links are forever-db's own")
                 else:
@@ -438,6 +463,10 @@ def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
                 field == "group" and had and not has and opened_by_a_closer(quest_id, was, now, old_quests, new_quests)
             ):
                 report(label, f"dropped its group ({had}): one of its closers now opens it")
+            elif field == "breadcrumb" and had and not has and required_by([had], quest_id, new_quests, horde_quest):
+                report(label, f"dropped its breadcrumb ({had}): quest {had} now requires it")
+            elif field == "availableUntilCompleted" and had and not has and fdb_requires_first(fdb, quest_id, had):
+                report(label, f"dropped its completion cutoff ({had}): forever-db requires this quest before it")
             elif had and not has:
                 regression(quest_id, label, f"dropped its {name} ({had})")
             elif has and not had:
