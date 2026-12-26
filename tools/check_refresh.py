@@ -15,12 +15,9 @@ QuestieDB dropped a stand-in spawn), and a required quest that becomes an any-of
 forever-db lists it as one. The corpus's `unplaced` records a lost place when every giver spawn of that role is
 an area without a spot or a point on the world or a continent map. The giver of the former place must still be among
 them. A completion cutoff can replace an exclusive group when every old closure of or by the quest keeps its direction.
-A dropped required or any-of link is reported when the quest gains an opening quest (in the log or completed) that
-requires that link itself. A dropped required link is also reported when a quest this one still or newly requires
-requires that link itself, and a dropped breadcrumb when its old target now requires this quest. Those two hold for
-players of either side, and never through a quest that waits on itself or a link the new corpus lacks. A follower that
-loses its group is only reported when one of its old closers now opens it beside its old requirement, every other old
-closer closes each alternative, and the follower closed no quest.
+A required or any-of link is only reported when the quest gains an opening quest (in the log or completed) that
+requires that link itself. A follower that loses its group is only reported when one of its old closers now opens it
+beside its old requirement, every other old closer closes each alternative, and the follower closed no quest.
 
 With forever-db supplied, four further corrections are reported rather than failed, each only with the data that
 makes it a correction:
@@ -309,27 +306,6 @@ def prerequisites(quest, quests, horde_quest):
     return required, alternatives, horde_only
 
 
-def requires(quest_id, quests):
-    """The quests required before `quest_id` for either side: an alternative counts only when it is the only one."""
-    return prerequisites(quests.get(quest_id, {}), quests, True)[0]
-
-
-def required_by(links, link, quests):
-    """The first quest in `links` that requires `link`, or None. A link the corpus no longer has proves nothing, and
-    neither does a quest that waits on itself, which nobody can take."""
-    for quest_id in sorted(links) if link in quests else ():
-        if link not in requires(quest_id, quests):
-            continue
-        before, queue = set(), [quest_id]
-        while queue:
-            found = requires(queue.pop(), quests) - before
-            before |= found
-            queue.extend(found)
-        if quest_id not in before:
-            return quest_id
-    return None
-
-
 def unplaced_text(entry):
     """Describe the placeholder areas and world-map points recorded for a role in the new corpus."""
     clauses = []
@@ -438,13 +414,10 @@ def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
         for field, had, has in (("pre", had_pre, has_pre), ("preAny", had_any or set(), has_any or set())):
             for link in sorted(had - has):
                 opener = now.get("availableStartingWith")
-                replacement = required_by(requires(quest_id, new_quests), link, new_quests) if field == "pre" else None
                 if opener and link in prerequisites(new_quests.get(opener, {}), new_quests, horde_quest)[0]:
                     report(label, f"dropped {field} {link}: quest {opener}, which now opens it, requires it")
                 elif field == "pre" and link in has_any_links and fdb_any_of(fdb, quest_id, link):
                     report(label, f"moved pre {link} into preAny")
-                elif replacement is not None:
-                    report(label, f"dropped pre {link}: quest {replacement}, which it now requires, requires it")
                 elif fdb and follows_fdb(fdb, quest_id, link, now, new_quests):
                     report(label, f"dropped {field} {link}: the new links are forever-db's own")
                 else:
@@ -465,8 +438,6 @@ def compare(old_quests, old_books, new_quests, new_books, fdb=None, maps=None):
                 field == "group" and had and not has and opened_by_a_closer(quest_id, was, now, old_quests, new_quests)
             ):
                 report(label, f"dropped its group ({had}): one of its closers now opens it")
-            elif field == "breadcrumb" and had and not has and required_by([had], quest_id, new_quests):
-                report(label, f"dropped its breadcrumb ({had}): quest {had} now requires it")
             elif had and not has:
                 regression(quest_id, label, f"dropped its {name} ({had})")
             elif has and not had:
