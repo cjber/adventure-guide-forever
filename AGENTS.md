@@ -9,7 +9,7 @@ BigWigs packager builds on a `v*` tag.
 
 ```sh
 tools/gate.sh            # stylua, luacheck, ruff on tools, the quick specs under LuaJIT, changelog check
-GATE_SLOW=1 tools/gate.sh  # adds playthrough, laps seeds, smoke and ui specs (~3 min); use for a planner or UI change
+GATE_SLOW=1 tools/gate.sh  # adds playthrough, laps, smoke and ui specs (~3 min); use for a planner or UI change
 tools/gate.sh --changed  # the same, linting only the Lua files changed against origin/main; specs only when a Lua, TOC or XML file changed
 tools/typecheck.sh       # LuaLS, load graph, shared lints; run after a signature or type change
 luajit -joff tests/plan_bench.lua   # after a planner or rebuild change, then again with AGF_BENCH_STRICT=1 (the measured budget)
