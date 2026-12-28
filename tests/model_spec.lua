@@ -1834,8 +1834,9 @@ do
 			assert(ns.Data.instances[q.dungeon].name ~= "", q.title)
 		end
 	end
-	-- QuestieDB v1.1.15 adds three City of Dalaran quests and removes the Zul'Gurub filing for 8181.
-	equal(flagged, 670, "dungeon and raid quests flagged")
+	-- QuestieDB v1.1.18 moves Unstable Magic (96603), A Taste of Home (96609) and Thicker Than Water (96812) to the
+	-- outdoor City of Dalaran (area 16560, as in forever-db), leaving the 28-35 dungeon without those 52-60 quests.
+	equal(flagged, 667, "dungeon and raid quests flagged")
 	equal(raids, 282, "raid quests flagged")
 end
 -- Raid quests filed outdoors (typed Raid) are on no card, nor is a raid's quest given outdoors under its instance:
