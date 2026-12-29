@@ -2,7 +2,7 @@
 -- #1173: adopting the saved catalogue is sliced across frames under the same frame budget as a fresh build, so
 -- login and /reload do not stall the client while decoding thousands of saved quests, towns and NPCs.
 local adopt = dofile("tests/adopt_helper.lua")
-local Copy, LoadSliced, SLICE_MS = adopt.Copy, adopt.Load, adopt.SLICE_MS
+local Copy, LoadSliced, ADOPT_MS = adopt.Copy, adopt.Load, adopt.ADOPT_MS
 local checks = 0
 
 local function equal(actual, expected, label)
@@ -89,19 +89,21 @@ local corpusCharDB, source = adopt.CorpusSave()
 local reference = SyncDecode(corpusCharDB.catalogue, source)
 local largestOverall = 0
 
--- 1. Exact corpus-sized save: PLAYER_LOGIN checks eligibility only; decoding spans many frames with no slice over
--- SLICE_MS, never publishes a partial table, and matches a synchronous decode value for value.
+-- 1. Exact corpus-sized save: PLAYER_LOGIN checks eligibility only; decoding spans few frames under the fixed
+-- ADOPT_MS cap (never scaled by frame rate), never publishes a partial table, and matches a synchronous decode.
 do
 	local run = LoadSliced({ charDB = corpusCharDB, questie = "delayed" })
 	local h = run.h
-	check(run.loginMs() <= SLICE_MS, ("PLAYER_LOGIN stayed within budget: %.2f ms"):format(run.loginMs()))
+	check(run.loginMs() <= ADOPT_MS, ("PLAYER_LOGIN stayed within budget: %.2f ms"):format(run.loginMs()))
 	equal(h.ns.QuestieStatus.state, "building", "while adopting: state is building")
+	equal(h.ns.QuestieStatus.adopting, true, "while adopting: status.adopting is true")
 	equal(h.ns.QuestieStatus.settled, false, "while adopting: settled is false")
 	equal(h.ns.QuestieBuilding(), true, "while adopting: QuestieBuilding is true")
 	equal(next(h.ns.Data.quests), nil, "while adopting: no partial catalogue published")
 
 	check(run.stepOne(), "first adoption slice runs")
 	equal(h.ns.QuestieStatus.state, "building", "after first slice: still building")
+	equal(h.ns.QuestieStatus.adopting, true, "after first slice: still adopting")
 	equal(h.ns.QuestieStatus.settled, false, "after first slice: still unsettled")
 	equal(next(h.ns.Data.quests), nil, "after first slice: ns.Data still empty")
 
@@ -111,9 +113,10 @@ do
 	if biggest > largestOverall then
 		largestOverall = biggest
 	end
-	check(frames > 50, ("adoption spanned several frames: %d"):format(frames))
-	check(biggest <= SLICE_MS, ("no adoption slice exceeded %.2f ms: max %.4f ms"):format(SLICE_MS, biggest))
+	check(frames > 10 and frames <= 50, ("adoption finished in few frames: %d"):format(frames))
+	check(biggest <= ADOPT_MS, ("no adoption slice exceeded %.2f ms: max %.4f ms"):format(ADOPT_MS, biggest))
 	equal(h.ns.QuestieStatus.state, "questie", "adopted: state is questie")
+	equal(h.ns.QuestieStatus.adopting, false, "adopted: status.adopting is false")
 	equal(h.ns.QuestieStatus.settled, true, "adopted: settled is true")
 	equal(h.ns.QuestieBuilding(), false, "adopted: QuestieBuilding is false")
 	equal(run.reads(), 0, "adopted: QuestieDB was never read")
@@ -127,6 +130,17 @@ do
 		equal(same, true, "adopted " .. section .. " equals synchronous decode: " .. tostring(why))
 	end
 	equal(#h.errors, 0, "exact sliced adoption errors: " .. table.concat(h.errors, "\n"))
+
+	-- Fixed slice: a low frame rate never stretches an adoption slice past ADOPT_MS.
+	local slow = LoadSliced({ charDB = corpusCharDB, questie = "delayed", framerate = 20 })
+	slow.drain()
+	local slowMax = slow.maxSlice()
+	if slowMax > largestOverall then
+		largestOverall = slowMax
+	end
+	check(slowMax <= ADOPT_MS, ("20 fps adoption slice stayed within %.2f ms: %.4f ms"):format(ADOPT_MS, slowMax))
+	equal(math.abs(#slow.slices - frames) <= 1, true, "20 fps adoption uses the same fixed slice as 60 fps")
+	equal(#slow.h.errors, 0, "20 fps adoption errors: " .. table.concat(slow.h.errors, "\n"))
 end
 
 -- 2. Questie ready firing mid-adoption for an exact save: does not start a build, finishes adoption, and runs the
@@ -145,7 +159,7 @@ do
 	if biggest > largestOverall then
 		largestOverall = biggest
 	end
-	check(biggest <= SLICE_MS, ("exact mid-adoption max slice %.4f ms"):format(biggest))
+	check(biggest <= ADOPT_MS, ("exact mid-adoption max slice %.4f ms"):format(biggest))
 	equal(run.reads(), 0, "exact mid-adoption ready: never builds")
 	equal(h.ns.QuestieStatus.state, "questie", "exact mid-adoption: lands as questie")
 	equal(h.ns.QuestieStatus.settled, true, "exact mid-adoption: settled")
@@ -297,6 +311,14 @@ do
 			end,
 		},
 		{
+			label = "unknown token (READY_WAIT mid-adoption)",
+			questie = "delayed",
+			fireDeadline = true,
+			corrupt = function(save)
+				save.data.quests[otherId][-999999] = "bad"
+			end,
+		},
+		{
 			label = "unknown token (delayed ready after failure)",
 			questie = "delayed",
 			fireReadyAfter = true,
@@ -357,6 +379,9 @@ do
 		if case.fireReady then
 			check(run.stepOne(), case.label .. ": first slice")
 			run.ready()
+		elseif case.fireDeadline then
+			check(run.stepOne(), case.label .. ": first slice")
+			run.deadline()
 		end
 		run.drain()
 		if case.beforeLoad then
@@ -418,8 +443,8 @@ do
 	if biggest > largestOverall then
 		largestOverall = biggest
 	end
-	check(frames > 50, ("Start adopt spanned several frames: %d"):format(frames))
-	check(biggest <= SLICE_MS, ("Start adopt max slice %.4f ms"):format(biggest))
+	check(frames > 10 and frames <= 50, ("Start adopt finished in few frames: %d"):format(frames))
+	check(biggest <= ADOPT_MS, ("Start adopt max slice %.4f ms"):format(biggest))
 	equal(run.reads(), 0, "Start adopt: never built from QuestieDB")
 	equal(h.ns.QuestieStatus.state, "questie", "Start adopt: lands as questie")
 	equal(h.ns.QuestieStatus.settled, true, "Start adopt: settled")
@@ -430,6 +455,6 @@ print(
 	("adopt_slice_spec: %d checks passed (largest slice %.4f ms, budget %.2f ms)"):format(
 		checks,
 		largestOverall,
-		SLICE_MS
+		ADOPT_MS
 	)
 )

@@ -1293,6 +1293,7 @@
 ---@class AGFQuestieStatus
 ---@field state "unavailable"|"building"|"questie" provider unavailable, building, or ready
 ---@field settled boolean whether the deferred provider startup has completed
+---@field adopting? boolean whether a saved catalogue is being decoded across frames
 ---@field version? string QuestieDB's version, once its quests are in use
 ---@field reason? string why QuestieDB is not used (an ns.L line); nil while it is, or before login
 ---@field timing AGFLoginTiming the login's catalogue work, for /agf timing

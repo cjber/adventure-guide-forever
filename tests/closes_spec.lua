@@ -215,9 +215,10 @@ do
 
 	local accepted = adopt.Load({ charDB = save, questie = "ready" })
 	accepted.h.Offer(7866)
-	accepted.h.fire("QUEST_ACCEPTED", 7866)
+	-- Accepting another quest does not close this offer's window; QUEST_FINISHED covers closing/accepting this one.
+	accepted.h.fire("QUEST_ACCEPTED", 900001)
 	accepted.drain()
-	equal(#Said(accepted.h), 0, "deferred closes: silent when QUEST_ACCEPTED happened first")
+	equal(#Said(accepted.h), 1, "deferred closes: QUEST_ACCEPTED for another quest does not cancel open offer")
 	equal(#accepted.h.errors, 0, "deferred closes accepted: errors\n" .. table.concat(accepted.h.errors, "\n"))
 
 	local replaced = adopt.Load({ charDB = save, questie = "ready" })

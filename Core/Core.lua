@@ -1012,7 +1012,9 @@ local function CommitRoute(shown, full, world, combat)
 			end
 		end
 	end
-	Remember(cachedRoute.steps[1])
+	if fullPlanned then
+		Remember(cachedRoute.steps[1])
+	end
 end
 
 -- QuestieSource.lua swaps ns.Data for the QuestieDB catalogue once its sliced build finishes. Until then ns.Data
@@ -1033,6 +1035,11 @@ end
 -- follows the catalogue fills in each step's quests. Only a guide the player chose (a guide key, which CommitRoute
 -- moves to the guide RestedXP has loaded); anything else waits on the loading line.
 local function GuideWhileBuilding()
+	-- Only for a long fresh build: sliced adoption finishes in a handful of frames and must not publish a guide route
+	-- without quest metadata or take over navigation early.
+	if ns.QuestieStatus.adopting then
+		return
+	end
 	local guide = ns.RestedXP.Journey()
 	local prefs = ns.Prefs()
 	local chosen = prefs.journey

@@ -43,7 +43,7 @@ function Closes.Line(questID)
 	return L.CLOSES_WARNING:format(state.QuestTitle(questID) or quest.title, table.concat(names, L.LIST_SEPARATOR))
 end
 
--- Incremented on every detail open, close or accept so a deferred warning fires only while that window stays open.
+-- Incremented on every detail open or close so a deferred warning fires only while that window stays open.
 local detailSerial = 0
 
 local function Offered()
@@ -71,7 +71,6 @@ end
 local events = CreateFrame("Frame")
 events:RegisterEvent("QUEST_DETAIL")
 events:RegisterEvent("QUEST_FINISHED")
-events:RegisterEvent("QUEST_ACCEPTED")
 events:SetScript("OnEvent", function(_, event)
 	if event ~= "QUEST_DETAIL" then
 		detailSerial = detailSerial + 1

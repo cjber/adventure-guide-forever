@@ -9,7 +9,7 @@
 -- the build's slice (SLICE_MS); seconds assume 60 fps, since each frame gives the build its slice and the rest goes to
 -- the game.
 local root = assert(os.getenv("AGF_QUESTIEDB"), "AGF_QUESTIEDB is not set")
-local FPS, SLICE_MS = 60, 2
+local FPS, SLICE_MS, ADOPT_MS = 60, 2, 8
 
 local function Now()
 	return os.clock() * 1000
@@ -106,7 +106,7 @@ print(
 	("warm login (adopt and first route) %.0f ms (adopt %.0f ms, %d frames at %d ms)"):format(
 		adoptMs,
 		warmWork,
-		warmWork / SLICE_MS,
-		SLICE_MS
+		warmWork / ADOPT_MS,
+		ADOPT_MS
 	)
 )

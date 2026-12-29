@@ -183,8 +183,8 @@ do
 end
 
 -- #1173: reloading into combat (or entering combat while sliced adoption runs) runs a combat refresh before any full
--- plan has committed. CommitRoute must leave prefs.heldStep, lead, left and continent untouched so the first full
--- plan after combat keeps the saved step rather than jumping to another.
+-- plan has committed. CommitRoute must leave prefs.heldStep, lead, left, continent and prefs.last/resume untouched,
+-- and BuildRoute must keep reading prefs.heldStep even when the provisional combat route has steps of its own.
 do
 	local adopt = dofile("tests/adopt_helper.lua")
 	local save = adopt.CorpusSave()
@@ -192,18 +192,30 @@ do
 	local run = adopt.Load({
 		charDB = save,
 		prefs = {
-			journey = "zone:1413",
+			journey = "carry",
+			optimisedRoute = false,
 			heldStep = held,
 			lead = 1413,
 			left = 1411,
 			continent = 1,
+			last = { key = held, reason = "Saved resume reason" },
 		},
+		initialLogin = true,
 		questie = "ready",
 		spf = "v1",
 		db = { autoStart = false },
 		completed = { 844 },
 		player = { level = 18, faction = "Horde", raceID = 2, classID = 7, map = 1454, x = 0.5000, y = 0.5000 },
-		log = { { id = 845, title = "The Zhevra", level = 13, complete = false } },
+		log = {
+			{
+				id = 845,
+				title = "The Zhevra",
+				level = 13,
+				complete = false,
+				objectives = { { text = "Zhevra Hooves: 0/4", done = false, have = 0, need = 4 } },
+			},
+			{ id = 850, title = "Kolkar Leaders", level = 11, complete = true },
+		},
 		beforeLoad = function(loaded)
 			loaded.combat = true
 		end,
@@ -211,15 +223,25 @@ do
 	local h = run.h
 	run.drain()
 	equal(run.reads(), 0, "combat reload: adopted saved catalogue")
+	equal(#h.ns.Route().steps > 0, true, "combat reload: provisional combat route is non-empty")
+	equal(h.ns.Route().steps[1].key ~= held, true, "combat reload: provisional step differs from saved heldStep")
 	local prefs = h.ns.Prefs()
 	equal(prefs.heldStep, held, "combat reload: heldStep kept through initial combat refresh")
 	equal(prefs.lead, 1413, "combat reload: lead kept through initial combat refresh")
 	equal(prefs.left, 1411, "combat reload: left kept through initial combat refresh")
 	equal(prefs.continent, 1, "combat reload: continent kept through initial combat refresh")
+	equal(prefs.last and prefs.last.key, held, "combat reload: prefs.last kept through initial combat refresh")
+	equal(
+		prefs.last and prefs.last.reason,
+		"Saved resume reason",
+		"combat reload: prefs.last reason kept through initial combat refresh"
+	)
 	h.SetCombat(false)
 	h.flush()
-	equal(h.ns.Route().steps[1].key, held, "combat reload: first full plan after combat keeps the held step")
+	local first = h.ns.Route().steps[1]
+	equal(first.key, held, "combat reload: first full plan after combat keeps the held step")
 	equal(prefs.heldStep, held, "combat reload: heldStep stays saved after combat")
+	equal(h.ns.Resume(first), "Saved resume reason", "combat reload: resume line survives initial combat refresh")
 	equal(#h.errors, 0, "combat reload: no errors\n" .. table.concat(h.errors, "\n"))
 end
 

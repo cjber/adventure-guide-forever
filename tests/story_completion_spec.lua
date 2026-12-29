@@ -88,6 +88,22 @@ do
 	)
 	equal(#late.alerts, 1, "deferred story: toast fires once after landing")
 	equal(#late.errors, 0, "deferred story: no errors")
+
+	-- With the tracker shown, FlushWaiters runs after ns.Invalidate() so Tracker's Refresh never forces a second plan.
+	local shown = adopt.Load({
+		charDB = save,
+		db = { showTracker = true, autoStart = false },
+		questie = "ready",
+	})
+	shown.h.fire("QUEST_TURNED_IN", last)
+	shown.drain()
+	equal(
+		shown.h.ns.Prefs().completedStories[key] and shown.h.ns.Prefs().completedStories[key].quest,
+		last,
+		"deferred story (tracker shown): recorded once catalogue lands"
+	)
+	equal(shown.h.modelCalls.Plan, 1, "deferred story (tracker shown): plans exactly once after landing")
+	equal(#shown.h.errors, 0, "deferred story (tracker shown): no errors")
 end
 
 print("story_completion_spec: " .. checks .. " checks passed")

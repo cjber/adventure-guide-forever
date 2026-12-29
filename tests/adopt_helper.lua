@@ -1,7 +1,7 @@
 -- Shared helper for specs that drive sliced saved-catalogue adoption frame by frame.
 local harness = dofile("tests/harness.lua")
 local RECORD_MS = 1 / 64
-local M = { SLICE_MS = 2 }
+local M = { ADOPT_MS = 8 }
 
 function M.Copy(value)
 	if type(value) ~= "table" then
@@ -84,9 +84,10 @@ function M.Load(options)
 		log = options.log,
 		completed = options.completed,
 		spf = options.spf,
+		initialLogin = options.initialLogin,
 		setup = function(loaded)
-			loaded.framerate = 60
-			loaded.frameTime = 1000 / 60
+			loaded.framerate = options.framerate or 60
+			loaded.frameTime = options.frameTime or (1000 / loaded.framerate)
 			if options.beforeLoad then
 				options.beforeLoad(loaded)
 			end
