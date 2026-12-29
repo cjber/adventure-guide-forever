@@ -10,6 +10,13 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.14.3] - 2026-12-29
+
+### Fixed
+
+- **Your chosen journey stays selected on login.** When Questie finishes loading while the guide is still planning your route, the guide now waits for the updated plan instead of clearing your saved journey or starting a different one.
+- **Your route comes back after a fight.** Entering combat right after a login or reload no longer keeps your active route from resuming once the fight ends.
+
 ## [1.14.2] - 2026-12-29
 
 ### Fixed
