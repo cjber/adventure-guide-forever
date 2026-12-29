@@ -151,7 +151,10 @@ events:RegisterEvent("QUEST_TURNED_IN")
 events:SetScript("OnEvent", function(_, event, arg)
 	if event == "QUEST_TURNED_IN" then
 		if type(arg) == "number" then
-			ns.core.SafeCall("giver window", TurnedIn, arg)
+			-- Wait for quest records so a hand-in during sliced adoption does not wipe every mark.
+			ns.core.SafeCall("giver window", ns.WhenCatalogue, function()
+				TurnedIn(arg)
+			end)
 		end
 		return
 	end

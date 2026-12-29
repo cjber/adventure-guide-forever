@@ -192,4 +192,46 @@ do
 	equal(#h.errors, 0, "quiet: errors\n" .. table.concat(h.errors, "\n"))
 end
 
+-- #1173: a quest detail opened during sliced adoption warns once after landing if that window stays open, and says
+-- nothing if the window closed, was accepted, or moved to another quest first.
+do
+	local adopt = dofile("tests/adopt_helper.lua")
+	local save = adopt.CorpusSave()
+
+	local open = adopt.Load({ charDB = save, questie = "ready" })
+	equal(open.h.ns.QuestieBuilding(), true, "deferred closes: adoption in progress")
+	open.h.Offer(7866)
+	equal(#Said(open.h), 0, "deferred closes: nothing printed before landing")
+	open.drain()
+	equal(#Said(open.h), 1, "deferred closes: warns once after landing while window stays open")
+	equal(#open.h.errors, 0, "deferred closes open: errors\n" .. table.concat(open.h.errors, "\n"))
+
+	local closed = adopt.Load({ charDB = save, questie = "ready" })
+	closed.h.Offer(7866)
+	closed.h.fire("QUEST_FINISHED")
+	closed.drain()
+	equal(#Said(closed.h), 0, "deferred closes: silent when QUEST_FINISHED closed the window first")
+	equal(#closed.h.errors, 0, "deferred closes finished: errors\n" .. table.concat(closed.h.errors, "\n"))
+
+	local accepted = adopt.Load({ charDB = save, questie = "ready" })
+	accepted.h.Offer(7866)
+	accepted.h.fire("QUEST_ACCEPTED", 7866)
+	accepted.drain()
+	equal(#Said(accepted.h), 0, "deferred closes: silent when QUEST_ACCEPTED happened first")
+	equal(#accepted.h.errors, 0, "deferred closes accepted: errors\n" .. table.concat(accepted.h.errors, "\n"))
+
+	local replaced = adopt.Load({ charDB = save, questie = "ready" })
+	replaced.h.Offer(7866)
+	replaced.h.Offer(844)
+	replaced.drain()
+	local said = Said(replaced.h)
+	equal(#said, 1, "deferred closes: newer QUEST_DETAIL supersedes earlier one")
+	equal(
+		said[1]:find(Warning(replaced.h, 844, { 861 }), 1, true) ~= nil,
+		true,
+		"warns for the newer quest: " .. said[1]
+	)
+	equal(#replaced.h.errors, 0, "deferred closes replaced: errors\n" .. table.concat(replaced.h.errors, "\n"))
+end
+
 print(("closes_spec: %d checks passed"):format(checks))

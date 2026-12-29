@@ -222,4 +222,52 @@ do
 	equal(h.ns.Prefs().notOffered[id], h.player.level - 1, "taken: not marked again")
 end
 
+-- #1173: a hand-in during sliced adoption waits for quest records so an unrelated hand-in keeps a mark while one that
+-- opens a marked quest clears it once the catalogue lands.
+do
+	local adopt = dofile("tests/adopt_helper.lua")
+	local save, source = adopt.CorpusSave()
+	local opened, prereq, kept, unrelated
+	for id, quest in pairs(source.quests) do
+		local pre = quest.pre and quest.pre[1]
+		if pre and source.quests[pre] then
+			opened, prereq = id, pre
+			break
+		end
+	end
+	local preEnder = source.quests[prereq].finish and source.quests[prereq].finish.npc
+	for id, quest in pairs(source.quests) do
+		local startNpc = quest.start and quest.start.npc
+		local pre = quest.pre and quest.pre[1]
+		if id ~= opened and id ~= prereq and pre ~= prereq and (not preEnder or startNpc ~= preEnder) then
+			kept = id
+			break
+		end
+	end
+	local keptStart = source.quests[kept].start and source.quests[kept].start.npc
+	for id, quest in pairs(source.quests) do
+		local ender = quest.finish and quest.finish.npc
+		if id ~= kept and id ~= opened and id ~= prereq and (not keptStart or ender ~= keptStart) then
+			unrelated = id
+			break
+		end
+	end
+	assert(opened and prereq and kept and unrelated, "found corpus quests for deferred hand-in check")
+	local run = adopt.Load({
+		charDB = save,
+		prefs = { notOffered = { [kept] = 18, [opened] = 18 } },
+		questie = "ready",
+	})
+	local h = run.h
+	equal(h.ns.QuestieBuilding(), true, "deferred offers: adoption in progress")
+	h.fire("QUEST_TURNED_IN", unrelated)
+	h.fire("QUEST_TURNED_IN", prereq)
+	equal(h.ns.Prefs().notOffered[kept], 18, "deferred offers: unrelated mark survives mid-adoption")
+	equal(h.ns.Prefs().notOffered[opened], 18, "deferred offers: opened mark waits for records")
+	run.drain()
+	equal(h.ns.Prefs().notOffered[kept], 18, "deferred offers: unrelated hand-in keeps mark after landing")
+	equal(h.ns.Prefs().notOffered[opened], nil, "deferred offers: prerequisite hand-in clears mark after landing")
+	equal(#h.errors, 0, "deferred offers: errors\n" .. table.concat(h.errors, "\n"))
+end
+
 print(("giver_offers_spec: %d checks passed"):format(checks))

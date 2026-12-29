@@ -28,4 +28,38 @@ for _, id in ipairs({ 412, 287, 98326, 315 }) do
 	assert(positions[id], "carried client waypoint survives without database objective slots: " .. id)
 end
 assert(#h.errors == 0, "live-log replay raises no errors")
-print("live_quest_spec: 10 checks passed")
+
+-- #1173: State.Log reloads quest map points when ns.Data is swapped (e.g. after sliced adoption lands), not only when
+-- pointsStale is set by a later event.
+do
+	local adopt = dofile("tests/adopt_helper.lua")
+	local save = adopt.CorpusSave()
+	local run = adopt.Load({
+		charDB = save,
+		questie = "ready",
+		player = { level = 15, map = 1454, x = 0.50, y = 0.50 },
+		log = { { id = 845, title = "The Zhevra", level = 13, complete = false } },
+		beforeLoad = function(loaded)
+			loaded.G.C_QuestLog.GetQuestsOnMap = function(mapID)
+				if mapID == 1413 then
+					return { { questID = 845, x = 0.45, y = 0.55 } }
+				end
+				return {}
+			end
+		end,
+	})
+	local late = run.h
+	assert(late.ns.QuestieBuilding(), "poi reload: adoption in progress")
+	-- Reading Log while ns.Data.quests is empty clears pointsStale without querying quest 845's zone (1413).
+	local before = late.ns.State.Log()
+	assert(before[845] and before[845].poi == nil, "poi reload: no zone POI before catalogue lands")
+	run.drain()
+	local after = late.ns.State.Log()
+	assert(
+		after[845] and after[845].poi and after[845].poi.map == 1413 and after[845].poi.x == 0.45,
+		"poi reload: swapping ns.Data reloads quest map POIs without another event"
+	)
+	assert(#late.errors == 0, table.concat(late.errors, "\n"))
+end
+
+print("live_quest_spec: 14 checks passed")

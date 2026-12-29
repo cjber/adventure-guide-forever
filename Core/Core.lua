@@ -690,6 +690,8 @@ local snapshot
 local dirty = true
 -- What the next build owes: a full plan (anything but counts changed since the last full one), or only the counts.
 local fullDue = true
+-- Whether a full (non-combat) plan has committed this session.
+local fullPlanned = false
 local pendingRebuild = false
 -- The rebuild coroutine (see StepRebuild): nil when no build is in flight. `invalidations` counts ns.Invalidate
 -- calls, so a build that finishes over state that changed while it ran can tell, and rebuild again.
@@ -762,9 +764,9 @@ local function BuildRoute()
 	local world = { player = player, completed = state.Completed(), log = log, shape = shape, books = books }
 	-- The step the tracker shows now, which a re-plan keeps at its head (docs/design.md §4.2): a move, training in a
 	-- city or any rebuild only reorders the stops after it. A RestedXP guide orders its own steps. The first build after
-	-- a /reload has no route in hand, so the key the last build saved stands in for it.
-	local held = HeldKey(cachedRoute)
-	if not held and #cachedRoute.steps == 0 then
+	-- a /reload has no full route in hand, so the key the last build saved stands in for it.
+	local held = fullPlanned and HeldKey(cachedRoute) or nil
+	if not held and (not fullPlanned or #cachedRoute.steps == 0) then
 		held = prefs.heldStep
 	end
 	local dungeonEntrances, queried = {}, {}
@@ -796,7 +798,7 @@ local function BuildRoute()
 			ns.Sound.Observe(cachedRoute, ordered, world, trained)
 		end,
 	})
-	return shown, full, world
+	return shown, full, world, combat
 end
 
 -- The "you're here" head (docs/design.md §4.2): the route is rebuilt on events, never as the player moves, save that
@@ -913,7 +915,8 @@ end
 ---@param shown AGFRoute
 ---@param full AGFRoute
 ---@param world AGFSnapshot
-local function CommitRoute(shown, full, world)
+---@param combat? boolean
+local function CommitRoute(shown, full, world, combat)
 	local guide = ns.RestedXP and ns.RestedXP.Journey()
 	if guide and not ns.Prefs().notInterested[guide.key] then
 		-- A chosen RestedXP guide follows the one RestedXP has loaded: its next chapter, another guide picked in it, or
@@ -978,15 +981,21 @@ local function CommitRoute(shown, full, world)
 	cachedRoute, rawRoute, snapshot = shown, full, world
 	local timing = ns.QuestieStatus.timing
 	timing.route = timing.route or debugprofilestop()
-	-- The zone the story led with, and the zone it left, outlive the session, so a /reload does not shuffle it
-	-- (Plan.lua reads them back).
-	local prefs = ns.Prefs()
-	prefs.lead, prefs.left = full.lead, full.left
-	-- Keep the last planned continent with the held step so a /reload can detect an arrival.
-	prefs.continent = full.continent
-	-- The step the tracker shows now, kept with the character so the first build after a /reload holds it too
-	-- (docs/design.md §4.2). Cleared by ns.Skip, a journey change and Guidance's Stop.
-	prefs.heldStep = HeldKey(cachedRoute)
+	if not combat then
+		fullPlanned = true
+	end
+	-- A combat refresh with no earlier full plan this session has nothing to keep: leave the saved head and zone alone.
+	if fullPlanned then
+		local prefs = ns.Prefs()
+		-- The zone the story led with, and the zone it left, outlive the session, so a /reload does not shuffle it
+		-- (Plan.lua reads them back).
+		prefs.lead, prefs.left = full.lead, full.left
+		-- Keep the last planned continent with the held step so a /reload can detect an arrival.
+		prefs.continent = full.continent
+		-- The step the tracker shows now, kept with the character so the first build after a /reload holds it too
+		-- (docs/design.md §4.2). Cleared by ns.Skip, a journey change and Guidance's Stop.
+		prefs.heldStep = HeldKey(cachedRoute)
+	end
 	dirty = false
 	if not InCombatLockdown() then
 		ns.Guidance.Ended(rawRoute)
@@ -1170,9 +1179,9 @@ local function StepRebuild()
 		rebuildCo = coroutine.create(BuildRoute)
 	end
 	local started = debugprofilestop()
-	local ok, shown, full, world
+	local ok, shown, full, world, combat
 	repeat
-		ok, shown, full, world = coroutine.resume(rebuildCo)
+		ok, shown, full, world, combat = coroutine.resume(rebuildCo)
 	until not ok
 		or coroutine.status(rebuildCo) == "dead"
 		or shown == "frame"
@@ -1200,7 +1209,7 @@ local function StepRebuild()
 		C_Timer.After(0, StepRebuild)
 		return
 	end
-	CommitRoute(shown, full, world)
+	CommitRoute(shown, full, world, combat)
 	pendingRebuild = false
 	FinishRebuild()
 	-- A Questie menu pick waits for the complete plan containing its edit.

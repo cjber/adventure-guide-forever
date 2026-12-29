@@ -217,4 +217,46 @@ equal(legacyOff.ns.Setting("untrackOthers"), nil, "and the old key is gone there
 local chosenOff = Load({ db = { journeyWatch = false } })
 equal(chosenOff.ns.Setting("journeyWatch"), false, "a saved new setting keeps its value")
 
+-- #1173: PLAYER_REGEN_ENABLED on the last adoption frame runs Watch.Sync after publication (QuestieBuilding is false)
+-- but before the first route commits (RouteSettled is false). Waiting for a committed route keeps guideWatch intact
+-- so a quest the player had untracked stays untracked.
+do
+	local adopt = dofile("tests/adopt_helper.lua")
+	local save = adopt.CorpusSave()
+	local run = adopt.Load({
+		charDB = save,
+		prefs = {
+			journey = "zone:1413",
+			guideWatch = { added = {}, named = { [845] = true }, saved = {}, hidden = {} },
+		},
+		questie = "ready",
+		db = { autoStart = false, journeyWatch = true },
+		player = { level = 15, map = 1413, x = 0.52, y = 0.30 },
+		log = {
+			{ id = 845, title = "The Zhevra", level = 13, complete = false },
+			{ id = 850, title = "Kolkar Leaders", level = 11, complete = false },
+		},
+		beforeLoad = function(loaded)
+			loaded.combat = true
+			loaded.watched = { 850 }
+		end,
+	})
+	local late = run.h
+	while run.stepOne() do
+		if late.ns.QuestieStatus.state == "questie" then
+			break
+		end
+	end
+	equal(late.ns.QuestieBuilding(), false, "last adoption frame: catalogue published")
+	equal(late.ns.RouteSettled(), false, "last adoption frame: first route not committed yet")
+	late.SetCombat(false)
+	-- First tick runs StepRebuild's first slice (still unsettled) and PLAYER_REGEN_ENABLED's queued Watch.Sync.
+	late.tick()
+	check(late.ns.Prefs().guideWatch ~= nil, "unsettled Watch.Sync kept guideWatch")
+	late.flush()
+	equal(Watched(late, 845), false, "untracked quest stays untracked once the first route commits")
+	equal(Watched(late, 850), true, "player's watched quest stays watched")
+	check(#late.errors == 0, table.concat(late.errors, "\n"))
+end
+
 print(("quest_watch_spec: %d checks passed"):format(checks))

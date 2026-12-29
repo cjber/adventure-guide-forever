@@ -162,7 +162,8 @@ end
 -- (completed quests or Questie's catalogue still loading, or the chosen guide not loaded yet): it would give the
 -- player's list back only to take it again.
 function Watch.Sync()
-	if InCombatLockdown() or not ns.State.Ready() or ns.QuestieBuilding() then
+	-- Wait for a committed route too: publication settles QuestieBuilding before the first rebuild commits.
+	if InCombatLockdown() or ns.QuestieBuilding() or not ns.RouteSettled() then
 		return
 	end
 	local prefs = ns.Prefs()

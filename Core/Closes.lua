@@ -43,7 +43,11 @@ function Closes.Line(questID)
 	return L.CLOSES_WARNING:format(state.QuestTitle(questID) or quest.title, table.concat(names, L.LIST_SEPARATOR))
 end
 
+-- Incremented on every detail open, close or accept so a deferred warning fires only while that window stays open.
+local detailSerial = 0
+
 local function Offered()
+	detailSerial = detailSerial + 1
 	if not ns.Setting("warnClosing") or ns.Polestar.Setting("behavior.warnClosing") then
 		return
 	end
@@ -54,15 +58,24 @@ local function Offered()
 	if type(id) ~= "number" or id <= 0 or warned[id] then
 		return
 	end
-	local line = Closes.Line(id)
-	if line then
-		warned[id] = true
-		ns.Print(line)
-	end
+	local this = detailSerial
+	ns.WhenCatalogue(function()
+		local line = this == detailSerial and Closes.Line(id)
+		if line then
+			warned[id] = true
+			ns.Print(line)
+		end
+	end)
 end
 
 local events = CreateFrame("Frame")
 events:RegisterEvent("QUEST_DETAIL")
-events:SetScript("OnEvent", function()
+events:RegisterEvent("QUEST_FINISHED")
+events:RegisterEvent("QUEST_ACCEPTED")
+events:SetScript("OnEvent", function(_, event)
+	if event ~= "QUEST_DETAIL" then
+		detailSerial = detailSerial + 1
+		return
+	end
 	ns.core.SafeCall("quest window", Offered)
 end)

@@ -88,11 +88,16 @@ local area
 -- Run by Guidance on each route change, before it hands the route on, so a selection cleared on walking out is gone
 -- by then.
 function Focus.Sync()
+	local route = ns.Route()
+	-- Do not drop a saved focus while the catalogue builds; a chosen RestedXP guide route still syncs.
+	if ns.QuestieBuilding() and not route.chosen then
+		return
+	end
 	local prefs = ns.Prefs()
 	local state = { area = area, quest = prefs.focus }
 	local set = Focus.Next(
 		state,
-		Current(ns.Route()),
+		Current(route),
 		C_SuperTrack.GetSuperTrackedQuestID(),
 		ns.Setting("followQuest") and not ns.Setting("informationOnly")
 	)

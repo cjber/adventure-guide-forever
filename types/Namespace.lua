@@ -1312,6 +1312,7 @@
 
 ---@class AGFNamespace
 ---@field QuestieStatus AGFQuestieStatus
+---@field WhenCatalogue fun(fn: fun()) runs fn once the catalogue is settled, or queues it while building
 
 ---@class AGFStrings
 ---@field AUDIT_SOURCE_BUNDLED string

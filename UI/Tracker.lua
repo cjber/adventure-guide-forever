@@ -803,13 +803,16 @@ end
 -- StoryCompletion records the milestone independently of tracker visibility.
 ---@param questID integer
 function ns.OnTurnIn(questID)
-	local recorded = ns.StoryCompletion.Record(questID)
-	if not (recorded and module and ns.Setting("showTracker")) then
-		return
-	end
-	finished = { quest = questID }
-	module:SetNeedsFanfare(STORY_COMPLETE)
-	Refresh()
+	-- Wait for quest records so a story completed during sliced adoption is not lost.
+	ns.WhenCatalogue(function()
+		local recorded = ns.StoryCompletion.Record(questID)
+		if not (recorded and module and ns.Setting("showTracker")) then
+			return
+		end
+		finished = { quest = questID }
+		module:SetNeedsFanfare(STORY_COMPLETE)
+		Refresh()
+	end)
 end
 
 -- Journey completion adds only the visual fanfare; step and story sounds are handled separately. `next` names the

@@ -25,11 +25,12 @@ local harness = dofile("tests/harness.lua")
 local function Login(charDB)
 	local slices, work = 0, 0
 	local h = harness.load({
-		questiedb = {},
+		questiedb = { library = lib },
 		clientFacts = false,
+		-- The character questiedb_load.lua pins, as in tools/corpus.lua.
+		player = { faction = "Alliance" },
 		charDB = charDB,
 		setup = function(loaded)
-			loaded.G.LibQuestieDB = lib
 			loaded.metadata.QuestieDB = { Version = "bench", ["X-Flavor"] = "Forever" }
 			loaded.metadata.AdventureGuideForever.Version = "bench"
 			local after = loaded.G.C_Timer.After

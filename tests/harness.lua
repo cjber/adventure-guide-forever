@@ -4030,6 +4030,9 @@ function harness.load(options)
 				-- list, and the runner counts that list before it lets the addon start.
 				local function Unavailable(_, ns)
 					ns.QuestieStatus = { state = "unavailable", settled = true, timing = { work = 0, frames = 0 } }
+					ns.WhenCatalogue = function(fn)
+						fn()
+					end
 					ns.ReadDungeonDetails = function()
 						return nil
 					end

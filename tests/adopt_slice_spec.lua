@@ -1,9 +1,8 @@
 -- Run from the repository root: luajit tests/adopt_slice_spec.lua
 -- #1173: adopting the saved catalogue is sliced across frames under the same frame budget as a fresh build, so
 -- login and /reload do not stall the client while decoding thousands of saved quests, towns and NPCs.
-local harness = dofile("tests/harness.lua")
-local SLICE_MS = 2
-local RECORD_MS = 1 / 64
+local adopt = dofile("tests/adopt_helper.lua")
+local Copy, LoadSliced, SLICE_MS = adopt.Copy, adopt.Load, adopt.SLICE_MS
 local checks = 0
 
 local function equal(actual, expected, label)
@@ -14,17 +13,6 @@ end
 local function check(cond, label)
 	checks = checks + 1
 	assert(cond, label)
-end
-
-local function Copy(value)
-	if type(value) ~= "table" then
-		return value
-	end
-	local out = {}
-	for key, item in pairs(value) do
-		out[key] = Copy(item)
-	end
-	return out
 end
 
 local function Same(a, b, path)
@@ -97,212 +85,8 @@ local function SyncDecode(saved, bundled)
 	return expanded
 end
 
-local function SmallFake()
-	return {
-		quests = {
-			[900002] = {
-				name = "Fresh quest",
-				questLevel = 19,
-				requiredLevel = 17,
-				startedBy = { { 197 } },
-				finishedBy = { { 197 } },
-				zoneOrSort = 12,
-			},
-		},
-		npcs = {
-			[197] = { name = "Giver", spawns = { [12] = { { 49, 42 } } }, zoneID = 12 },
-		},
-		items = {},
-		objects = {},
-		zones = { area = { [12] = 1429 } },
-	}
-end
-
--- Build a real corpus-sized saved catalogue once and reuse copies of it across every case.
-local source = harness.data()
-local mirror = harness.questieMirror(source)
-local built = harness.load({ questiedb = mirror, version = "0.8.0" })
-equal(#built.errors, 0, "corpus build errors: " .. table.concat(built.errors, "\n"))
-equal(built.ns.QuestieStatus.state, "questie", "corpus build lands")
-local corpusCharDB = built.G.AdventureGuideForeverCharDB
+local corpusCharDB, source = adopt.CorpusSave()
 local reference = SyncDecode(corpusCharDB.catalogue, source)
-
--- Loads the addon with a per-record clock over QuestieSource's table walks and a pauseable QuestieSource timer queue
--- so each test can inspect mid-adoption state, fire callbacks between slices, and measure every tick.
-local function LoadSliced(options)
-	local charDB = options.charDB and Copy(options.charDB) or nil
-	local questiedb = options.questiedb or SmallFake()
-	local queue, slices, reads = {}, {}, 0
-	local readyFn, deadlineFn, loginMs
-	local stepping = false
-	local sections = {}
-	local function TrackSections(catalogue)
-		if type(catalogue) == "table" and type(catalogue.data) == "table" then
-			for _, section in pairs(catalogue.data) do
-				if type(section) == "table" then
-					sections[section] = true
-				end
-			end
-		end
-	end
-	if charDB then
-		TrackSections(charDB.catalogue)
-	end
-	local h = harness.load({
-		version = "0.8.0",
-		questiedb = questiedb,
-		charDB = charDB,
-		setup = function(loaded)
-			loaded.framerate = 60
-			loaded.frameTime = 1000 / 60
-			if options.beforeLoad then
-				options.beforeLoad(loaded)
-			end
-			if options.questie == "ready" then
-				loaded.G.Questie = {
-					API = {
-						isReady = true,
-						RegisterOnReady = function(fn)
-							fn()
-						end,
-					},
-				}
-				loaded.G.QuestieLoader = {
-					ImportModule = function()
-						return {
-							IsDoable = function()
-								return true
-							end,
-						}
-					end,
-				}
-			elseif options.questie == "delayed" then
-				loaded.G.Questie = {
-					API = {
-						isReady = false,
-						RegisterOnReady = function(fn)
-							readyFn = fn
-						end,
-					},
-				}
-				loaded.G.QuestieLoader = {
-					ImportModule = function()
-						return {
-							IsDoable = function()
-								return true
-							end,
-						}
-					end,
-				}
-			end
-			local ids = loaded.G.LibQuestieDB.Quest.GetAllIds
-			loaded.G.LibQuestieDB.Quest.GetAllIds = function()
-				reads = reads + 1
-				return ids()
-			end
-			-- Advance debugprofilestop by RECORD_MS per record walked inside QuestieSource (saved sections and the
-			-- finish/height loops over expanded.quests and expanded.npcs).
-			local rawPairs = loaded.G.pairs
-			loaded.G.pairs = function(t)
-				local iter, state, init = rawPairs(t)
-				if not stepping and not sections[t] then
-					return iter, state, init
-				end
-				local isSection, count = sections[t] == true, 0
-				return function(s, key)
-					local nk, nv = iter(s, key)
-					if nk ~= nil then
-						count = count + 1
-						if isSection or count > 20 then
-							loaded.clock = loaded.clock + RECORD_MS
-						end
-					end
-					return nk, nv
-				end,
-					state,
-					init
-			end
-			local rawFire = loaded.fire
-			loaded.fire = function(event, ...)
-				if event == "PLAYER_LOGIN" then
-					local start = loaded.clock
-					stepping = true
-					rawFire(event, ...)
-					stepping = false
-					loginMs = loaded.clock - start
-					return
-				end
-				return rawFire(event, ...)
-			end
-			local after = loaded.G.C_Timer.After
-			loaded.G.C_Timer.After = function(delay, fn)
-				if delay >= 60 then
-					deadlineFn = fn
-					return
-				end
-				if debug.getinfo(fn, "S").source:find("QuestieSource", 1, true) then
-					queue[#queue + 1] = fn
-					return
-				end
-				return after(delay, fn)
-			end
-		end,
-	})
-	local function stepOne()
-		local fn = table.remove(queue, 1)
-		if not fn then
-			return false
-		end
-		h.clock = h.clock + h.frameTime
-		local start = h.clock
-		stepping = true
-		h.call(fn)
-		stepping = false
-		slices[#slices + 1] = h.clock - start
-		return true
-	end
-	local function drain()
-		local steps = 0
-		while stepOne() do
-			steps = steps + 1
-			assert(steps < 2000, "QuestieSource timer did not finish")
-		end
-		h.flush()
-		return steps
-	end
-	local function maxSlice()
-		local biggest = 0
-		for _, elapsed in ipairs(slices) do
-			if elapsed > biggest then
-				biggest = elapsed
-			end
-		end
-		return biggest
-	end
-	return {
-		h = h,
-		queue = queue,
-		slices = slices,
-		reads = function()
-			return reads
-		end,
-		loginMs = function()
-			return loginMs or 0
-		end,
-		ready = function()
-			h.G.Questie.API.isReady = true
-			readyFn()
-		end,
-		deadline = function()
-			deadlineFn()
-		end,
-		stepOne = stepOne,
-		drain = drain,
-		maxSlice = maxSlice,
-		track = TrackSections,
-	}
-end
-
 local largestOverall = 0
 
 -- 1. Exact corpus-sized save: PLAYER_LOGIN checks eligibility only; decoding spans many frames with no slice over
@@ -345,15 +129,17 @@ do
 	equal(#h.errors, 0, "exact sliced adoption errors: " .. table.concat(h.errors, "\n"))
 end
 
--- 2. Questie ready firing mid-adoption for an exact save: does not start a build, finishes adoption, and plans once
--- with live policy already active.
+-- 2. Questie ready firing mid-adoption for an exact save: does not start a build, finishes adoption, and runs the
+-- first full plan exactly once after landing (proving publication's ns.Invalidate triggers the plan).
 do
 	local run = LoadSliced({ charDB = corpusCharDB, questie = "delayed" })
 	local h = run.h
 	check(run.stepOne() and run.stepOne(), "two exact adoption slices run")
 	equal(h.ns.QuestieStatus.state, "building", "exact mid-adoption: still building")
+	equal(h.modelCalls.Plan or 0, 0, "exact mid-adoption: no full plan before landing")
 	run.ready()
 	equal(run.reads(), 0, "exact mid-adoption ready: does not read QuestieDB")
+	equal(h.modelCalls.Plan or 0, 0, "exact mid-adoption ready: still no full plan before landing")
 	run.drain()
 	local biggest = run.maxSlice()
 	if biggest > largestOverall then
@@ -364,6 +150,7 @@ do
 	equal(h.ns.QuestieStatus.state, "questie", "exact mid-adoption: lands as questie")
 	equal(h.ns.QuestieStatus.settled, true, "exact mid-adoption: settled")
 	equal(h.ns.QuestieStatus.timing.built, nil, "exact mid-adoption: no build recorded")
+	equal(h.modelCalls.Plan, 1, "exact mid-adoption: first full plan runs exactly once after landing")
 	check(next(h.ns.Data.quests) ~= nil, "exact mid-adoption: adopted quests published")
 	equal(#h.errors, 0, "exact mid-adoption errors: " .. table.concat(h.errors, "\n"))
 end
@@ -457,20 +244,35 @@ do
 	equal(#h.errors, 0, "READY_WAIT stale errors: " .. table.concat(h.errors, "\n"))
 end
 
+-- 5b. READY_WAIT firing mid-adoption for an exact save: never builds and lands as questie.
+do
+	local run = LoadSliced({ charDB = corpusCharDB, questie = "delayed" })
+	local h = run.h
+	check(run.stepOne() and run.stepOne(), "READY_WAIT exact: two slices")
+	run.deadline()
+	equal(run.reads(), 0, "READY_WAIT exact: no QuestieDB read mid-adoption")
+	run.drain()
+	equal(run.reads(), 0, "READY_WAIT exact: never builds")
+	equal(h.ns.QuestieStatus.state, "questie", "READY_WAIT exact: lands as questie")
+	equal(h.ns.QuestieStatus.settled, true, "READY_WAIT exact: settled")
+	equal(h.ns.QuestieStatus.timing.built, nil, "READY_WAIT exact: no build recorded")
+	check(next(h.ns.Data.quests) ~= nil, "READY_WAIT exact: adopted catalogue published")
+	equal(#h.errors, 0, "READY_WAIT exact errors: " .. table.concat(h.errors, "\n"))
+end
+
 -- 6. Corrupt saves that pass Shape (because Shape checks one quest) fail during sliced decode and fall back to a
 -- normal build without publishing a partial table or raising errors.
-do
-	-- Pick a quest ID other than the first key next() visits, so Shape passes and decode hits it mid-stream.
-	local firstId = next(corpusCharDB.catalogue.data.quests)
-	local otherId
-	for id in pairs(corpusCharDB.catalogue.data.quests) do
-		if id ~= firstId then
-			otherId = id
-			break
-		end
+local firstId = next(corpusCharDB.catalogue.data.quests)
+local otherId
+for id in pairs(corpusCharDB.catalogue.data.quests) do
+	if id ~= firstId then
+		otherId = id
+		break
 	end
-	assert(otherId, "corpus has more than one quest")
+end
+assert(otherId, "corpus has more than one quest")
 
+do
 	for _, case in ipairs({
 		{
 			label = "unknown token (synchronous ready)",
@@ -574,6 +376,28 @@ do
 		equal(h.ns.Data.quests[900002].title, "Fresh quest", case.label .. ": fallback built fresh quest")
 		equal(#h.errors, 0, case.label .. " errors: " .. table.concat(h.errors, "\n"))
 	end
+end
+
+-- 6b. An unsaved READY_WAIT fallback build must not clear failedSave: when Questie later reports ready, Start must
+-- not retry decoding the same corrupt save.
+do
+	local corruptDB = Copy(corpusCharDB)
+	corruptDB.catalogue.data.quests[otherId][-999999] = "bad"
+	local run = LoadSliced({ charDB = corruptDB, questie = "delayed" })
+	local h = run.h
+	run.drain()
+	equal(run.reads(), 0, "failedSave: waits for READY_WAIT or ready after corrupt decode")
+	run.deadline()
+	run.drain()
+	equal(run.reads(), 1, "failedSave: READY_WAIT builds without saving")
+	equal(h.ns.QuestieStatus.state, "questie", "failedSave: READY_WAIT build lands")
+	local beforeDecode = run.decodeOps()
+	run.ready()
+	run.drain()
+	equal(run.decodeOps(), beforeDecode, "failedSave: late ready never retries decoding the same corrupt save")
+	equal(run.reads(), 2, "failedSave: late ready runs the corrected build directly")
+	equal(h.ns.QuestieStatus.state, "questie", "failedSave: corrected build lands")
+	equal(#h.errors, 0, "failedSave errors: " .. table.concat(h.errors, "\n"))
 end
 
 -- 7. Start's own Adopt call is sliced too: no save at PLAYER_LOGIN, then a valid save appears before ready triggers

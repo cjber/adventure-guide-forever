@@ -182,4 +182,45 @@ do
 	equal(#h.errors, 0, "ocean: no errors\n" .. table.concat(h.errors, "\n"))
 end
 
+-- #1173: reloading into combat (or entering combat while sliced adoption runs) runs a combat refresh before any full
+-- plan has committed. CommitRoute must leave prefs.heldStep, lead, left and continent untouched so the first full
+-- plan after combat keeps the saved step rather than jumping to another.
+do
+	local adopt = dofile("tests/adopt_helper.lua")
+	local save = adopt.CorpusSave()
+	local held = "town:1413:386"
+	local run = adopt.Load({
+		charDB = save,
+		prefs = {
+			journey = "zone:1413",
+			heldStep = held,
+			lead = 1413,
+			left = 1411,
+			continent = 1,
+		},
+		questie = "ready",
+		spf = "v1",
+		db = { autoStart = false },
+		completed = { 844 },
+		player = { level = 18, faction = "Horde", raceID = 2, classID = 7, map = 1454, x = 0.5000, y = 0.5000 },
+		log = { { id = 845, title = "The Zhevra", level = 13, complete = false } },
+		beforeLoad = function(loaded)
+			loaded.combat = true
+		end,
+	})
+	local h = run.h
+	run.drain()
+	equal(run.reads(), 0, "combat reload: adopted saved catalogue")
+	local prefs = h.ns.Prefs()
+	equal(prefs.heldStep, held, "combat reload: heldStep kept through initial combat refresh")
+	equal(prefs.lead, 1413, "combat reload: lead kept through initial combat refresh")
+	equal(prefs.left, 1411, "combat reload: left kept through initial combat refresh")
+	equal(prefs.continent, 1, "combat reload: continent kept through initial combat refresh")
+	h.SetCombat(false)
+	h.flush()
+	equal(h.ns.Route().steps[1].key, held, "combat reload: first full plan after combat keeps the held step")
+	equal(prefs.heldStep, held, "combat reload: heldStep stays saved after combat")
+	equal(#h.errors, 0, "combat reload: no errors\n" .. table.concat(h.errors, "\n"))
+end
+
 print(("held_step_spec: %d checks passed"):format(checks))

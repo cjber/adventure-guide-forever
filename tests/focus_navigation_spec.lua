@@ -49,6 +49,10 @@ end
 ns.Route = function()
 	return route
 end
+local building = false
+ns.QuestieBuilding = function()
+	return building
+end
 ns.Snapshot = function()
 	return { log = { [226] = { complete = false }, [245] = { complete = false }, [300] = { complete = false } } }
 end
@@ -188,6 +192,22 @@ quest, prefs.focus, selections = 0, nil, 0
 Step("area:400:0", 400)
 equal(selections, 0, "with the setting off nothing is selected")
 enabled = true
+
+-- #1173: while the catalogue is building and no route is chosen yet, Focus.Sync keeps the saved focus and client
+-- super-tracking intact; a chosen RestedXP guide route standing in while building still syncs.
+building = true
+prefs.focus, quest, selections = 226, 226, 0
+route = { chosen = false, steps = {} }
+ns.Focus.Sync()
+equal(prefs.focus, 226, "while building without a chosen route: saved focus stays")
+equal(quest, 226, "while building without a chosen route: client super-tracking stays")
+equal(selections, 0, "while building without a chosen route: never super-tracks 0")
+route = { chosen = true, steps = { { key = "rxp:1", here = true, objectives = { { id = 245 } } } } }
+ns.Focus.Sync()
+equal(quest, 245, "while building with a chosen guide route: still syncs")
+equal(prefs.focus, 245, "while building with a chosen guide route: updates focus")
+equal(selections, 1, "while building with a chosen guide route: selects the guide quest")
+building = false
 
 for _, failure in ipairs(failures) do
 	print("  " .. failure)

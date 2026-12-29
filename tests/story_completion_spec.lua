@@ -66,4 +66,28 @@ equal(#h.sounds, 3, "third sounds as it shows")
 local again = Load({ charDB = h.G.AdventureGuideForeverCharDB })
 equal(again.ns.StoryCompletion.Record(last), false, "reload suppresses historical milestone")
 equal(#again.errors, 0, "reload has no errors")
+
+-- #1173: a story's final hand-in during sliced adoption is queued and recorded once when the catalogue lands.
+do
+	local adopt = dofile("tests/adopt_helper.lua")
+	local save = adopt.CorpusSave()
+	local run = adopt.Load({
+		charDB = save,
+		db = { showTracker = false, autoStart = false },
+		questie = "ready",
+	})
+	local late = run.h
+	equal(late.ns.QuestieBuilding(), true, "deferred story: adoption in progress")
+	late.fire("QUEST_TURNED_IN", last)
+	equal(late.ns.Prefs().completedStories[key], nil, "deferred story: waits while records are empty")
+	run.drain()
+	equal(
+		late.ns.Prefs().completedStories[key] and late.ns.Prefs().completedStories[key].quest,
+		last,
+		"deferred story: recorded once catalogue lands"
+	)
+	equal(#late.alerts, 1, "deferred story: toast fires once after landing")
+	equal(#late.errors, 0, "deferred story: no errors")
+end
+
 print("story_completion_spec: " .. checks .. " checks passed")
