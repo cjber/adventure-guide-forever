@@ -82,9 +82,12 @@ chunk()
 local parseMs = Now() - parseStarted
 
 local adoptStarted = Now()
-local warm, warmSlices = Login(env.AdventureGuideForeverCharDB)
+local warm, warmSlices, warmWork = Login(env.AdventureGuideForeverCharDB)
 local adoptMs = Now() - adoptStarted
-assert(warmSlices == 0, "the warm login built instead of adopting")
+assert(
+	warm.ns.QuestieStatus.timing.built == nil and warm.ns.QuestieStatus.timing.adopted ~= nil and warmSlices > 0,
+	"the warm login built instead of adopting"
+)
 assert(warm.ns.Data.quests ~= nil and next(warm.ns.Data.quests) ~= nil, "the warm login has no quests")
 
 print(("QuestieDB load %.0f ms (before PLAYER_LOGIN)"):format(loadMs))
@@ -98,4 +101,11 @@ print(
 	)
 )
 print(("saved catalogue %.2f MB, client parse %.0f ms"):format(#source / 1048576, parseMs))
-print(("warm login (adopt and first route) %.0f ms"):format(adoptMs))
+print(
+	("warm login (adopt and first route) %.0f ms (adopt %.0f ms, %d frames at %d ms)"):format(
+		adoptMs,
+		warmWork,
+		warmWork / SLICE_MS,
+		SLICE_MS
+	)
+)

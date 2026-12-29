@@ -1301,7 +1301,8 @@
 ---@class AGFLoginTiming
 ---@field login? number PLAYER_LOGIN
 ---@field ready? number Questie's ready callback
----@field adopted? number milliseconds the saved catalogue took to adopt, when it was
+---@field adopted? number milliseconds of work to adopt the saved catalogue, when it was
+---@field adoptedFrames? integer frames the saved catalogue took to adopt, when it was
 ---@field miss? string the key inputs the saved catalogue was built under that differ, when it was not adopted
 ---@field built? number the build's first slice
 ---@field landed? number the build's last slice

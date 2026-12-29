@@ -505,11 +505,13 @@ end
 -- moved, never on every rebuild; empty on a client without the API.
 ---@type table<integer, {map: integer, x: number, y: number}>
 local points = {}
+---@type AGFData?
+local pointsSource
 local pointsStale = true
 
 ---@param log table<integer, AGFLogQuest>
 local function LoadPoints(log)
-	points, pointsStale = {}, false
+	points, pointsSource, pointsStale = {}, ns.Data, false
 	if not C_QuestLog.GetQuestsOnMap then
 		return
 	end
@@ -721,7 +723,7 @@ function State.Log()
 		end
 	end
 	ArmTimer()
-	if pointsStale then
+	if pointsStale or pointsSource ~= ns.Data then
 		LoadPoints(log)
 	end
 	for id, entry in pairs(log) do
