@@ -1,23 +1,23 @@
 {
-  "input_digest": "11edb298294f144122775a19b3c0bf0d96f7549ffa8259c2ed10f86f4e9f78ab",
-  "runtime_sha256": "11edb298294f144122775a19b3c0bf0d96f7549ffa8259c2ed10f86f4e9f78ab",
-  "candidate": "31f0d7075dbdd3b1726818284a4d6d9d57a7b9adf4b26b17ba49923fa30dd3a9",
+  "input_digest": "1f8aab00f77a1d5d127c567dae788f3d2f4e5a1da74561c43a32d0dc7155b329",
+  "runtime_sha256": "1f8aab00f77a1d5d127c567dae788f3d2f4e5a1da74561c43a32d0dc7155b329",
+  "candidate": "94d028a60ee3ed6a682da11af3f486d19f3107dfc8a540a1caf1bfd78ff49b5a",
   "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "fe8e03c2a09c4855990fec5568a111e484d65a44",
+  "source_commit": "843f11d107ace0a302991b924641a625234bb2f5",
   "flows": [
     {
-      "name": "guide",
+      "name": "guide-1169",
       "steps": [
-        "/agf"
+        "sha256:5db0926258d8c900402c52c6d5579a7d938b86d99d42ea5dae1f419a4717142d guide-1169.lua"
       ],
       "result": "pass"
     }
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/a33a8daa2d041251ccc2de235c408d6d/raw/72319d03130372f2e44c269bbc687444b6836d4c/1-guide.png",
-      "sha256": "5c4346cadd6282d6bc716d29e3dd4cfc610cbc1ebdca2dc7d1a07d64968beb69"
+      "url": "https://gist.githubusercontent.com/cjber/290dd0f89cd55de062b7f81eb7ea9bf7/raw/a8924b2a88fc94fe3c506394aeb5efaf0279486f/1-guide-1169.png",
+      "sha256": "4a3998b87458d41e996b83d5c94717c27bb40cb28e7b2a065e81e52dec18a841"
     }
   ]
 }
