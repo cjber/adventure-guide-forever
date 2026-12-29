@@ -988,7 +988,10 @@ local function CommitRoute(shown, full, world)
 	-- (docs/design.md §4.2). Cleared by ns.Skip, a journey change and Guidance's Stop.
 	prefs.heldStep = HeldKey(cachedRoute)
 	dirty = false
-	if not InCombatLockdown() then
+	if InCombatLockdown() then
+		-- Combat can start after BuildRoute looked: Guidance skips a commit made in a fight, so build again after it.
+		afterCombat:RegisterEvent("PLAYER_REGEN_ENABLED")
+	else
 		ns.Guidance.Ended(rawRoute)
 	end
 	-- A skipped step the full build no longer finds (turned in, abandoned) leaves Skipped (n): Show again would
