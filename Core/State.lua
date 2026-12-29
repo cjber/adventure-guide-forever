@@ -800,6 +800,12 @@ local function Coalesce(countsEvent)
 	end)
 end
 
+-- A change was heard and its listeners hear of it on the next frame.
+---@return boolean
+function State.ChangePending()
+	return pendingNotify
+end
+
 -- A quest change from outside the client's own events (Questie's live updates): the same coalescing the events
 -- use, so an update that accompanies a quest-log event still costs one rebuild.
 function State.QuestChanged()

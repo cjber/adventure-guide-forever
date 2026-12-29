@@ -553,7 +553,7 @@ end
 ---@param route AGFRoute
 function Guidance.Ended(route)
 	local prefs, completed = ns.Prefs(), turnedIn
-	if Undecided(route) then
+	if ns.RouteStale() or Undecided(route) then
 		return
 	end
 	turnedIn = false
@@ -892,6 +892,10 @@ end
 -- order is the lifecycle's own: a waiting start, then a choice that went, then the restore; the quest selection
 -- (Focus.lua) settles next, so one cleared on walking out is gone before the route is handed on.
 function Guidance.RouteChanged()
+	-- A route already out of date starts, stops and moves nothing: the build that is due decides.
+	if ns.RouteStale() then
+		return
+	end
 	StartWaiting()
 	StopUnchosen()
 	Restore()

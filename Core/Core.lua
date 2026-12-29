@@ -1037,6 +1037,7 @@ end
 -- slices.
 local function Rebuild()
 	pendingRebuild = false
+	flightStart = invalidations
 	if not ns.State.Ready() then
 		-- Completed-quest data hasn't loaded yet; an empty route beats a wrong one.
 		cachedRoute, snapshot = { journeys = {}, chosen = false, steps = {} }, nil
@@ -1086,6 +1087,13 @@ end
 ---@return boolean
 function ns.RouteSettled()
 	return not dirty and not rebuildCo and ns.State.Ready()
+end
+
+-- Whether something changed since the committed route's build began, so another build is due: it is shown until then,
+-- but is no verdict on the chosen journey (Guidance).
+---@return boolean
+function ns.RouteStale()
+	return invalidations ~= flightStart or ns.State.ChangePending()
 end
 
 -- The journey the route is showing (the chosen one, else the first card's), for the tracker's heading and the
@@ -1149,6 +1157,7 @@ local function StepRebuild()
 			FinishRebuild()
 			return
 		end
+		flightStart = invalidations
 		if not ns.State.Ready() then
 			-- Completed-quest data hasn't loaded yet; an empty route beats a wrong one.
 			pendingRebuild = false
@@ -1165,7 +1174,6 @@ local function StepRebuild()
 			FinishRebuild()
 			return
 		end
-		flightStart = invalidations
 		flightQuestChoice = ns.Shown.QuestRevision()
 		rebuildCo = coroutine.create(BuildRoute)
 	end

@@ -510,6 +510,7 @@
 ---@field Log fun(): table<integer, AGFLogQuest>
 ---@field OnChange fun(callback: fun(countsOnly: boolean)) countsOnly: a burst of quest-log events only, which may have moved only counts
 ---@field QuestChanged fun() a quest changed outside the client's own events (Questie's live updates), coalesced with them
+---@field ChangePending fun(): boolean a change was heard and its listeners hear of it on the next frame
 ---@field QuestUpdateChanged fun(id: integer): boolean whether a Questie update moved the quest's live availability since the last plan
 ---@field WatchProvider fun() Questie reports quest updates, so a turn-in is awaited until it does
 ---@field ProviderHeard fun(id: integer): boolean Questie reported `id`: true when a turn-in was waiting on it
@@ -1007,6 +1008,7 @@
 ---@field Snapshot fun(): AGFSnapshot what the current route was planned from; a fresh read while no build stands behind it
 ---@field CurrentJourney fun(): AGFJourney? the journey the route shows (the chosen one, else the first card's)
 ---@field RouteSettled fun(): boolean Route() answers from the committed route, without building one
+---@field RouteStale fun(): boolean something changed since the committed route's build began: another build is due
 ---@field QuestieBuilding fun(): boolean QuestieDB's catalogue is still building: the route holds and the tracker waits
 ---@field Invalidate fun() mark the route stale and notify views
 ---@field InvalidateCounts fun() only the quest log moved: the next build is the cheap one when its shape is unchanged (docs/design.md §4.4)
