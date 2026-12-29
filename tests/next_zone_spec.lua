@@ -62,6 +62,68 @@ do
 	check(#h.errors == 0, table.concat(h.errors, "\n"))
 end
 
+-- The same ending through the client's own events, with a view reading the route as it commits (the map does): the read
+-- builds the next zone's route mid-commit, and guidance and the focus still follow it (#1175).
+do
+	local quests = harness.questieMirror(harness.data())
+	quests.quests[845].objectives = { { { 900002, nil, 0 } } }
+	quests.npcs[900002] = { name = "Zhevra", spawns = { [1413] = { { 52, 31 } } } }
+	quests.quests[1062].objectives = { { { 900001, nil, 0 } } }
+	quests.npcs[900001] = { name = "Venture Co. Logger", spawns = { [1442] = { { 40, 50 } } } }
+	local function Kill(id, title, level, map, x, y)
+		local objectives = { { text = title .. " 0/4", type = "monster", have = 0, need = 4 } }
+		local poi = { map = map, x = x, y = y }
+		return { id = id, title = title, level = level, complete = false, objectives = objectives, poi = poi }
+	end
+	local questieUpdated
+	local h = Barrens({
+		db = { autoStart = true },
+		charDB = { journey = "zone:1413", guided = "zone:1413" },
+		player = { level = 18 },
+		log = { Kill(845, "The Zhevra", 13, 1413, 0.5223, 0.3101), Kill(1062, "Goblin Invaders", 19, 1442, 0.4, 0.5) },
+		questiedb = quests,
+		setup = function(loaded)
+			loaded.G.Questie = {
+				API = {
+					isReady = true,
+					RegisterOnReady = function(fn)
+						fn()
+					end,
+					RegisterForQuestUpdates = function(fn)
+						questieUpdated = fn
+					end,
+				},
+			}
+			loaded.G.QuestieLoader = {
+				ImportModule = function()
+					return {
+						IsDoable = function()
+							return false
+						end,
+					}
+				end,
+			}
+		end,
+	})
+	local ns = h.ns
+	check(ns.Prefs().focus == 845 and h.spfRoute.stops[1].map == 1413, "the Barrens quest is guided first")
+	h.superTrackedQuest = 0
+	ns.OnRouteChange(function()
+		check(ns.Route().journey == "zone:1442", "the read mid-commit builds the next zone")
+	end)
+	table.remove(h.log, 1)
+	h.fire("QUEST_TURNED_IN", 845)
+	h.fire("QUEST_REMOVED", 845)
+	h.fire("QUEST_LOG_UPDATE")
+	questieUpdated(845)
+	h.flush()
+	check(ns.Prefs().journey == "zone:1442", "the next zone is chosen")
+	check(ns.Prefs().guided == "zone:1442", "its guided route starts, got " .. tostring(ns.Prefs().guided))
+	check(h.spfRoute.stops[1].map == 1442, "the arrow leaves the finished zone")
+	check(ns.Prefs().focus == 1062, "the focus moves on, got " .. tostring(ns.Prefs().focus))
+	check(#h.errors == 0, table.concat(h.errors, "\n"))
+end
+
 -- The setting off: the same ending clears the choice, as before.
 do
 	local h = Barrens({ db = { autoStart = false, autoNextZone = false } })

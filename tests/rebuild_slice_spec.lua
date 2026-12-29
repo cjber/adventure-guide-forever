@@ -274,8 +274,9 @@ do
 end
 
 -- #1175: a journey that really ended still ends on the following build, with its completion shown once, whether the
--- turn-in happened mid-plan (stale commit still has chosen == true) or before the stale plan (chosen == false).
-for _, mode in ipairs({ "mid-plan", "before-plan" }) do
+-- turn-in happened mid-plan (stale commit still has chosen == true) or before the stale plan (chosen == false). A fight
+-- that starts while the following build runs puts the ending off until it is over, never loses it (#1176).
+for _, mode in ipairs({ "mid-plan", "before-plan", "fight" }) do
 	local h, coreTimers, stepCore, drainCore = LoadHeldCore({
 		spf = "v1",
 		db = { maxQuestLevelOffset = 10, autoStart = false },
@@ -319,6 +320,16 @@ for _, mode in ipairs({ "mid-plan", "before-plan" }) do
 	assert(h.ns.Prefs().journey == "turnins", mode .. ": stale commit does not end the journey early")
 	assert(h.ns.Guidance.Owns(), mode .. ": stale commit keeps guidance until the fresh build")
 	assert(#h.fanfares == 0, mode .. ": completion is not shown on the stale commit")
+	if mode == "fight" then
+		-- The stale commit's travel frame comes first, then the follow-up's first slice.
+		stepCore()
+		stepCore()
+		assert(#coreTimers > 0, mode .. ": the follow-up yielded after slice 1")
+		h.SetCombat(true)
+		drainCore()
+		assert(h.ns.Prefs().journey == "turnins" and #h.fanfares == 0, mode .. ": nothing ends while it lasts")
+		h.SetCombat(false)
+	end
 	-- Follow-up build commits the fresh route: the journey ends and shows its completion once.
 	drainCore()
 	assert(not h.ns.RouteStale(), mode .. ": follow-up build is not stale")
@@ -327,6 +338,97 @@ for _, mode in ipairs({ "mid-plan", "before-plan" }) do
 	assert(h.tracker.layoutOrder[1] == "journey-complete", mode .. ": completion shows in the tracker")
 	assert(#h.fanfares == 1 and h.fanfares[1] == "journey-complete", mode .. ": completion fanfare glows once")
 	assert(#h.errors == 0, mode .. ": " .. table.concat(h.errors, "\n"))
+end
+
+-- With no completed-quest data the empty route is current, not stale: the focus AGF saved before the /reload goes.
+do
+	local h = harness.load({
+		completedPending = true,
+		initialLogin = false,
+		charDB = { journey = "carry", focus = 843 },
+		log = { { id = 843, title = "Gann's Reclamation", level = 23, complete = false } },
+		setup = function(loaded)
+			loaded.superTrackedQuest = 843
+		end,
+	})
+	assert(not h.ns.State.Ready() and not h.ns.RouteStale(), "the empty route is current")
+	assert(h.ns.Prefs().focus == nil and h.superTrackedQuest == 0, "the saved focus is cleared")
+	assert(#h.errors == 0, table.concat(h.errors, "\n"))
+end
+
+-- #1176: a plan can start out of combat and commit in combat, where Guidance skips Restore, Ended and StopUnchosen.
+local function LoadGuided()
+	local coreTimers = {}
+	local h = harness.load({
+		spf = "v1",
+		db = { autoStart = false },
+		charDB = { journey = "zone:1413", guided = "zone:1413" },
+		player = { level = 18, faction = "Horde", raceID = 2, classID = 7, map = 1413, x = 0.52, y = 0.30 },
+		setup = function(loaded)
+			local after = loaded.G.C_Timer.After
+			loaded.G.C_Timer.After = function(delay, fn)
+				if debug.getinfo(fn, "S").source:find("Core/Core.lua", 1, true) then
+					coreTimers[#coreTimers + 1] = fn
+					return
+				end
+				return after(delay, fn)
+			end
+		end,
+	})
+	local function drainCore()
+		local steps = 0
+		while #coreTimers > 0 do
+			steps = steps + 1
+			assert(steps < 200, "Core timer queue did not settle")
+			h.call(table.remove(coreTimers, 1))
+		end
+		h.flush()
+	end
+	return h, coreTimers, drainCore
+end
+
+-- Combat starts after the first slice and ends after the commit: guidance is restored once after combat.
+do
+	local h, coreTimers, drainCore = LoadGuided()
+	local first = table.remove(coreTimers, 1)
+	assert(first, "StepRebuild queued")
+	h.call(first)
+	assert(#coreTimers > 0, "StepRebuild yielded after the first slice")
+	h.SetCombat(true)
+	drainCore()
+	assert(h.spf.NavigateRoute == 0, "guidance does not restore in combat, got " .. h.spf.NavigateRoute)
+	local plansDuring = h.modelCalls.Plan or 0
+	h.SetCombat(false)
+	drainCore()
+	assert(h.spf.NavigateRoute == 1, "guidance is restored once after combat, got " .. h.spf.NavigateRoute)
+	assert(
+		(h.modelCalls.Plan or 0) == plansDuring + 1,
+		"one post-combat build restores guidance, got " .. ((h.modelCalls.Plan or 0) - plansDuring)
+	)
+	assert(h.ns.Prefs().guided == "zone:1413", "guided journey kept")
+	assert(#h.errors == 0, table.concat(h.errors, "\n"))
+end
+
+-- No extra build when combat never happened during a build, even if a fight happens later with no commits.
+do
+	local h, _, drainCore = LoadGuided()
+	local plansBefore = h.modelCalls.Plan or 0
+	drainCore()
+	assert(h.spf.NavigateRoute == 1, "guidance restores on the out-of-combat commit, got " .. h.spf.NavigateRoute)
+	assert(
+		(h.modelCalls.Plan or 0) == plansBefore + 1,
+		"no extra build when combat never happened, got " .. ((h.modelCalls.Plan or 0) - plansBefore)
+	)
+	local plansSettled = h.modelCalls.Plan or 0
+	h.SetCombat(true)
+	h.SetCombat(false)
+	drainCore()
+	assert(
+		(h.modelCalls.Plan or 0) == plansSettled,
+		"a later fight with no commits causes no extra build, got " .. ((h.modelCalls.Plan or 0) - plansSettled)
+	)
+	assert(h.spf.NavigateRoute == 1, "guidance stays restored once, got " .. h.spf.NavigateRoute)
+	assert(#h.errors == 0, table.concat(h.errors, "\n"))
 end
 
 print("rebuild_slice_spec: the build is sliced, committed atomically, and stale commits wait before ending journeys")

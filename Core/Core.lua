@@ -696,6 +696,9 @@ local pendingRebuild = false
 local rebuildCo
 local invalidations = 0
 local flightStart = 0
+-- `invalidations` when the shown route's build began, a synchronous one included (ns.RouteStale). Apart from
+-- `flightStart`: a view reading the route mid-commit builds it there, and Guidance is still owed the follow-up.
+local routeStart = 0
 local flightQuestChoice = 0
 ---@type fun()[]
 local routeListeners = {}
@@ -1037,7 +1040,7 @@ end
 -- slices.
 local function Rebuild()
 	pendingRebuild = false
-	flightStart = invalidations
+	routeStart = invalidations
 	if not ns.State.Ready() then
 		-- Completed-quest data hasn't loaded yet; an empty route beats a wrong one.
 		cachedRoute, snapshot = { journeys = {}, chosen = false, steps = {} }, nil
@@ -1093,7 +1096,7 @@ end
 -- but is no verdict on the chosen journey (Guidance).
 ---@return boolean
 function ns.RouteStale()
-	return invalidations ~= flightStart or ns.State.ChangePending()
+	return invalidations ~= routeStart or ns.State.ChangePending()
 end
 
 -- The journey the route is showing (the chosen one, else the first card's), for the tracker's heading and the
@@ -1140,6 +1143,10 @@ end
 -- Wakes the listeners once a rebuild ends; step 1's travel line gets its own frame (RefreshTravel).
 local function FinishRebuild()
 	travelPending = true
+	if InCombatLockdown() then
+		-- Combat can start after BuildRoute looked: Guidance skips a route finished in a fight, so build again after it.
+		afterCombat:RegisterEvent("PLAYER_REGEN_ENABLED")
+	end
 	NotifyRouteChange()
 	C_Timer.After(0, RefreshTravel)
 end
@@ -1157,7 +1164,7 @@ local function StepRebuild()
 			FinishRebuild()
 			return
 		end
-		flightStart = invalidations
+		routeStart = invalidations
 		if not ns.State.Ready() then
 			-- Completed-quest data hasn't loaded yet; an empty route beats a wrong one.
 			pendingRebuild = false
@@ -1174,6 +1181,7 @@ local function StepRebuild()
 			FinishRebuild()
 			return
 		end
+		flightStart = invalidations
 		flightQuestChoice = ns.Shown.QuestRevision()
 		rebuildCo = coroutine.create(BuildRoute)
 	end
