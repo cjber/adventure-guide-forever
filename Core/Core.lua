@@ -694,7 +694,8 @@ local fullDue = true
 local fullPlanned = false
 local pendingRebuild = false
 -- The rebuild coroutine (see StepRebuild): nil when no build is in flight. `invalidations` counts ns.Invalidate
--- calls, so a build that finishes over state that changed while it ran can tell, and rebuild again.
+-- calls and `flightStart` is its value when the last build began, so a build that finishes over state that changed
+-- while it ran can tell, and rebuild again.
 local rebuildCo
 local invalidations = 0
 local flightStart = 0
@@ -1053,6 +1054,7 @@ end
 -- slices.
 local function Rebuild()
 	pendingRebuild = false
+	flightStart = invalidations
 	if not ns.State.Ready() then
 		-- Completed-quest data hasn't loaded yet; an empty route beats a wrong one.
 		cachedRoute, snapshot = { journeys = {}, chosen = false, steps = {} }, nil
@@ -1102,6 +1104,12 @@ end
 ---@return boolean
 function ns.RouteSettled()
 	return not dirty and not rebuildCo and ns.State.Ready()
+end
+
+-- Whether something changed since the committed route's build began, so another build is already due.
+---@return boolean
+function ns.RouteStale()
+	return invalidations ~= flightStart
 end
 
 -- The journey the route is showing (the chosen one, else the first card's), for the tracker's heading and the
@@ -1165,6 +1173,7 @@ local function StepRebuild()
 			FinishRebuild()
 			return
 		end
+		flightStart = invalidations
 		if not ns.State.Ready() then
 			-- Completed-quest data hasn't loaded yet; an empty route beats a wrong one.
 			pendingRebuild = false
@@ -1181,7 +1190,6 @@ local function StepRebuild()
 			FinishRebuild()
 			return
 		end
-		flightStart = invalidations
 		flightQuestChoice = ns.Shown.QuestRevision()
 		rebuildCo = coroutine.create(BuildRoute)
 	end
@@ -1221,13 +1229,13 @@ local function StepRebuild()
 	FinishRebuild()
 	-- A Questie menu pick waits for the complete plan containing its edit.
 	-- A combat refresh can only remove stops from the previous plan.
-	if invalidations == flightStart and not InCombatLockdown() then
+	if not ns.RouteStale() and not InCombatLockdown() then
 		ns.QuestieOptions.RouteBuilt(shown)
 	end
 	-- A listener that invalidated during FinishRebuild's notify already set `pendingRebuild` and queued its own step,
 	-- so only queue one here when nothing else has. Without the guard two chains would resume the same coroutine,
 	-- giving a spurious extra notification and rebuild frames that run several slices.
-	if invalidations ~= flightStart and not pendingRebuild then
+	if ns.RouteStale() and not pendingRebuild then
 		-- The player, log or prefs changed while the build ran: rebuild from the new state.
 		dirty = true
 		pendingRebuild = true

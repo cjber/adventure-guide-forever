@@ -1007,6 +1007,7 @@
 ---@field Snapshot fun(): AGFSnapshot what the current route was planned from; a fresh read while no build stands behind it
 ---@field CurrentJourney fun(): AGFJourney? the journey the route shows (the chosen one, else the first card's)
 ---@field RouteSettled fun(): boolean Route() answers from the committed route, without building one
+---@field RouteStale fun(): boolean something changed since the committed route's build began, and another build is due
 ---@field QuestieBuilding fun(): boolean QuestieDB's catalogue is still building: the route holds and the tracker waits
 ---@field Invalidate fun() mark the route stale and notify views
 ---@field InvalidateCounts fun() only the quest log moved: the next build is the cheap one when its shape is unchanged (docs/design.md §4.4)

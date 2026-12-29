@@ -371,12 +371,16 @@ function Guidance.Pause()
 	return true
 end
 
--- A plan without the chosen journey, right after a turn-in Questie has yet to report, is no verdict: the plan may lack
--- the chain's next quest only because Questie's policy is a step behind the client. Ended and StopUnchosen both wait
--- for the plan Questie's update brings; a plan that has the chosen journey settles the wait.
+-- A route invalidated while it was being planned, or a plan without the chosen journey right after a turn-in Questie
+-- has yet to report, is no verdict: another build is already due, or Questie's policy is a step behind the client.
+-- Ended, StopUnchosen, StartWaiting and Restore wait for the follow-up build; a fresh plan with the chosen journey
+-- settles the provider wait.
 ---@param route AGFRoute
 ---@return boolean
 local function Undecided(route)
+	if ns.RouteStale() then
+		return true
+	end
 	if route.chosen then
 		ns.State.ProviderSettled()
 		return false
@@ -786,10 +790,13 @@ end
 -- A start waiting for the chosen journey's rebuild or combat's end runs. Empty routes stop their guidance.
 local function StartWaiting()
 	local route = ns.Route()
+	if Undecided(route) then
+		return
+	end
 	if route.chosen and #route.steps == 0 and ns.Prefs().guided == route.journey and Guidance.Owns() then
 		Guidance.Cancel()
 	end
-	if pendingStart and not InCombatLockdown() and ns.Route().chosen then
+	if pendingStart and not InCombatLockdown() and route.chosen then
 		ns.StartRoute()
 	end
 end
@@ -838,8 +845,9 @@ local function Restore()
 		return
 	end
 	local prefs, route = ns.Prefs(), ns.Route()
-	-- The chosen RestedXP guide has yet to load (#368): wait for it, rather than start another journey over it.
-	if ns.RestedXP.Awaits(prefs.journey) then
+	-- The chosen RestedXP guide has yet to load (#368), or this committed route is already stale or awaiting Questie:
+	-- wait for the follow-up build, rather than start another journey over the saved one.
+	if ns.RestedXP.Awaits(prefs.journey) or Undecided(route) then
 		return
 	end
 	-- Someone (this addon or the player) already holds the route: leave it be.
