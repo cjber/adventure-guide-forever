@@ -1,23 +1,34 @@
 {
-  "input_digest": "1f8aab00f77a1d5d127c567dae788f3d2f4e5a1da74561c43a32d0dc7155b329",
-  "runtime_sha256": "1f8aab00f77a1d5d127c567dae788f3d2f4e5a1da74561c43a32d0dc7155b329",
-  "candidate": "94d028a60ee3ed6a682da11af3f486d19f3107dfc8a540a1caf1bfd78ff49b5a",
+  "input_digest": "002ff4f9ffd3a77aa0fec0658fb1de41c5dace48c89fdecb9dc973a82378d9ed",
+  "runtime_sha256": "002ff4f9ffd3a77aa0fec0658fb1de41c5dace48c89fdecb9dc973a82378d9ed",
+  "candidate": "ef488997d62ef999d2277015b42cb02cfb35a30a118d5936a1b73a2406beb8fe",
   "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "843f11d107ace0a302991b924641a625234bb2f5",
+  "source_commit": "880e4b5dbc80970dce770069faa92fb16bbd76fa",
   "flows": [
     {
-      "name": "guide-1169",
+      "name": "catalogue-built",
       "steps": [
-        "sha256:5db0926258d8c900402c52c6d5579a7d938b86d99d42ea5dae1f419a4717142d guide-1169.lua"
+        "sha256:eadd395b627aa0f58c2683b048d8d72cdb9160d6343cfa23297079e9357d000b built.lua"
+      ],
+      "result": "pass"
+    },
+    {
+      "name": "adopt-1173",
+      "steps": [
+        "sha256:742d93e2116a3a06982cee2e16253c3887d47159eb29de4e0f15258bafec85cc adopt-1173.lua"
       ],
       "result": "pass"
     }
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/290dd0f89cd55de062b7f81eb7ea9bf7/raw/a8924b2a88fc94fe3c506394aeb5efaf0279486f/1-guide-1169.png",
-      "sha256": "4a3998b87458d41e996b83d5c94717c27bb40cb28e7b2a065e81e52dec18a841"
+      "url": "https://gist.githubusercontent.com/cjber/92877ded984b9a7cdf8b0fbe6394dd78/raw/58855949217719c8064c2ccfd2495bd414a092c7/1-catalogue-built.png",
+      "sha256": "368f9eb20d610551efee3d45375818a5f02a2f423e7d92dd8b74adf04b6278f2"
+    },
+    {
+      "url": "https://gist.githubusercontent.com/cjber/92877ded984b9a7cdf8b0fbe6394dd78/raw/58855949217719c8064c2ccfd2495bd414a092c7/2-adopt-1173.png",
+      "sha256": "ecae4105c24b6b5207b89f0878e53cb5bf7063895f3067233f22e978b404875a"
     }
   ]
 }
