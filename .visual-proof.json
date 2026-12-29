@@ -1,10 +1,10 @@
 {
-  "input_digest": "2c72eb10d3672dd62b5e46e442f7057074b0909b071faba9e2bda39f229a8ee4",
-  "runtime_sha256": "2c72eb10d3672dd62b5e46e442f7057074b0909b071faba9e2bda39f229a8ee4",
-  "candidate": "c51eb5906fa66730c771102d03806680d892faca1bc5b817616023eb72b06b30",
+  "input_digest": "002ff4f9ffd3a77aa0fec0658fb1de41c5dace48c89fdecb9dc973a82378d9ed",
+  "runtime_sha256": "002ff4f9ffd3a77aa0fec0658fb1de41c5dace48c89fdecb9dc973a82378d9ed",
+  "candidate": "ef488997d62ef999d2277015b42cb02cfb35a30a118d5936a1b73a2406beb8fe",
   "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "3639c8c756fa4cdecb1f0dfd836de87c42d8df00",
+  "source_commit": "880e4b5dbc80970dce770069faa92fb16bbd76fa",
   "flows": [
     {
       "name": "catalogue-built",
@@ -23,12 +23,12 @@
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/d9c96ca755b21bfeebed6da8edaeaece/raw/baf39f79405a7a487406b4bdac0774a5c2a5cf50/1-catalogue-built.png",
-      "sha256": "e3b924442504bdb64c79dc0414263fe505b7f028172351747ee04d2acb6b7dab"
+      "url": "https://gist.githubusercontent.com/cjber/92877ded984b9a7cdf8b0fbe6394dd78/raw/58855949217719c8064c2ccfd2495bd414a092c7/1-catalogue-built.png",
+      "sha256": "368f9eb20d610551efee3d45375818a5f02a2f423e7d92dd8b74adf04b6278f2"
     },
     {
-      "url": "https://gist.githubusercontent.com/cjber/d9c96ca755b21bfeebed6da8edaeaece/raw/baf39f79405a7a487406b4bdac0774a5c2a5cf50/2-adopt-1173.png",
-      "sha256": "8073913f13579c1418cf20d233780c4affef6e7bb47170c278aaafee7c71742d"
+      "url": "https://gist.githubusercontent.com/cjber/92877ded984b9a7cdf8b0fbe6394dd78/raw/58855949217719c8064c2ccfd2495bd414a092c7/2-adopt-1173.png",
+      "sha256": "ecae4105c24b6b5207b89f0878e53cb5bf7063895f3067233f22e978b404875a"
     }
   ]
 }
