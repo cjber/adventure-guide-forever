@@ -61,4 +61,46 @@ do
 	check(#horde.errors == 0, table.concat(horde.errors, "\n"))
 end
 
+-- A quest whose recorded level is 0 (unknown) counts as the player's level in zone ranking, not level 0.
+-- Two otherwise equal zones: adding a level 0 quest to the leading zone must not drop its rank.
+do
+	local ns = {}
+	harness.model(ns)
+	local function quest(map, x, level, min)
+		return {
+			title = "Quest",
+			level = level,
+			min = min or 55,
+			side = 1,
+			zone = map,
+			start = { map = map, x = x, y = 0.5, name = "Quest giver" },
+			finish = { map = map, x = x, y = 0.5, name = "Quest ender" },
+		}
+	end
+	local function makeData(withUnknown)
+		local quests = {
+			[1] = quest(1, 0.2, 60),
+			[2] = quest(1, 0.3, 60),
+			[3] = quest(2, 0.2, 60),
+			[4] = quest(2, 0.3, 60),
+		}
+		if withUnknown then
+			quests[5] = quest(1, 0.4, 0, 60)
+		end
+		return {
+			quests = quests,
+			zones = {
+				[1] = { name = "First", min = 55, max = 60 },
+				[2] = { name = "Second", min = 55, max = 60 },
+			},
+		}
+	end
+	local player = { level = 60, maxLevel = 60, side = 1, raceBit = 1, classBit = 1, map = 3, x = 0.5, y = 0.5 }
+	local prefs = { quests = true, dungeons = false, skipped = {}, optimisedRoute = true }
+	local before = ns.Model.Plan(makeData(false), player, {}, {}, prefs)
+	check(before.journeys[1] and before.journeys[1].zone == 1, "baseline: First zone leads between equal zones")
+	local after = ns.Model.Plan(makeData(true), player, {}, {}, prefs)
+	check(after.journeys[1] and after.journeys[1].zone == 1, "an added level 0 quest does not drop the zone's rank")
+end
+
 print(("zone_rank_spec: %d checks passed"):format(checks))

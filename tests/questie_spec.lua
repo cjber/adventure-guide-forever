@@ -599,11 +599,34 @@ corrected.quests[94792] = {
 	startedBy = { { 197 } },
 	zoneOrSort = 12,
 }
+corrected.quests[4771] = {
+	name = "Dawn's Gambit",
+	questLevel = 60,
+	requiredLevel = 57,
+	startedBy = { { 197 } },
+	finishedBy = { { 197 } },
+	preQuestSingle = { 5522 },
+	zoneOrSort = 12,
+}
+corrected.quests[5531] = {
+	name = "Betina Bigglezink",
+	questLevel = 60,
+	requiredLevel = 57,
+	startedBy = { { 197 } },
+	finishedBy = { { 197 } },
+	nextQuestInChain = 0,
+	zoneOrSort = 12,
+}
 local fixed = harness.load({ questiedb = corrected, setup = Policy })
 equal(fixed.ns.QuestieStatus.state, "questie", "corrected links: build ready")
 equal(fixed.ns.Data.quests[469].provider, false, "a breadcrumb correction leaves Questie's policy")
 equal(fixed.ns.Data.quests[469].breadcrumb, 484, "the corrected breadcrumb is the target quest")
 equal(fixed.ns.Data.quests[94792].provider, false, "an exclusive correction leaves Questie's policy")
+equal(fixed.ns.Data.quests[4771].pre and #fixed.ns.Data.quests[4771].pre, 1, "Dawn's Gambit has one prerequisite")
+equal(fixed.ns.Data.quests[4771].pre and fixed.ns.Data.quests[4771].pre[1], 5531, "Dawn's Gambit needs 5531")
+equal(fixed.ns.Data.quests[4771].preAny, nil, "Dawn's Gambit leaves no any-of set")
+equal(fixed.ns.Data.quests[4771].provider, false, "a prerequisite correction leaves Questie's policy")
+equal(fixed.ns.Data.quests[5531].next, 4771, "Betina Bigglezink leads to Dawn's Gambit")
 equal(fixed.ns.Data.quests[900001].provider, true, "an uncorrected record stays on Questie's policy")
 local unsupported = Fake()
 unsupported.quests[900001].objectives = { nil, nil, nil, { { 72, 3000 } } }
