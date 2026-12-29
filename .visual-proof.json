@@ -1,32 +1,11 @@
 {
-  "input_digest": "7ce9032c1c230462ef568085db321ce90f612bcaf74b2be0686cc87f2d2ccc0c",
-  "runtime_sha256": "7ce9032c1c230462ef568085db321ce90f612bcaf74b2be0686cc87f2d2ccc0c",
-  "candidate": "520c8b5f1ecbb3a5e34925c13c40d7821ca04ed1a5ba1ef51b0c3933d8ab2f07",
+  "input_digest": "ceb3a8c1db6855d96197f8a6567d07cf94811e40b276781da0f7a8d2d573c55f",
+  "runtime_sha256": "ceb3a8c1db6855d96197f8a6567d07cf94811e40b276781da0f7a8d2d573c55f",
+  "candidate": "18df99129336d563573dc117f04aa45ddd171f189b07bd57c89ccee4622a4496",
   "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "7a7f2af564cd592eb57d309056bc3f0f00724d3e",
+  "source_commit": "dd04e75441951a88ca44abb3bfbe6fa91a86087a",
   "flows": [
-    {
-      "name": "built",
-      "steps": [
-        "sha256:eadd395b627aa0f58c2683b048d8d72cdb9160d6343cfa23297079e9357d000b built.lua"
-      ],
-      "result": "pass"
-    },
-    {
-      "name": "chosen",
-      "steps": [
-        "sha256:4f990e77a78c55ac0377539f63777a63a49e02b05cf01f6e77c0fe558addb990 choose.lua"
-      ],
-      "result": "pass"
-    },
-    {
-      "name": "kept",
-      "steps": [
-        "sha256:45b92bea7ba96d2f9cd528707689b3083c3c559cba7747f8cbfba40062c009b3 kept.lua"
-      ],
-      "result": "pass"
-    },
     {
       "name": "guide-1169",
       "steps": [
@@ -37,20 +16,8 @@
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/dea5e204aa3b461c2458326fd9511bbf/raw/930f05fb92433da108d1d28059dcd6cb813b8ed8/1-built.png",
-      "sha256": "f2ee1c67233bebda8f12fe08140dd6846fdfa28269d68a220ddecee449bfd968"
-    },
-    {
-      "url": "https://gist.githubusercontent.com/cjber/dea5e204aa3b461c2458326fd9511bbf/raw/930f05fb92433da108d1d28059dcd6cb813b8ed8/2-chosen.png",
-      "sha256": "cc3704298cec802e432f7a193f84b4c27e7f2c6f5f6d793bdd0308bf42b671d3"
-    },
-    {
-      "url": "https://gist.githubusercontent.com/cjber/dea5e204aa3b461c2458326fd9511bbf/raw/930f05fb92433da108d1d28059dcd6cb813b8ed8/3-kept.png",
-      "sha256": "d9d487d7fd220f5e98f869d0018c92573802e036e0f95923b2472a48d722183f"
-    },
-    {
-      "url": "https://gist.githubusercontent.com/cjber/dea5e204aa3b461c2458326fd9511bbf/raw/930f05fb92433da108d1d28059dcd6cb813b8ed8/4-guide-1169.png",
-      "sha256": "79f84db210ac601f675a22e53d6b609e7fe2a225da2742784681184980fd6a6d"
+      "url": "https://gist.githubusercontent.com/cjber/5d3dd68600c65e0c40c76735a0711dc4/raw/8470890d90a625e4bffa33818fad3fec90ec140f/1-guide-1169.png",
+      "sha256": "c1b06d0ab9a4010e875bee78ed6985a3c85f3dbddb6a2263bdecdcb90b5ec399"
     }
   ]
 }
