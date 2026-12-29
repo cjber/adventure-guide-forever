@@ -1,10 +1,10 @@
 {
-  "input_digest": "1f8aab00f77a1d5d127c567dae788f3d2f4e5a1da74561c43a32d0dc7155b329",
-  "runtime_sha256": "1f8aab00f77a1d5d127c567dae788f3d2f4e5a1da74561c43a32d0dc7155b329",
-  "candidate": "94d028a60ee3ed6a682da11af3f486d19f3107dfc8a540a1caf1bfd78ff49b5a",
+  "input_digest": "aba78622ec6d5a686e6c665c050e1b8abb859e14abceca943d60d3ae943ca385",
+  "runtime_sha256": "aba78622ec6d5a686e6c665c050e1b8abb859e14abceca943d60d3ae943ca385",
+  "candidate": "dcdee6a1d7f5d0cb11d3c0c4d2252f1fcd2c74be5986507364ed0ba25466ebb7",
   "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "843f11d107ace0a302991b924641a625234bb2f5",
+  "source_commit": "87dc953c9ad23663e7dffb63fa13a31c6dbbde32",
   "flows": [
     {
       "name": "guide-1169",
@@ -16,8 +16,8 @@
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/290dd0f89cd55de062b7f81eb7ea9bf7/raw/a8924b2a88fc94fe3c506394aeb5efaf0279486f/1-guide-1169.png",
-      "sha256": "4a3998b87458d41e996b83d5c94717c27bb40cb28e7b2a065e81e52dec18a841"
+      "url": "https://gist.githubusercontent.com/cjber/1626384b457db275dbee5451166b79bc/raw/86c7df62852cf009100542c6410cc77342e5bd5e/1-guide-1169.png",
+      "sha256": "bc19ca796c99fb535241e31972795ba8cb1adbd4cf253f10196eeba3c4bfc4e9"
     }
   ]
 }
