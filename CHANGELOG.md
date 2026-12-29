@@ -10,6 +10,13 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.14.2] - 2026-12-29
+
+### Fixed
+
+- **A Scholomance quest no longer appears too early.** With the newest QuestieDB, the guide suggested Dawn's Gambit before you had finished Betina Bigglezink.
+- **Mount Hyjal keeps its place.** A quest with no recorded level no longer pushes its whole zone down the list of places to go next.
+
 ## [1.14.1] - 2026-12-24
 
 ### Fixed
