@@ -13,7 +13,9 @@ local data = harness.data()
 
 -- Grelin Whitebeard takes The Stolen Journal (218) and gives Senir's Observations (282), which Thalos takes. Questie
 -- finds only what `doable` lists; `reports` is its update callback.
-local function Load()
+-- `atLogin`: the hand-in lands before the login has restored the story's guidance, its first plan already out of date.
+---@param atLogin? boolean
+local function Load(atLogin)
 	local list, doable, state = { 182 }, { [218] = true }, {}
 	local h = harness.load({
 		spf = "subscribe",
@@ -25,6 +27,13 @@ local function Load()
 			{ id = 218, title = "The Stolen Journal", level = 5, complete = true, map = 1426, x = 0.2508, y = 0.7571 },
 		},
 		setup = function(loaded)
+			if atLogin then
+				-- The harness drains the login's frames as it loads: leave them to the ticks below.
+				local flush = loaded.flush
+				loaded.flush = function()
+					loaded.flush = flush
+				end
+			end
 			loaded.G.Questie = {
 				API = {
 					isReady = true,
@@ -47,10 +56,22 @@ local function Load()
 			}
 		end,
 	})
-	h.flush()
-	check(h.ns.StartRoute(), "the story starts")
-	h.flush()
-	check(h.spfRoute, "Shortest Path holds the story's route")
+	if atLogin then
+		for _ = 1, 40 do
+			if h.modelCalls.Plan > 0 then
+				break
+			end
+			h.tick()
+		end
+		h.fire("QUEST_LOG_UPDATE")
+		h.tick()
+		check(h.modelCalls.Plan == 1 and not h.spfRoute, "the first plan is out of date and restores nothing")
+	else
+		h.flush()
+		check(h.ns.StartRoute(), "the story starts")
+		h.flush()
+		check(h.spfRoute, "Shortest Path holds the story's route")
+	end
 	-- The hand-in, as the client tells it, before Questie has.
 	table.remove(h.log, 1)
 	list[#list + 1] = 218
@@ -64,8 +85,8 @@ local function Load()
 end
 
 -- The chain goes on: Questie opens 282, the player takes it, and Shortest Path is handed its step.
-do
-	local h, doable, state = Load()
+for _, atLogin in ipairs({ false, true }) do
+	local h, doable, state = Load(atLogin)
 	doable[282] = true
 	state.reports(218, 1, 2)
 	table.insert(

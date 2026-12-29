@@ -838,8 +838,9 @@ local function Restore()
 		return
 	end
 	local prefs, route = ns.Prefs(), ns.Route()
-	-- The chosen RestedXP guide has yet to load (#368): wait for it, rather than start another journey over it.
-	if ns.RestedXP.Awaits(prefs.journey) then
+	-- The chosen RestedXP guide has yet to load (#368), or Questie has yet to hear of a hand-in: wait, rather than start
+	-- another journey over the chosen one or give up on it.
+	if ns.RestedXP.Awaits(prefs.journey) or Undecided(route) then
 		return
 	end
 	-- Someone (this addon or the player) already holds the route: leave it be.
