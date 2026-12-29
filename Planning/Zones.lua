@@ -66,7 +66,7 @@ local function Rank(data, ids, player, far, showOutgrown)
 				choices[#choices + 1], quests[map], scores[map] = map, 0, 0
 			end
 			quests[map] = quests[map] + 1
-			local questLevel = quest.level == -1 and level or quest.level
+			local questLevel = quest.level > 0 and quest.level or level
 			scores[map] = scores[map] + Model.LevelPreference(questLevel, level)
 		end
 	end
