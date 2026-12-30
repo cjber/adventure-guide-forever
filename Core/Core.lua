@@ -721,7 +721,7 @@ local trainingEndedBySpell = false
 ---@return AGFHeld?
 local function HeldStep(route)
 	local step = ns.Guidance and ns.Guidance.CurrentStep(route)
-	return step and not step.preview and not step.rxpIndex and ns.Model.Hold(step) or nil
+	return step and not step.preview and not step.rxpIndex and ns.Model.Hold(step, route.journey) or nil
 end
 
 local function BuildRoute()

@@ -48,8 +48,6 @@ function Model.Plan(data, player, completed, log, prefs, mapName, instanceName, 
 	State.skippedSeen, State.committedOrders, State.planDocks, State.heldHere, State.camps, State.held =
 		{}, {}, { data = data }, last and last.here, prefs.camps, not arrived and inputs and inputs.held or nil
 	State.onOffer = {}
-	-- The card the held step came from: the chosen journey's, else the default the last build showed.
-	State.heldCard = prefs.journey or last and last.journey
 	local forget = inputs and inputs.forget or NONE
 	for key, order in pairs(not arrived and last and last.orders or NONE) do
 		State.committedOrders[key] = not forget[key] and order or nil
@@ -82,7 +80,7 @@ function Model.Plan(data, player, completed, log, prefs, mapName, instanceName, 
 	route.skipped, State.skippedSeen, route.stranded = State.skippedSeen, nil, stranded or nil
 	route.orders, State.committedOrders, State.planDocks, State.heldHere, State.camps, State.held =
 		State.committedOrders, nil, nil, nil, nil, nil
-	State.onOffer, State.heldCard = nil, nil
+	State.onOffer = nil
 	FinishRoute(data, player, completed, log, route, last, prefs)
 	return route
 end

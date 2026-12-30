@@ -283,6 +283,7 @@ for index, bad in ipairs({
 	{ key = "turnin:845" },
 	{ key = "turnin:845", work = "not-a-table" },
 	{ key = "turnin:845", work = { 123 } },
+	{ key = "turnin:845", work = {}, card = 1 },
 }) do
 	local saved = { journey = "turnins", heldStep = bad }
 	local h = LoadCase({
@@ -804,6 +805,46 @@ do
 	h.ns.Choose(journey)
 	h.flush()
 	equal(h.ns.Route().steps[1].key, head, "default card: choosing it keeps the hold")
+end
+
+-- 15. A saved hold remembers its card: after a /reload with no journey chosen, only that card's order takes it.
+do
+	local saved = {}
+	local function Load(charDB)
+		return LoadCase({ charDB = charDB, optimised = true, level = 18, offset = 3, log = { Gann() } })
+	end
+	Load(saved)
+	local h = Load(saved)
+	equal(h.ns.Route().journey, "carry", "card reload: the default card shows")
+	equal(h.ns.Route().steps[1].key, "turnin:843", "card reload: it keeps its stop")
+	equal(saved.heldStep.card, "carry", "card reload: the card is saved")
+	h.ns.Choose("zone:1413")
+	h.flush()
+	equal(h.ns.Route().steps[1].key, "town:1413:380", "card reload: the zone leads with its own stop")
+	equal(#h.errors, 0, "card reload: no errors\n" .. table.concat(h.errors, "\n"))
+end
+
+-- 15b. The default card still keeps its ready hand-in ahead of the later visit after a /reload.
+do
+	local saved = {}
+	local function Load(withWaypoint, x, y)
+		return LoadCase({
+			charDB = saved,
+			offset = 3,
+			x = x,
+			y = y,
+			log = { Zhevra(withWaypoint), Supplies() },
+		})
+	end
+	local first = Load(false, ZHEVRA_X, ZHEVRA_Y)
+	equal(HeadHandins(first), "845", "card reload visit: the hand-in leads")
+	local area
+	for _, step in ipairs(first.ns.Route().steps) do
+		area = area or (step.kind == "area" and step) or nil
+	end
+	local again = Load(true, area.x, area.y)
+	equal(HeadHandins(again), "845", "card reload visit: still its own visit")
+	equal(#again.errors, 0, "card reload visit: no errors\n" .. table.concat(again.errors, "\n"))
 end
 
 print(("held_rename_spec: %d checks passed"):format(checks))

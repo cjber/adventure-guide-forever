@@ -263,7 +263,7 @@ local function StepWork(step)
 end
 
 -- Normalizes a saved held step (docs/design.md §4.2): a plain string becomes a key-only hold, a table keeps its
--- string key and string work list, and anything malformed is dropped.
+-- string key, string work list and optional string card, and anything malformed is dropped.
 ---@param value any
 ---@return AGFHeld?
 function Model.ReadHeld(value)
@@ -273,18 +273,22 @@ function Model.ReadHeld(value)
 	if type(value) ~= "table" or type(value.key) ~= "string" or value.key == "" or type(value.work) ~= "table" then
 		return nil
 	end
+	if value.card ~= nil and type(value.card) ~= "string" then
+		return nil
+	end
 	for _, item in ipairs(value.work) do
 		if type(item) ~= "string" then
 			return nil
 		end
 	end
-	return { key = value.key, work = value.work }
+	return { key = value.key, work = value.work, card = value.card }
 end
 
 ---@param step AGFStep
+---@param card? string the card whose route the step is held on
 ---@return AGFHeld
-function Model.Hold(step)
-	return { key = step.key, work = StepWork(step) }
+function Model.Hold(step, card)
+	return { key = step.key, work = StepWork(step), card = card }
 end
 
 local function KeyRank(stepKey, heldKey, unnumbered)

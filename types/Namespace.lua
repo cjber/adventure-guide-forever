@@ -210,11 +210,12 @@
 ---@field hubs table<string, {name: string}>
 ---@field npcs table<integer, AGFNpc>
 
--- What the hold remembers of a step (docs/design.md §4.2): its key and its work by role, saved with the character so
--- a rebuild or /reload that renames the stop still recognizes it.
+-- What the hold remembers of a step (docs/design.md §4.2): its key, its work by role and its card, saved with the
+-- character so a rebuild or /reload that renames the stop still recognizes it.
 ---@class AGFHeld
 ---@field key string
 ---@field work string[]
+---@field card? string the journey card the step was held on, the one card whose order takes it; nil in an old save
 
 ---@class AGFPrefs
 ---@field trainerStops table<integer, true> explicit NPC destinations in My tracked quests
@@ -1621,7 +1622,7 @@
 ---@field Handins fun(step: AGFStep): integer[] a town's hand-ins, or a lone turn-in step's quests
 ---@field Pickups fun(step: AGFStep): integer[] a town's pickups, or a lone pickup step's quests
 ---@field Objectives fun(step: AGFStep): integer[] an area step's distinct objective quests, or an objective step's quests
----@field Hold fun(step: AGFStep): AGFHeld captures the step's key and work by role for holding across rebuilds
+---@field Hold fun(step: AGFStep, card?: string): AGFHeld captures the step's key, work by role and card for holding across rebuilds
 ---@field ReadHeld fun(value: any): AGFHeld? normalizes a saved hold (a plain string becomes key-only; malformed values drop)
 ---@field MatchHeld fun(held: AGFHeld, steps: AGFStep[], unnumbered?: boolean): AGFStep?, integer? matches a held stop by shared work in the same role, falling back to the key, and for unnumbered visits its numbered prefix
 ---@field Spots fun(step: AGFStep): AGFCamp[] an area step's distinct objective spots, in the data's order: each node, then its alternates
@@ -1911,7 +1912,6 @@
 ---@field heldHere? string
 ---@field onOffer? table<integer, true> the pickups any card had on offer in the last build
 ---@field held? AGFHeld the tracker's current step, which this build keeps at the head
----@field heldCard? string the card `held` came from, the one card whose order takes it
 ---@field camps? table<string, table<string, true>> one plan's spots "Next spot" passed over, by area step key
 
 ---@alias AGFLocation {map?: integer, x?: number, y?: number}

@@ -283,7 +283,8 @@ follow the shared family voice.
   The step the tracker shows holds (§2.5): a re-plan from a new place, including a trip to a city to train, keeps it at
   step 1 and only reorders the stops after it, until the player finishes or skips it, reaches another continent, or hits
   a loading screen onto another map. Unknown locations keep the hold. The hold remembers the step's key and its work by
-  role (hand-ins, pickups, and objectives by quest and slot) and is saved with the character, so a rebuild or /reload
+  role (hand-ins, pickups, and objectives by quest and slot), and the journey card it was held on (the one card whose
+  order takes it), and is saved with the character, so a rebuild or /reload
   that renames the stop (such as a hand-in moving between a town visit and a lone turn-in) still holds it: most shared
   work in the same role wins, with the key breaking ties and serving as the fallback when no work is shared. Only the
   planner's search of visits it has not yet merged and numbered also takes a numbered town visit's prefix. An arrival
