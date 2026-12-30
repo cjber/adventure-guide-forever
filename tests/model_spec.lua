@@ -1580,7 +1580,17 @@ do
 	local held = last.steps[1].key
 	equal(held, "turnin:30", "arrival: the old shore's hand-in was held")
 	sailor.map = 1
-	local landed = Model.Plan(world, sailor, {}, arrivalLog, arrivalPrefs, nil, nil, last, { held = held })
+	local landed = Model.Plan(
+		world,
+		sailor,
+		{},
+		arrivalLog,
+		arrivalPrefs,
+		nil,
+		nil,
+		last,
+		{ held = { key = held, work = {} } }
+	)
 	equal(landed.steps[1].key, "turnin:32", "arrival: the nearby hand-in takes the lead")
 end
 

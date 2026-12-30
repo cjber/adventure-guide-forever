@@ -95,7 +95,7 @@ for _, optimised in ipairs({ false, true }) do
 		local saved = { journey = "carry" }
 		local h = Load(optimised, Darkshore(), saved)
 		equal(h.ns.Route().steps[1].key, ONU, mode .. " reload: Onu leads from Dun Morogh")
-		equal(saved.heldStep, ONU, mode .. " reload: Onu was saved as the held step")
+		equal(saved.heldStep and saved.heldStep.key, ONU, mode .. " reload: Onu was saved as the held step")
 		h.MovePlayer(1439, 0.5666, 0.15)
 		local again = Load(optimised, Darkshore(), saved, 1439, 0.5666, 0.15)
 		equal(again.ns.Route().steps[1].key, GYROMAST, mode .. " reload: the stop beside the arrival leads")

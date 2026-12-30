@@ -70,23 +70,17 @@ local function Reorder(route, input)
 end
 
 -- Move the tracker's held step to the head after planning or a combat refresh (docs/design.md §4.2).
--- The planner uses the key to suppress promotions based on where the player stands. The final visit keys are
+-- The planner uses the hold to suppress promotions based on where the player stands. The final visit keys are
 -- available after visits merge. An arrival that invalidates the route's origin releases the hold, and the order check
 -- preserves quest dependencies and log capacity.
 ---@param route AGFRoute
 ---@param input AGFShownInput
----@param held? string the held step this build uses; nil lets it go
+---@param held? AGFHeld the held step this build uses; nil lets it go
 local function Hold(route, input, held)
 	if not held or route.arrived then
 		return
 	end
-	local at
-	for index, step in ipairs(route.steps) do
-		if step.key == held then
-			at = index
-			break
-		end
-	end
+	local _, at = ns.Model.MatchHeld(held, route.steps)
 	-- A step whose bag item runs out leads with its reason shown, ahead of the held one.
 	if not (at and at > 1) or route.steps[1].hurry then
 		return

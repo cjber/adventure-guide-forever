@@ -182,7 +182,17 @@ do
 	fields.quests[2].pre = { 6 }
 	local zone = prefs("zone:1")
 	local before = Model.Plan(fields, player, {}, log, zone)
-	local rebuilt = Model.Plan(fields, player, { [6] = true }, log, zone, nil, nil, before, { held = "area:1:0" })
+	local rebuilt = Model.Plan(
+		fields,
+		player,
+		{ [6] = true },
+		log,
+		zone,
+		nil,
+		nil,
+		before,
+		{ held = { key = "area:1:0", work = {} } }
+	)
 	local held = Find(rebuilt.steps, "area:1:0")
 	equal(table.concat(held.quests, " "), "3 1", "held area: keep the waypoint and carried objective")
 end

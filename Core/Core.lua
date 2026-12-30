@@ -330,9 +330,7 @@ local function LoadCharDB()
 		loaded.paused = nil
 	end
 	-- The step the tracker held at the last build, so the first build after a /reload keeps it (docs/design.md §4.2).
-	if loaded.heldStep ~= nil and type(loaded.heldStep) ~= "string" then
-		loaded.heldStep = nil
-	end
+	loaded.heldStep = ns.Model.ReadHeld(loaded.heldStep)
 	if loaded.focus ~= nil and type(loaded.focus) ~= "number" then
 		loaded.focus = nil
 	end
@@ -492,13 +490,13 @@ function ns.Skip(key, title)
 		end
 		return
 	end
-	local prefs = ns.Prefs()
-	if prefs.heldStep == key then
-		prefs.heldStep = nil
+	local prefs, held = ns.Prefs(), nil
+	if prefs.heldStep and prefs.heldStep.key == key then
+		held, prefs.heldStep = prefs.heldStep, nil
 	end
 	if not sessionSkipped[key] then
 		sessionSkipped[key] = true
-		skippedOrder[#skippedOrder + 1] = { key = key, title = title }
+		skippedOrder[#skippedOrder + 1] = { key = key, title = title, held = held }
 	end
 	ns.Invalidate()
 end
@@ -566,6 +564,11 @@ function ns.Unskip(key)
 	sessionSkipped[key] = nil
 	for index, skipped in ipairs(skippedOrder) do
 		if skipped.key == key then
+			-- The skip took the held step: it is held again, so it goes back to step 1, on its own journey only.
+			local held = skipped.held
+			if held and held.card == (ns.Prefs().journey or ns.Route().journey) then
+				ns.Prefs().heldStep = held
+			end
 			table.remove(skippedOrder, index)
 			break
 		end
@@ -720,10 +723,10 @@ local trainingEndedBySpell = false
 -- The step the tracker shows for `route`, which a rebuild keeps at its head (docs/design.md §4.2): never a preview or a
 -- RestedXP guide step, whose own guide orders it.
 ---@param route AGFRoute
----@return string?
-local function HeldKey(route)
+---@return AGFHeld?
+local function HeldStep(route)
 	local step = ns.Guidance and ns.Guidance.CurrentStep(route)
-	return step and not step.preview and not step.rxpIndex and step.key or nil
+	return step and not step.preview and not step.rxpIndex and ns.Model.Hold(step, route.journey) or nil
 end
 
 local function BuildRoute()
@@ -765,10 +768,16 @@ local function BuildRoute()
 	local world = { player = player, completed = state.Completed(), log = log, shape = shape, books = books }
 	-- The step the tracker shows now, which a re-plan keeps at its head (docs/design.md §4.2): a move, training in a
 	-- city or any rebuild only reorders the stops after it. A RestedXP guide orders its own steps. The first build after
-	-- a /reload has no route in hand, so the key the last build saved stands in for it.
-	local held = HeldKey(cachedRoute)
-	if not held and #cachedRoute.steps == 0 then
-		held = prefs.heldStep
+	-- a /reload has no route in hand, and a combat refresh may have left the stop out, so then the saved hold stands in.
+	-- A route of another journey than the chosen one gives no hold.
+	local held = prefs.heldStep
+	local other = prefs.journey and prefs.journey ~= cachedRoute.journey
+	if not other and (not held or ns.Model.MatchHeld(held, cachedRoute.steps)) then
+		held = HeldStep(cachedRoute)
+	end
+	-- Drop a skipped step before planning, so a simultaneous rename cannot carry its hold onto the new key.
+	if held and prefs.skipped[held.key] then
+		held = nil
 	end
 	local dungeonEntrances, queried = {}, {}
 	if not (combat or repaint) then
@@ -989,7 +998,15 @@ local function CommitRoute(shown, full, world)
 	prefs.continent = full.continent
 	-- The step the tracker shows now, kept with the character so the first build after a /reload holds it too
 	-- (docs/design.md §4.2). Cleared by ns.Skip, a journey change and Guidance's Stop.
-	prefs.heldStep = HeldKey(cachedRoute)
+	if full.arrived and ns.Guidance then
+		ns.Guidance.Landed()
+	end
+	-- A stop only the combat refresh left out stays saved, for the full build after combat to hold again. A build that
+	-- was running when another journey was chosen saves nothing of the old one.
+	local omitted = InCombatLockdown() and prefs.heldStep and not ns.Model.MatchHeld(prefs.heldStep, cachedRoute.steps)
+	if not (omitted or (prefs.journey and prefs.journey ~= cachedRoute.journey)) then
+		prefs.heldStep = HeldStep(cachedRoute)
+	end
 	dirty = false
 	if not InCombatLockdown() then
 		ns.Guidance.Ended(rawRoute)

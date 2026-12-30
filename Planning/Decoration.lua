@@ -362,13 +362,11 @@ local function FinishRoute(data, player, completed, log, route, last, prefs, ret
 		for index, step in ipairs(card.steps) do
 			Claim(index, step, false)
 		end
-		-- Only a tracked card's lone hand-in may change between a turn-in and a town visit (#1054), and only for
-		-- steps no ordinary match found: a town that still holds other work keeps its identity.
-		if card.key == "tracked" then
-			for index, step in ipairs(card.steps) do
-				if not matched[index] then
-					Claim(index, step, true)
-				end
+		-- A lone hand-in may change between a turn-in and a town visit (#1054, #1184), and only for steps no ordinary
+		-- match found: a town that still holds other work keeps its identity.
+		for index, step in ipairs(card.steps) do
+			if not matched[index] then
+				Claim(index, step, true)
 			end
 		end
 		for index, original in ipairs(card.steps) do

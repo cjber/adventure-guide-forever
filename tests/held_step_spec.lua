@@ -78,7 +78,7 @@ do
 	h.ns.Invalidate()
 	h.flush()
 	equal(h.ns.Route().steps[1].key, held, "reload: the rebuild before leaving keeps step 1")
-	equal(saved.heldStep, held, "reload: the held key is saved with the character")
+	equal(saved.heldStep and saved.heldStep.key, held, "reload: the held key is saved with the character")
 
 	-- A fresh load with the same saved prefs, as after a /reload, with the player still in Orgrimmar.
 	local again = harness.load({
@@ -122,7 +122,11 @@ do
 	local route = h.ns.Route()
 	equal(step(route, heldStep.key), nil, "skip: the held step leaves the route")
 	equal(route.steps[1] ~= nil and route.steps[1].key ~= heldStep.key, true, "skip: another step leads")
-	equal(h.ns.Prefs().heldStep ~= heldStep.key, true, "skip: the saved key is not the skipped step")
+	equal(
+		(h.ns.Prefs().heldStep and h.ns.Prefs().heldStep.key) ~= heldStep.key,
+		true,
+		"skip: the saved key is not the skipped step"
+	)
 	equal(#h.errors, 0, "skip: no errors\n" .. table.concat(h.errors, "\n"))
 end
 
