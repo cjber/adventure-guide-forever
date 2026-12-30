@@ -64,7 +64,7 @@ end
 -- What the last Go handed Shortest Path, which may no longer be the chosen journey's steps.
 ---@type (AGFStep|AGFGiver)[]
 local guided = {}
--- A full build planned from a new arrival since `guided` was sent: its first stop is no longer the one heading there.
+-- A full build of the followed journey planned from a new arrival since `guided` was sent: that stop is set aside.
 local landed = false
 -- Shortest Path held our journey at the last look, and it ended at its last stop since.
 local ours, arrived = false, false
@@ -189,9 +189,11 @@ function Guidance.Guided()
 end
 
 -- Core's commit of a build that planned from a new arrival (route.arrived, docs/design.md §4.2), ahead of saving the
--- held step: the route's head leads, not the stop sent before it, until Follow sends again or finds that route stands.
+-- held step: a followed journey's route head leads, not the stop sent before it, until Follow sends again or finds that
+-- route stands. A one-off Go or Show on Map is never followed, so its stop keeps answering.
 function Guidance.Landed()
-	landed = true
+	local prefs = ns.Prefs()
+	landed = prefs.guided ~= nil and prefs.guided == prefs.journey
 end
 
 -- Resolve the exact stop handed to SPF, including a route which starts after an occupied objective area.

@@ -732,4 +732,78 @@ do
 	equal(#h.errors, 0, "standing route: no errors\n" .. table.concat(h.errors, "\n"))
 end
 
+-- 13. A one-off Show on Map or Go is followed by nothing, so a loading screen does not let go of it.
+for _, how in ipairs({ "ShowOnMap", "Navigate" }) do
+	local tag = "one-off " .. how
+	local h = LoadCase({ spf = "subscribe", journey = "turnins", log = { Zhevra(true), Gann(), Weapons() } })
+	local picked = h.ns.Route().steps[3]
+	equal(picked.key, "turnin:843", tag .. ": picks the third stop")
+	h.ns.Guidance[how](picked)
+	h.flush()
+	equal(h.ns.Guidance.CurrentStep().key, picked.key, tag .. ": the tracker shows the pick")
+	h.MovePlayer(1411, 0.45, 0.2)
+	h.fire("PLAYER_ENTERING_WORLD", false, false)
+	h.flush()
+	equal(h.ns.Guidance.CurrentStep().key, picked.key, tag .. ": through a loading screen")
+	h.ns.Invalidate()
+	h.flush()
+	equal(h.ns.Guidance.CurrentStep().key, picked.key, tag .. ": through a rebuild")
+	h.MovePlayer(1413, BAEL_X, 0.6)
+	h.fire("ZONE_CHANGED_NEW_AREA")
+	h.flush()
+	equal(h.ns.Guidance.CurrentStep().key, picked.key, tag .. ": through a walk")
+	equal(#h.errors, 0, tag .. ": no errors\n" .. table.concat(h.errors, "\n"))
+end
+
+-- 14. A different journey holds no step of the old one (docs/design.md §4.2).
+for _, case in ipairs({ "carry", "carry optimised", "default", "default optimised" }) do
+	local tag = "journey change from " .. case
+	local optimised = case:find("optimised") ~= nil
+	local function Load(journey)
+		return LoadCase({ journey = journey, optimised = optimised, level = 18, offset = 3, log = { Gann() } })
+	end
+	local function Keys(h)
+		local keys = {}
+		for index, step in ipairs(h.ns.Route().steps) do
+			keys[index] = step.key
+		end
+		return table.concat(keys, " ")
+	end
+	local h = Load(case:find("carry") and "carry" or nil)
+	equal(h.ns.Route().steps[1].key, "turnin:843", tag .. ": carry holds the hand-in")
+	h.ns.Choose("zone:1413")
+	h.flush()
+	local fresh = Load("zone:1413")
+	equal(Keys(h), Keys(fresh), tag .. ": the story's own order")
+	equal(h.ns.Prefs().heldStep.key, fresh.ns.Prefs().heldStep.key, tag .. ": the story's own hold")
+	equal(#h.errors, 0, tag .. ": no errors\n" .. table.concat(h.errors, "\n"))
+end
+
+-- 14c. Nor when it is chosen while a sliced build of the old journey is still running.
+do
+	local h = LoadCase({ journey = "carry", level = 18, offset = 3, log = { Gann() } })
+	equal(h.ns.Route().steps[1].key, "turnin:843", "mid-build change: carry holds the hand-in")
+	h.frameTime = 1
+	h.ns.Invalidate()
+	h.tick()
+	h.ns.Choose("zone:1413")
+	h.flush()
+	equal(h.ns.Route().steps[1].key, "town:1413:380", "mid-build change: the story's own head")
+	equal(#h.errors, 0, "mid-build change: no errors\n" .. table.concat(h.errors, "\n"))
+end
+
+-- 14b. Choosing the default card already shown is no change of journey: its step stays held.
+do
+	local h = LoadCase({ log = { Zhevra(true), Gann() } })
+	local journey = h.ns.Route().journey
+	local head = h.ns.Route().steps[1].key
+	equal(head, "town:1413:380", "default card: Crossroads leads")
+	h.MovePlayer(1413, BAEL_X, BAEL_Y)
+	h.fire("ZONE_CHANGED_NEW_AREA")
+	h.flush()
+	h.ns.Choose(journey)
+	h.flush()
+	equal(h.ns.Route().steps[1].key, head, "default card: choosing it keeps the hold")
+end
+
 print(("held_rename_spec: %d checks passed"):format(checks))

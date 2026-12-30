@@ -1142,7 +1142,9 @@ local function CommitLap(lap)
 	end
 	if lap.held then
 		-- The held stop leads before the visits merge, so a ready hand-in stays its own visit ahead of a later one.
-		local head = Model.MatchHeld(lap.held, route)
+		-- Only its own card: another card's committed order never takes it.
+		local own = not State.heldCard or State.heldCard == card
+		local head = own and Model.MatchHeld(lap.held, route)
 		if head then
 			route = Front(valid, route, head)
 		end

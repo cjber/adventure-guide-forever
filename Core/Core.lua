@@ -764,8 +764,10 @@ local function BuildRoute()
 	-- The step the tracker shows now, which a re-plan keeps at its head (docs/design.md §4.2): a move, training in a
 	-- city or any rebuild only reorders the stops after it. A RestedXP guide orders its own steps. The first build after
 	-- a /reload has no route in hand, and a combat refresh may have left the stop out, so then the saved hold stands in.
+	-- A route of another journey than the chosen one gives no hold.
 	local held = prefs.heldStep
-	if not held or ns.Model.MatchHeld(held, cachedRoute.steps) then
+	local other = prefs.journey and prefs.journey ~= cachedRoute.journey
+	if not other and (not held or ns.Model.MatchHeld(held, cachedRoute.steps)) then
 		held = HeldStep(cachedRoute)
 	end
 	-- Drop a skipped step before planning, so a simultaneous rename cannot carry its hold onto the new key.
@@ -994,8 +996,10 @@ local function CommitRoute(shown, full, world)
 	if full.arrived and ns.Guidance then
 		ns.Guidance.Landed()
 	end
-	-- A stop only the combat refresh left out stays saved, for the full build after combat to hold again.
-	if not (InCombatLockdown() and prefs.heldStep and not ns.Model.MatchHeld(prefs.heldStep, cachedRoute.steps)) then
+	-- A stop only the combat refresh left out stays saved, for the full build after combat to hold again. A build that
+	-- was running when another journey was chosen saves nothing of the old one.
+	local omitted = InCombatLockdown() and prefs.heldStep and not ns.Model.MatchHeld(prefs.heldStep, cachedRoute.steps)
+	if not (omitted or (prefs.journey and prefs.journey ~= cachedRoute.journey)) then
 		prefs.heldStep = HeldStep(cachedRoute)
 	end
 	dirty = false

@@ -287,7 +287,7 @@ follow the shared family voice.
   that renames the stop (such as a hand-in moving between a town visit and a lone turn-in) still holds it: most shared
   work in the same role wins, with the key breaking ties and serving as the fallback when no work is shared. Only the
   planner's search of visits it has not yet merged and numbered also takes a numbered town visit's prefix. An arrival
-  also sets aside the stop already sent to Shortest Path until a new route is sent or the sent one still stands,
+  also sets aside the stop the followed journey already sent to Shortest Path (never a one-off Go or Show on Map) until a new route is sent or the sent one still stands,
   and a skipped stop it still heads for is not held. With nothing held yet (a fresh
   journey, or the held step just finished or skipped), an objective area the player stands in takes step 1.
   Rebuild on events;
