@@ -476,7 +476,7 @@ L["UNAVAILABLE_IN_COMBAT"] = "Indisponível em combate"
 L["UNLISTED"] =
 	'Esta terra tem histórias que o guia ainda não conhece; procure o "!" sobre os recrutadores de missões.'
 L["UPDATED_TO"] = "atualizado para %s. %s"
-L["WHATS_NEW"] = "A jornada que você escolheu continua selecionada ao entrar no jogo." -- mt
+L["WHATS_NEW"] = "A etapa para a qual você está indo continua em primeiro quando o guia a atualiza." -- mt
 L["WHY_ALLIANCE"] = "Só Aliança"
 L["WHY_BREADCRUMB"] = "Só até você aceitar %s"
 L["WHY_UNTIL_COMPLETED"] = "Só até você concluir %s"

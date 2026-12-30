@@ -10,6 +10,16 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.14.4] - 2026-12-30
+
+### Changed
+
+- Ships with the same shared code as your other Forever addons, so they keep working together.
+
+### Fixed
+
+- **The step you are heading for stays first when the guide updates it.** Crossing a zone line, fighting, or reloading no longer swaps your current hand-in behind a nearer stop when the game adds or drops its quest waypoint.
+
 ## [1.14.3] - 2026-12-29
 
 ### Fixed
