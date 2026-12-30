@@ -287,22 +287,28 @@ function Model.Hold(step)
 	return { key = step.key, work = StepWork(step) }
 end
 
-local function KeyRank(stepKey, heldKey)
+local function KeyRank(stepKey, heldKey, unnumbered)
 	if stepKey == heldKey then
 		return 2
 	end
-	if heldKey:sub(1, #stepKey + 1) == stepKey .. ":" and heldKey:sub(#stepKey + 2):match("^%d+$") ~= nil then
+	if
+		unnumbered
+		and heldKey:sub(1, #stepKey + 1) == stepKey .. ":"
+		and heldKey:sub(#stepKey + 2):match("^%d+$") ~= nil
+	then
 		return 1
 	end
 	return 0
 end
 
 -- Matches `held` against `steps` by shared work in the same role (docs/design.md §4.2). Most shared work wins, same
--- key breaks ties, and same key (including a numbered town visit's prefix) is the fallback when no work is shared.
+-- key breaks ties, and same key is the fallback when no work is shared. `unnumbered` says the steps are not yet merged
+-- and numbered visits, so a second visit's key ("town:x:2") also matches the town's ("town:x").
 ---@param held AGFHeld
 ---@param steps AGFStep[]
+---@param unnumbered? boolean
 ---@return AGFStep?, integer?
-function Model.MatchHeld(held, steps)
+function Model.MatchHeld(held, steps, unnumbered)
 	local wanted = {}
 	for _, item in ipairs(held.work) do
 		wanted[item] = true
@@ -313,7 +319,7 @@ function Model.MatchHeld(held, steps)
 		for _, item in ipairs(StepWork(step)) do
 			work = work + (wanted[item] and 1 or 0)
 		end
-		local keyRank = KeyRank(step.key, held.key)
+		local keyRank = KeyRank(step.key, held.key, unnumbered)
 		if work > bestWork or (work == bestWork and keyRank > bestKey) then
 			best, bestIndex, bestWork, bestKey = step, index, work, keyRank
 		end

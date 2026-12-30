@@ -966,7 +966,8 @@
 ---@field Pause fun(): boolean stops the chosen journey's route but keeps the choice, so its card and the tracker title resume it
 ---@field StepAside fun() Polestar started guiding: drops a waiting start and cancels only what Go started
 ---@field Reroute fun() the player reordered the chosen journey: the route AGF runs for it starts again a frame on
----@field CurrentStep fun(route?: AGFRoute): AGFStep? the step the handed route heads for while it guides, else the route's head; `route` reads a given route instead of the current one
+---@field CurrentStep fun(route?: AGFRoute): AGFStep? the step the handed route heads for while it guides, else the route's head, which also leads from an arrival until a send or a sent route that still stands; nil when that stop is skipped or no step; `route` reads a given route instead of the current one
+---@field Landed fun() Core's commit of a build planned from a new arrival: sets aside the stop sent before it
 ---@field Guided fun(): (AGFStep|AGFGiver)[] the stops Shortest Path walks, while it guides; empty otherwise
 ---@field OnChange fun(callback: fun()) called after every Go that guides, every Stop and the super-tracking events
 ---@field Stale fun(handed: AGFStep[], index: integer, steps: AGFStep[], far: fun(a: AGFStep, b: AGFStep): boolean): boolean the guidance handed to Shortest Path no longer matches the journey's steps
@@ -1622,7 +1623,7 @@
 ---@field Objectives fun(step: AGFStep): integer[] an area step's distinct objective quests, or an objective step's quests
 ---@field Hold fun(step: AGFStep): AGFHeld captures the step's key and work by role for holding across rebuilds
 ---@field ReadHeld fun(value: any): AGFHeld? normalizes a saved hold (a plain string becomes key-only; malformed values drop)
----@field MatchHeld fun(held: AGFHeld, steps: AGFStep[]): AGFStep?, integer? matches a held stop by shared work in the same role, falling back to key and numbered-visit prefix
+---@field MatchHeld fun(held: AGFHeld, steps: AGFStep[], unnumbered?: boolean): AGFStep?, integer? matches a held stop by shared work in the same role, falling back to the key, and for unnumbered visits its numbered prefix
 ---@field Spots fun(step: AGFStep): AGFCamp[] an area step's distinct objective spots, in the data's order: each node, then its alternates
 ---@field SpotKey fun(spot: {map: integer, x: number, y: number}): string a spot's identity for "Next spot"
 ---@field PlaceCamp fun(data: AGFData, player: AGFPlayer, step: AGFStep, passed?: table<string, true>) where an area step points among its spots once its here is settled

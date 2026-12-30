@@ -1140,7 +1140,13 @@ local function CommitLap(lap)
 		end
 		route = Stabilise(lap.data, route, rank, valid, keeps, at, origin)
 	end
-	if not lap.held then
+	if lap.held then
+		-- The held stop leads before the visits merge, so a ready hand-in stays its own visit ahead of a later one.
+		local head = Model.MatchHeld(lap.held, route)
+		if head then
+			route = Front(valid, route, head)
+		end
+	else
 		local visits = Preview(route)
 		local here = Model.Here(data, player, visits, State.heldHere, State.camps)
 		if here and (here > 1 or not planned) then
@@ -1336,7 +1342,7 @@ local function Laps(data, player, completed, log, candidates, plan, prefs, mapNa
 	-- The step the tracker holds (State.held), while this build still has it (docs/design.md §4.2): only then does a
 	-- re-plan keep its head and leave the stops after it to the route, instead of letting where the player stands or a
 	-- step beside them lead. Shown.Build moves it to the head once the visits have merged and the keys have settled.
-	local matched = State.held and Model.MatchHeld(State.held, candidates) or nil
+	local matched = State.held and Model.MatchHeld(State.held, candidates, true) or nil
 	local held = matched and not skipped[matched.key] and State.held or nil
 
 	local count = 0

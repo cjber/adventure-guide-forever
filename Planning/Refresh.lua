@@ -95,7 +95,8 @@ function Model.Repaint(data, log, last)
 		return out
 	end
 	local route = Copy(last) --[[@as AGFRoute]]
-	route.journeys = {}
+	-- A repaint is no new arrival (route.arrived).
+	route.arrived, route.journeys = nil, {}
 	for index, journey in ipairs(last.journeys) do
 		local copy = Copy(journey) --[[@as AGFJourney]]
 		copy.steps = PaintAll(journey.steps)

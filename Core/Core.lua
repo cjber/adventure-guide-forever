@@ -763,10 +763,10 @@ local function BuildRoute()
 	local world = { player = player, completed = state.Completed(), log = log, shape = shape, books = books }
 	-- The step the tracker shows now, which a re-plan keeps at its head (docs/design.md §4.2): a move, training in a
 	-- city or any rebuild only reorders the stops after it. A RestedXP guide orders its own steps. The first build after
-	-- a /reload has no route in hand, so the hold the last build saved stands in for it.
-	local held = HeldStep(cachedRoute)
-	if not held and #cachedRoute.steps == 0 then
-		held = prefs.heldStep
+	-- a /reload has no route in hand, and a combat refresh may have left the stop out, so then the saved hold stands in.
+	local held = prefs.heldStep
+	if not held or ns.Model.MatchHeld(held, cachedRoute.steps) then
+		held = HeldStep(cachedRoute)
 	end
 	-- Drop a skipped step before planning, so a simultaneous rename cannot carry its hold onto the new key.
 	if held and prefs.skipped[held.key] then
@@ -991,7 +991,13 @@ local function CommitRoute(shown, full, world)
 	prefs.continent = full.continent
 	-- The step the tracker shows now, kept with the character so the first build after a /reload holds it too
 	-- (docs/design.md §4.2). Cleared by ns.Skip, a journey change and Guidance's Stop.
-	prefs.heldStep = HeldStep(cachedRoute)
+	if full.arrived and ns.Guidance then
+		ns.Guidance.Landed()
+	end
+	-- A stop only the combat refresh left out stays saved, for the full build after combat to hold again.
+	if not (InCombatLockdown() and prefs.heldStep and not ns.Model.MatchHeld(prefs.heldStep, cachedRoute.steps)) then
+		prefs.heldStep = HeldStep(cachedRoute)
+	end
 	dirty = false
 	if not InCombatLockdown() then
 		ns.Guidance.Ended(rawRoute)

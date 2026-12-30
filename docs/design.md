@@ -285,8 +285,10 @@ follow the shared family voice.
   a loading screen onto another map. Unknown locations keep the hold. The hold remembers the step's key and its work by
   role (hand-ins, pickups, and objectives by quest and slot) and is saved with the character, so a rebuild or /reload
   that renames the stop (such as a hand-in moving between a town visit and a lone turn-in) still holds it: most shared
-  work in the same role wins, with the key (including a numbered town visit's prefix) breaking ties and serving as the
-  fallback when no work is shared. With nothing held yet (a fresh
+  work in the same role wins, with the key breaking ties and serving as the fallback when no work is shared. Only the
+  planner's search of visits it has not yet merged and numbered also takes a numbered town visit's prefix. An arrival
+  also sets aside the stop already sent to Shortest Path until a new route is sent or the sent one still stands,
+  and a skipped stop it still heads for is not held. With nothing held yet (a fresh
   journey, or the held step just finished or skipped), an objective area the player stands in takes step 1.
   Rebuild on events;
   movement changes focus without shuffling the route. Proximity never hides or truncates guidance. Plan a bounded lookahead, then verify and merge visits before limiting the displayed actions. Keep work bounded per frame.

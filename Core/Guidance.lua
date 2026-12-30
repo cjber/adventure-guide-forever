@@ -64,6 +64,8 @@ end
 -- What the last Go handed Shortest Path, which may no longer be the chosen journey's steps.
 ---@type (AGFStep|AGFGiver)[]
 local guided = {}
+-- A full build planned from a new arrival since `guided` was sent: its first stop is no longer the one heading there.
+local landed = false
 -- Shortest Path held our journey at the last look, and it ended at its last stop since.
 local ours, arrived = false, false
 -- A quest was handed in since the last full build: a chosen journey that ends there was completed, not abandoned.
@@ -86,7 +88,7 @@ end
 -- Keep the reached stops as the arrival record so the next look only extends guidance to new steps.
 ---@param steps (AGFStep|AGFGiver)[]
 local function FinishAtDestination(steps)
-	guided, ours, arrived = steps, false, true
+	guided, ours, arrived, landed = steps, false, true, false
 	ns.Prefs().paused = nil
 	Integrations.Drop()
 	ns.Pins.Refresh()
@@ -113,7 +115,7 @@ local function Send(steps, hold)
 	if not Integrations.Hand(steps, hold) then
 		return false
 	end
-	guided, ours, arrived = steps, true, false
+	guided, ours, arrived, landed = steps, true, false, false
 	ns.Prefs().paused = nil
 	ns.Pins.Refresh()
 	Notify()
@@ -186,6 +188,12 @@ function Guidance.Guided()
 	return Integrations.Guiding() and guided or {}
 end
 
+-- Core's commit of a build that planned from a new arrival (route.arrived, docs/design.md §4.2), ahead of saving the
+-- held step: the route's head leads, not the stop sent before it, until Follow sends again or finds that route stands.
+function Guidance.Landed()
+	landed = true
+end
+
 -- Resolve the exact stop handed to SPF, including a route which starts after an occupied objective area.
 -- Standing in the head area pins the tracker to it until its objectives are done, whatever its own stop index has
 -- advanced to: a step advances only when its state is satisfied (docs/design.md §4.2). `route` reads a given route
@@ -198,9 +206,9 @@ function Guidance.CurrentStep(route)
 	if head and head.here then
 		return head
 	end
-	local index = Integrations.Guiding() and Integrations.CurrentStop()
+	local index = not landed and Integrations.Guiding() and Integrations.CurrentStop()
 	local sent = index and guided[index]
-	if sent and not (sent.key and sent.kind) then
+	if sent and (not (sent.key and sent.kind) or ns.Prefs().skipped[sent.key]) then
 		return nil
 	end
 	if sent then
@@ -451,7 +459,7 @@ local function Follow()
 	end
 	if first and first.rxpIndex and not ns.Model.ValidPlace(first) then
 		Integrations.Drop()
-		guided, ours = {}, false
+		guided, ours, landed = {}, false, false
 		return
 	end
 	local index = Integrations.CurrentStop()
@@ -481,6 +489,9 @@ local function Follow()
 			Guidance.Stale(guided --[[@as AGFStep[] ]], index, route.steps, FarHeaded)
 		then
 			Send(route.steps, true)
+		else
+			-- The sent route stands, after an arrival too: the tracker follows its stops again (Guidance.Landed).
+			landed = false
 		end
 	elseif first and first.rxpIndex and ns.Model.ValidPlace(first) then
 		Send({ first }, true)

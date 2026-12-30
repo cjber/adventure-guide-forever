@@ -467,9 +467,269 @@ do
 	equal(tiedAt, 2, "tie: returns matching index")
 
 	local baseTown = { kind = "town", key = "town:1413:380", quests = { 868 }, pickups = { 868 }, handins = {} }
-	local pref, prefAt = Model.MatchHeld({ key = "town:1413:380:2", work = {} }, { baseTown })
+	local numbered = { key = "town:1413:380:2", work = {} }
+	equal((Model.MatchHeld(numbered, { baseTown })), nil, "fallback: a second visit is not the first once numbered")
+	local pref, prefAt = Model.MatchHeld(numbered, { baseTown }, true)
 	equal(pref, baseTown, "fallback: numbered-visit prefix matches")
 	equal(prefAt, 1, "fallback: returns matching index")
+end
+
+-- 7. An arrival lets go of the stop sent before it: the landing's head is saved and held, renamed or not.
+for _, how in ipairs({ "crossing", "loading screen" }) do
+	for _, rename in ipairs({ false, true }) do
+		local tag = ("arrival %s rename=%s"):format(how, tostring(rename))
+		local crossing = how == "crossing"
+		local journey = crossing and "turnins" or "tracked"
+		local level = crossing and 60 or 50
+		local map = crossing and 1434 or 1444
+		local x, y = crossing and 0.278 or FERALAS_X, crossing and 0.771 or FERALAS_Y
+		local landing = crossing and "turnin:94226" or "turnin:2975"
+		local other = crossing and Writ or Ogres
+		local saved = { journey = journey }
+		local h = LoadCase({
+			spf = "subscribe",
+			charDB = saved,
+			level = level,
+			log = { Zhevra(true), other() },
+			watched = { 845, 2975 },
+		})
+		equal(h.ns.StartRoute(), true, tag .. ": starts guidance")
+		h.flush()
+		equal(h.ns.Guidance.CurrentStep().key, "town:1413:380", tag .. ": guiding Crossroads")
+
+		h.MovePlayer(map, x, y)
+		SetWaypoint(h.log[1], not rename)
+		if crossing then
+			h.fire("ZONE_CHANGED_NEW_AREA")
+		else
+			h.fire("PLAYER_ENTERING_WORLD", false, false)
+		end
+		h.flush()
+		equal(h.ns.Route().steps[1].key, landing, tag .. ": the landing's stop leads")
+		equal(saved.heldStep and saved.heldStep.key, landing, tag .. ": the landing's stop is saved")
+		equal(h.ns.Guidance.CurrentStep().key, landing, tag .. ": the tracker shows it")
+
+		local again = LoadCase({
+			charDB = saved,
+			level = level,
+			map = map,
+			x = x,
+			y = y,
+			log = { Zhevra(not rename), other() },
+			watched = { 845, 2975 },
+		})
+		equal(again.ns.Route().steps[1].key, landing, tag .. ": /reload keeps the landing's stop")
+
+		-- A Go after landing is followed, and a repaint of the landing's route does not let it go.
+		local chosen = h.ns.Route().steps[2]
+		equal(h.ns.Guidance.Navigate(chosen), true, tag .. ": Go on the second stop")
+		h.flush()
+		equal(h.ns.Guidance.CurrentStep().key, chosen.key, tag .. ": the tracker follows Go")
+		h.ns.Invalidate()
+		h.flush()
+		equal(h.ns.Guidance.CurrentStep().key, chosen.key, tag .. ": a repaint keeps Go")
+		equal(#h.errors, 0, tag .. ": no errors\n" .. table.concat(h.errors, "\n"))
+	end
+end
+
+-- 7b. The same while the re-send has to wait (on a taxi): the next build still holds the landing's stop.
+for _, rename in ipairs({ false, true }) do
+	local tag = "arrival waiting rename=" .. tostring(rename)
+	local h = LoadCase({
+		spf = "subscribe",
+		journey = "tracked",
+		level = 50,
+		log = { Zhevra(true), Ogres() },
+		watched = { 845, 2975 },
+	})
+	equal(h.ns.StartRoute(), true, tag .. ": starts guidance")
+	h.flush()
+	h.MovePlayer(1444, FERALAS_X, FERALAS_Y)
+	SetWaypoint(h.log[1], not rename)
+	h.onTaxi = true
+	h.fire("PLAYER_ENTERING_WORLD", false, false)
+	h.flush()
+	equal(h.ns.Guidance.CurrentStep().key, "turnin:2975", tag .. ": the tracker shows the landing's stop")
+	h.ns.Invalidate()
+	h.flush()
+	equal(h.ns.Route().steps[1].key, "turnin:2975", tag .. ": the next build holds it")
+end
+
+-- 8. A skipped stop that is also renamed is neither shown nor saved while Shortest Path still holds it.
+for _, combat in ipairs({ true, false }) do
+	local tag = combat and "skip in combat" or "skip then /reload"
+	local saved = { journey = "turnins" }
+	local h = LoadCase({ spf = "subscribe", charDB = saved, log = { Zhevra(true), Gann() } })
+	equal(h.ns.StartRoute(), true, tag .. ": starts guidance")
+	h.flush()
+	h.MovePlayer(1413, BAEL_X, BAEL_Y)
+	h.fire("ZONE_CHANGED_NEW_AREA")
+	h.flush()
+	local head = h.ns.Route().steps[1]
+	equal(head.key, "town:1413:380", tag .. ": Crossroads held at Bael Modan")
+	if combat then
+		h.SetCombat(true)
+	end
+	SetWaypoint(h.log[1], false)
+	h.ns.Skip(head.key, head.title)
+	h.flush()
+	local mid = h.ns.Guidance.CurrentStep()
+	equal((mid and mid.key) ~= "turnin:845", true, tag .. ": the renamed skipped stop is not shown")
+	equal((saved.heldStep and saved.heldStep.key) ~= "turnin:845", true, tag .. ": nor saved")
+	if combat then
+		h.SetCombat(false)
+		h.flush()
+		equal(h.ns.Route().steps[1].key, "turnin:843", tag .. ": Bael Modan leads after combat")
+	else
+		local again = LoadCase({ charDB = saved, x = BAEL_X, y = BAEL_Y, log = { Zhevra(false), Gann() } })
+		equal(again.ns.Route().steps[1].key, "turnin:843", tag .. ": Bael Modan leads after /reload")
+	end
+	equal(#h.errors, 0, tag .. ": no errors\n" .. table.concat(h.errors, "\n"))
+end
+
+-- 9. A finished second visit saved with the character does not hold that town's first visit.
+do
+	local function Barrens(charDB)
+		local h = harness.load({
+			db = { autoStart = false, optimisedRoute = false, maxQuestLevelOffset = 10 },
+			charDB = charDB,
+			completed = { 845 },
+			player = { level = 23, faction = "Horde", raceID = 2, classID = 3, map = 1413, x = BAEL_X, y = BAEL_Y },
+			log = { Gann() },
+		})
+		h.flush()
+		return h
+	end
+	local control = Barrens({ journey = "zone:1413" })
+	local town = control.ns.Route().steps[2]
+	equal(control.ns.Route().steps[1].key, "turnin:843", "second visit: control picks Bael Modan")
+	equal(town.kind, "town", "second visit: a town follows")
+	local again = Barrens({ journey = "zone:1413", heldStep = { key = town.key .. ":2", work = { "handin:845" } } })
+	equal(again.ns.Route().steps[1].key, "turnin:843", "second visit: finished, it holds nothing")
+	equal(#again.errors, 0, "second visit: no errors\n" .. table.concat(again.errors, "\n"))
+end
+
+-- 10. A held lone hand-in stays its own first visit when the same town has a later visit with unfinished work.
+local function Supplies()
+	return { id = 869, title = "Raptor Thieves", level = 13, complete = false }
+end
+
+-- The hand-ins of step 1, as "845" or "845,869".
+local function HeadHandins(h)
+	return table.concat(h.ns.Model.Handins(h.ns.Route().steps[1]), ",")
+end
+
+for _, journey in ipairs({ "tracked", "carry" }) do
+	for _, optimised in ipairs({ false, true }) do
+		for _, start in ipairs({ "town", "turnin" }) do
+			local tag = ("later visit %s opt=%s from %s"):format(journey, tostring(optimised), start)
+			local h = LoadCase({
+				journey = journey,
+				optimised = optimised,
+				offset = 3,
+				x = ZHEVRA_X,
+				y = ZHEVRA_Y,
+				log = { Zhevra(start == "town"), Supplies() },
+				watched = { 845, 869 },
+			})
+			equal(HeadHandins(h), "845", tag .. ": the hand-in leads")
+			local area
+			for _, step in ipairs(h.ns.Route().steps) do
+				area = area or (step.kind == "area" and step) or nil
+			end
+			h.MovePlayer(area.map, area.x, area.y)
+			h.ns.Invalidate()
+			h.flush()
+			equal(HeadHandins(h), "845", tag .. ": walking to the area keeps it first")
+			SetWaypoint(h.log[1], start ~= "town")
+			h.ns.Invalidate()
+			h.flush()
+			local after = start == "town" and "turnin:845" or "town:1413:380"
+			equal(h.ns.Route().steps[1].key, after, tag .. ": the renamed stop leads")
+			equal(HeadHandins(h), "845", tag .. ": it takes no unfinished hand-in")
+			equal(#h.errors, 0, tag .. ": no errors\n" .. table.concat(h.errors, "\n"))
+		end
+	end
+end
+
+-- 11. A held pickup town the combat refresh leaves out is held again by the full build after combat.
+for _, journey in ipairs({ "carry", "tracked" }) do
+	for _, after in ipairs({ "combat", "/reload", "skip", "accepted", "changed", "stopped" }) do
+		local tag = "combat omits " .. journey .. ", then " .. after
+		local quests = harness.fixtureQuests()
+		local log = { { id = 844, title = quests[844].title, level = quests[844].level, complete = false } }
+		local saved = { journey = journey }
+		local h = LoadCase({ charDB = saved, level = 18, offset = 3, log = log })
+		local town = h.ns.Route().steps[1]
+		equal(town.kind, "town", tag .. ": a town leads")
+		equal(#h.ns.Model.Handins(town), 0, tag .. ": it only offers pickups")
+		local area
+		for _, step in ipairs(h.ns.Route().steps) do
+			area = area or (step.kind == "area" and step) or nil
+		end
+		h.MovePlayer(area.map, area.x, area.y)
+		h.ns.Invalidate()
+		h.flush()
+		equal(h.ns.Route().steps[1].key, town.key, tag .. ": the town is held at the area")
+
+		h.SetCombat(true)
+		h.fire("QUEST_LOG_UPDATE")
+		h.flush()
+		equal(h.ns.Route().steps[1].key, area.key, tag .. ": the combat refresh leaves it out")
+		h.fire("QUEST_LOG_UPDATE")
+		h.flush()
+		if after == "/reload" then
+			local again = LoadCase({ charDB = saved, level = 18, offset = 3, log = log, x = area.x, y = area.y })
+			equal(again.ns.Route().steps[1].key, town.key, tag .. ": held again")
+		else
+			if after == "skip" then
+				h.ns.Skip(town.key, town.title)
+			elseif after == "accepted" then
+				-- 867 opens at the same town once these are taken, so it is taken too: nothing is left there.
+				local taken = { 867 }
+				for _, id in ipairs(h.ns.Model.Pickups(town)) do
+					taken[#taken + 1] = id
+				end
+				for _, id in ipairs(taken) do
+					h.log[#h.log + 1] =
+						{ id = id, title = quests[id].title, level = quests[id].level, complete = false }
+					h.fire("QUEST_ACCEPTED", id)
+				end
+				h.fire("QUEST_LOG_UPDATE")
+			elseif after == "changed" then
+				h.ns.Choose(journey == "carry" and "tracked" or "carry")
+			elseif after == "stopped" then
+				h.ns.Stop()
+			end
+			h.flush()
+			h.SetCombat(false)
+			h.flush()
+			local head = h.ns.Route().steps[1].key
+			if after == "combat" then
+				equal(head, town.key, tag .. ": held again")
+			else
+				equal(head ~= town.key, true, tag .. ": released")
+			end
+		end
+		equal(#h.errors, 0, tag .. ": no errors\n" .. table.concat(h.errors, "\n"))
+	end
+end
+
+-- 12. An arrival that leaves the sent route standing sends nothing, and the tracker follows Shortest Path on.
+do
+	local h = LoadCase({ spf = "subscribe", journey = "turnins", log = { Zhevra(true), Gann() } })
+	equal(h.ns.StartRoute(), true, "standing route: starts guidance")
+	h.flush()
+	local sent = h.spf.NavigateRoute
+	h.MovePlayer(1411, 0.45, 0.2)
+	h.fire("PLAYER_ENTERING_WORLD", false, false)
+	h.flush()
+	equal(h.ns.Route().steps[1].key, "town:1413:380", "standing route: the held stop still leads")
+	equal(h.spf.NavigateRoute, sent, "standing route: nothing is sent again")
+	h.spfAdvance()
+	h.flush()
+	equal(h.ns.Guidance.CurrentStep().key, "turnin:843", "standing route: the tracker advances with Shortest Path")
+	equal(#h.errors, 0, "standing route: no errors\n" .. table.concat(h.errors, "\n"))
 end
 
 print(("held_rename_spec: %d checks passed"):format(checks))
