@@ -210,6 +210,12 @@
 ---@field hubs table<string, {name: string}>
 ---@field npcs table<integer, AGFNpc>
 
+-- What the hold remembers of a step (docs/design.md §4.2): its key and its work by role, saved with the character so
+-- a rebuild or /reload that renames the stop still recognizes it.
+---@class AGFHeld
+---@field key string
+---@field work string[]
+
 ---@class AGFPrefs
 ---@field trainerStops table<integer, true> explicit NPC destinations in My tracked quests
 ---@field polestarTakenFrom? string|true the Polestar guide the player took over from (Polestar.lua); nil once Polestar runs none
@@ -227,7 +233,7 @@
 ---@field previewGroups table<string, boolean> the overview headers this character collapsed, by group key; a group with no entry uses its default
 ---@field skipped table<string, boolean> step keys skipped this session
 ---@field last? {key: string, reason: string} step 1 at the last rebuild, for the next login's resume line
----@field heldStep? string the step the tracker showed at the last build, held again by the first build after a /reload
+---@field heldStep? AGFHeld the step the tracker showed at the last build, held again by the first build after a /reload
 ---@field continent? integer|string the last continent the plan knew, used to detect an arrival after a /reload
 ---@field lead? integer the map of the zone the story led with, which the next build keeps while it still has useful work
 ---@field left? integer the map of the zone the story left, which waits behind every other zone the next build offers
@@ -497,7 +503,7 @@
 ---@field dungeonEntrances? table<integer, AGFPoint> known instance entrance points
 ---@field skippedQuests? table<string, integer[]> the quests of each skipped giver, by skipped key: no route offers them
 ---@field forget? table<string, true> journeys whose committed order (`AGFRoute.orders`) this build lets go
----@field held? string the step the tracker holds (`ns.Guidance.CurrentStep`): a re-plan keeps it at the head (docs/design.md §4.2)
+---@field held? AGFHeld the step the tracker holds (`ns.Guidance.CurrentStep`): a re-plan keeps it at the head (docs/design.md §4.2)
 
 ---@class AGFState
 ---@field Level fun(): integer the player's level: UnitLevel, or PLAYER_LEVEL_UP's level while UnitLevel still lags behind it
@@ -1590,7 +1596,7 @@
 ---@field completed table<integer, boolean>
 ---@field log table<integer, AGFLogQuest>
 ---@field prefs AGFPrefs
----@field held? string the step the tracker holds, which the route keeps at its head
+---@field held? AGFHeld the step the tracker holds, which the route keeps at its head
 ---@field mapName? AGFMapName
 ---@field instanceName? fun(id: integer): string?
 ---@field last? AGFRoute the full route of the build before
@@ -1614,6 +1620,9 @@
 ---@field Handins fun(step: AGFStep): integer[] a town's hand-ins, or a lone turn-in step's quests
 ---@field Pickups fun(step: AGFStep): integer[] a town's pickups, or a lone pickup step's quests
 ---@field Objectives fun(step: AGFStep): integer[] an area step's distinct objective quests, or an objective step's quests
+---@field Hold fun(step: AGFStep): AGFHeld captures the step's key and work by role for holding across rebuilds
+---@field ReadHeld fun(value: any): AGFHeld? normalizes a saved hold (a plain string becomes key-only; malformed values drop)
+---@field MatchHeld fun(held: AGFHeld, steps: AGFStep[]): AGFStep?, integer? matches a held stop by shared work in the same role, falling back to key and numbered-visit prefix
 ---@field Spots fun(step: AGFStep): AGFCamp[] an area step's distinct objective spots, in the data's order: each node, then its alternates
 ---@field SpotKey fun(spot: {map: integer, x: number, y: number}): string a spot's identity for "Next spot"
 ---@field PlaceCamp fun(data: AGFData, player: AGFPlayer, step: AGFStep, passed?: table<string, true>) where an area step points among its spots once its here is settled
@@ -1824,7 +1833,7 @@
 ---@field leadID? integer
 ---@field join? fun(selected: AGFStep[])
 ---@field card string
----@field held? string the step the tracker holds, while this build still has it
+---@field held? AGFHeld the step the tracker holds, while this build still has it
 ---@field docks AGFFrameCrossing[]
 ---@field hub string? the town the player stands in, its areas' own
 ---@field origin AGFPosition
@@ -1900,7 +1909,7 @@
 ---@field planDocks? {data: AGFData, [integer]: AGFFrameCrossing[]}
 ---@field heldHere? string
 ---@field onOffer? table<integer, true> the pickups any card had on offer in the last build
----@field held? string the tracker's current step, which this build keeps at the head
+---@field held? AGFHeld the tracker's current step, which this build keeps at the head
 ---@field camps? table<string, table<string, true>> one plan's spots "Next spot" passed over, by area step key
 
 ---@alias AGFLocation {map?: integer, x?: number, y?: number}

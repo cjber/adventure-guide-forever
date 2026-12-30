@@ -200,16 +200,12 @@ function Guidance.CurrentStep(route)
 	end
 	local index = Integrations.Guiding() and Integrations.CurrentStop()
 	local sent = index and guided[index]
-	if sent and not sent.key then
+	if sent and not (sent.key and sent.kind) then
 		return nil
 	end
 	if sent then
-		for _, step in ipairs(route.steps) do
-			if step.key == sent.key then
-				return step
-			end
-		end
-		return nil
+		---@cast sent AGFStep
+		return (ns.Model.MatchHeld(ns.Model.Hold(sent), route.steps))
 	end
 	return route.steps[1]
 end

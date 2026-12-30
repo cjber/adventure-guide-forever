@@ -90,7 +90,17 @@ do
 	local prefs = { quests = true, skipped = {}, journey = "zone:1" }
 	local before = Model.Plan(world, walker, {}, log, prefs)
 	walker.x = 0.69
-	local rebuilt = Model.Plan(world, walker, {}, log, prefs, nil, nil, before, { held = before.steps[1].key })
+	local rebuilt = Model.Plan(
+		world,
+		walker,
+		{},
+		log,
+		prefs,
+		nil,
+		nil,
+		before,
+		{ held = { key = before.steps[1].key, work = {} } }
+	)
 	equal(rebuilt.steps[1].key, "area:10:0", "full log: the held area leads after the pickup drops")
 	equal(rebuilt.steps[1].here, true, "full log: the player stands in the final head")
 	equal(rebuilt.here, rebuilt.steps[1].key, "full log: the next build keeps the area's margin")

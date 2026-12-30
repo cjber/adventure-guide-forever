@@ -330,9 +330,7 @@ local function LoadCharDB()
 		loaded.paused = nil
 	end
 	-- The step the tracker held at the last build, so the first build after a /reload keeps it (docs/design.md §4.2).
-	if loaded.heldStep ~= nil and type(loaded.heldStep) ~= "string" then
-		loaded.heldStep = nil
-	end
+	loaded.heldStep = ns.Model.ReadHeld(loaded.heldStep)
 	if loaded.focus ~= nil and type(loaded.focus) ~= "number" then
 		loaded.focus = nil
 	end
@@ -493,7 +491,7 @@ function ns.Skip(key, title)
 		return
 	end
 	local prefs = ns.Prefs()
-	if prefs.heldStep == key then
+	if prefs.heldStep and prefs.heldStep.key == key then
 		prefs.heldStep = nil
 	end
 	if not sessionSkipped[key] then
@@ -720,10 +718,10 @@ local trainingEndedBySpell = false
 -- The step the tracker shows for `route`, which a rebuild keeps at its head (docs/design.md §4.2): never a preview or a
 -- RestedXP guide step, whose own guide orders it.
 ---@param route AGFRoute
----@return string?
-local function HeldKey(route)
+---@return AGFHeld?
+local function HeldStep(route)
 	local step = ns.Guidance and ns.Guidance.CurrentStep(route)
-	return step and not step.preview and not step.rxpIndex and step.key or nil
+	return step and not step.preview and not step.rxpIndex and ns.Model.Hold(step) or nil
 end
 
 local function BuildRoute()
@@ -765,10 +763,14 @@ local function BuildRoute()
 	local world = { player = player, completed = state.Completed(), log = log, shape = shape, books = books }
 	-- The step the tracker shows now, which a re-plan keeps at its head (docs/design.md §4.2): a move, training in a
 	-- city or any rebuild only reorders the stops after it. A RestedXP guide orders its own steps. The first build after
-	-- a /reload has no route in hand, so the key the last build saved stands in for it.
-	local held = HeldKey(cachedRoute)
+	-- a /reload has no route in hand, so the hold the last build saved stands in for it.
+	local held = HeldStep(cachedRoute)
 	if not held and #cachedRoute.steps == 0 then
 		held = prefs.heldStep
+	end
+	-- Drop a skipped step before planning, so a simultaneous rename cannot carry its hold onto the new key.
+	if held and prefs.skipped[held.key] then
+		held = nil
 	end
 	local dungeonEntrances, queried = {}, {}
 	if not (combat or repaint) then
@@ -989,7 +991,7 @@ local function CommitRoute(shown, full, world)
 	prefs.continent = full.continent
 	-- The step the tracker shows now, kept with the character so the first build after a /reload holds it too
 	-- (docs/design.md §4.2). Cleared by ns.Skip, a journey change and Guidance's Stop.
-	prefs.heldStep = HeldKey(cachedRoute)
+	prefs.heldStep = HeldStep(cachedRoute)
 	dirty = false
 	if not InCombatLockdown() then
 		ns.Guidance.Ended(rawRoute)

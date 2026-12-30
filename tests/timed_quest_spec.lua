@@ -641,12 +641,12 @@ do
 		})
 	end
 	h.log[2].timer = { total = 600, elapsed = 0 }
-	local route = Build(ordinary)
+	local route = Build({ key = ordinary, work = {} })
 	equal(route.steps[1].key, "area:367:4", "held: the active timer leads past the hold")
 	equal(route.steps[1].hurry, true, "held: it is marked urgent")
 	equal(route.steps[1].hurryKept ~= nil, true, "held: the step's own reason is kept under the urgency line")
 	h.log[2].timer = nil
-	route = Build(ordinary)
+	route = Build({ key = ordinary, work = {} })
 	equal(route.steps[1].key, ordinary, "held: the hold returns when the timer ends")
 	local timed
 	for _, step in ipairs(route.steps) do

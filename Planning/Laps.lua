@@ -1104,11 +1104,12 @@ local function CommitLap(lap)
 	-- A visit collects the town's eligible offers in one pass. Their work may belong to a later lap;
 	-- Verify still enforces the client's live log capacity, and a limited session requires that work to fit.
 	local visited = {}
+	local heldStep = lap.held and Model.MatchHeld(lap.held, route) or nil
 	for index, step in ipairs(route) do
 		if step.pickups and #step.pickups > 0 and offered[step.key] and not visited[step.key] then
 			step.pickups = offered[step.key]
 			visited[step.key] = true
-		elseif step.kind == "area" and (step.key == lap.held or CarriedHead(lap, step)) then
+		elseif step.kind == "area" and (step == heldStep or CarriedHead(lap, step)) then
 			-- A held area stays actionable on rebuild. Planned work there waits until its pickup is in the log.
 			route[index] = LeadingArea(step)
 		end
@@ -1334,23 +1335,9 @@ local function Laps(data, player, completed, log, candidates, plan, prefs, mapNa
 	end
 	-- The step the tracker holds (State.held), while this build still has it (docs/design.md §4.2): only then does a
 	-- re-plan keep its head and leave the stops after it to the route, instead of letting where the player stands or a
-	-- step beside them lead. A second visit's key carries its number from the last build ("town:x:2"), which the
-	-- unmerged candidates do not yet have, so a candidate's key matches its prefix too. Shown.Build moves it to the
-	-- head once the visits have merged and the keys have settled.
-	local held = State.held
-	if held then
-		local present = false
-		for _, step in ipairs(candidates) do
-			local key = step.key
-			local same = key == held
-				or (held:sub(1, #key + 1) == key .. ":" and held:sub(#key + 2):match("^%d+$") ~= nil)
-			if same and not skipped[key] then
-				present = true
-				break
-			end
-		end
-		held = present and held or nil
-	end
+	-- step beside them lead. Shown.Build moves it to the head once the visits have merged and the keys have settled.
+	local matched = State.held and Model.MatchHeld(State.held, candidates) or nil
+	local held = matched and not skipped[matched.key] and State.held or nil
 
 	local count = 0
 	for _ in pairs(log) do

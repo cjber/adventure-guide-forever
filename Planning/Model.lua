@@ -246,6 +246,81 @@ function Model.Objectives(step)
 	return ids
 end
 
+---@param step AGFStep
+---@return string[]
+local function StepWork(step)
+	local work = {}
+	for _, id in ipairs(Model.Handins(step)) do
+		work[#work + 1] = "handin:" .. id
+	end
+	for _, id in ipairs(Model.Pickups(step)) do
+		work[#work + 1] = "pickup:" .. id
+	end
+	for _, objective in ipairs(step.objectives or NONE) do
+		work[#work + 1] = "objective:" .. objective.id .. ":" .. objective.slot
+	end
+	return work
+end
+
+-- Normalizes a saved held step (docs/design.md §4.2): a plain string becomes a key-only hold, a table keeps its
+-- string key and string work list, and anything malformed is dropped.
+---@param value any
+---@return AGFHeld?
+function Model.ReadHeld(value)
+	if type(value) == "string" then
+		return value ~= "" and { key = value, work = {} } or nil
+	end
+	if type(value) ~= "table" or type(value.key) ~= "string" or value.key == "" or type(value.work) ~= "table" then
+		return nil
+	end
+	for _, item in ipairs(value.work) do
+		if type(item) ~= "string" then
+			return nil
+		end
+	end
+	return { key = value.key, work = value.work }
+end
+
+---@param step AGFStep
+---@return AGFHeld
+function Model.Hold(step)
+	return { key = step.key, work = StepWork(step) }
+end
+
+local function KeyRank(stepKey, heldKey)
+	if stepKey == heldKey then
+		return 2
+	end
+	if heldKey:sub(1, #stepKey + 1) == stepKey .. ":" and heldKey:sub(#stepKey + 2):match("^%d+$") ~= nil then
+		return 1
+	end
+	return 0
+end
+
+-- Matches `held` against `steps` by shared work in the same role (docs/design.md §4.2). Most shared work wins, same
+-- key breaks ties, and same key (including a numbered town visit's prefix) is the fallback when no work is shared.
+---@param held AGFHeld
+---@param steps AGFStep[]
+---@return AGFStep?, integer?
+function Model.MatchHeld(held, steps)
+	local wanted = {}
+	for _, item in ipairs(held.work) do
+		wanted[item] = true
+	end
+	local best, bestIndex, bestWork, bestKey = nil, nil, 0, 0
+	for index, step in ipairs(steps) do
+		local work = 0
+		for _, item in ipairs(StepWork(step)) do
+			work = work + (wanted[item] and 1 or 0)
+		end
+		local keyRank = KeyRank(step.key, held.key)
+		if work > bestWork or (work == bestWork and keyRank > bestKey) then
+			best, bestIndex, bestWork, bestKey = step, index, work, keyRank
+		end
+	end
+	return best, bestIndex
+end
+
 -- Only published quest data is memoized; player/log/completion tables may change in place.
 ---@type table<AGFData, AGFIndex>
 local indexes = setmetatable({}, { __mode = "k" })

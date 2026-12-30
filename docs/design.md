@@ -281,8 +281,12 @@ follow the shared family voice.
   the item's place and the place it is used, held or not. Each pickup's own XP per yard also credits nearby log areas,
   except those of carried pooled quests, whose planned nodes already count.
   The step the tracker shows holds (§2.5): a re-plan from a new place, including a trip to a city to train, keeps it at
-  step 1 and only reorders the stops after it, until the player finishes or skips it, or reaches another continent. Unknown locations keep the hold. Its key is saved with the
-  character, so the first build after a /reload holds the same step. With nothing held yet (a fresh
+  step 1 and only reorders the stops after it, until the player finishes or skips it, reaches another continent, or hits
+  a loading screen onto another map. Unknown locations keep the hold. The hold remembers the step's key and its work by
+  role (hand-ins, pickups, and objectives by quest and slot) and is saved with the character, so a rebuild or /reload
+  that renames the stop (such as a hand-in moving between a town visit and a lone turn-in) still holds it: most shared
+  work in the same role wins, with the key (including a numbered town visit's prefix) breaking ties and serving as the
+  fallback when no work is shared. With nothing held yet (a fresh
   journey, or the held step just finished or skipped), an objective area the player stands in takes step 1.
   Rebuild on events;
   movement changes focus without shuffling the route. Proximity never hides or truncates guidance. Plan a bounded lookahead, then verify and merge visits before limiting the displayed actions. Keep work bounded per frame.
@@ -301,9 +305,10 @@ follow the shared family voice.
   Standing in the area step 1 leads to is "you're here":
   its in-progress quest is selected, its travel line and numbered pin go, and the route stays on it until its
   objectives are done (a merged visit takes only the objectives the player can work on now).
-- **4.3 Committed order.** Preserve the chosen sequence and visit identities across rebuilds. When no order of the
+- **4.3 Committed order.** Preserve the chosen sequence and visit identities across rebuilds, including a lone hand-in
+  whose rebuild moves it between a town visit and a lone turn-in. When no order of the
   committed stops fits every pickup in the log, a pickup the order never held gives way, unless it is the lead quest or one the player pinned or chose. Reaching another
-  continent lets go of the committed orders with the held step (§4.2): the first full build there orders from where the
+  continent or a loading screen onto another map lets go of the committed orders with the held step (§4.2): the first full build there orders from where the
   player landed, and until then a stop on another continent holds like any other.
 - **4.4 Count ticks.** A burst of quest-log events that leaves the log's shape alone (the same quests, complete and
   failed flags, live-timer deadlines and objective done flags; `Model.LogShape`) and moves no source item (§4.2) in or
