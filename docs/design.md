@@ -281,7 +281,7 @@ follow the shared family voice.
   the item's place and the place it is used, held or not. Each pickup's own XP per yard also credits nearby log areas,
   except those of carried pooled quests, whose planned nodes already count.
   The step the tracker shows holds (§2.5): a re-plan from a new place, including a trip to a city to train, keeps it at
-  step 1 and only reorders the stops after it, until the player finishes or skips it, reaches another continent, or hits
+  step 1 and only reorders the stops after it, until the player finishes or skips it (Show again holds it again), reaches another continent, or hits
   a loading screen onto another map. Unknown locations keep the hold. The hold remembers the step's key and its work by
   role (hand-ins, pickups, and objectives by quest and slot), and the journey card it was held on (the one card whose
   order takes it), and is saved with the character, so a rebuild or /reload

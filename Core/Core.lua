@@ -490,13 +490,13 @@ function ns.Skip(key, title)
 		end
 		return
 	end
-	local prefs = ns.Prefs()
+	local prefs, held = ns.Prefs(), nil
 	if prefs.heldStep and prefs.heldStep.key == key then
-		prefs.heldStep = nil
+		held, prefs.heldStep = prefs.heldStep, nil
 	end
 	if not sessionSkipped[key] then
 		sessionSkipped[key] = true
-		skippedOrder[#skippedOrder + 1] = { key = key, title = title }
+		skippedOrder[#skippedOrder + 1] = { key = key, title = title, held = held }
 	end
 	ns.Invalidate()
 end
@@ -564,6 +564,11 @@ function ns.Unskip(key)
 	sessionSkipped[key] = nil
 	for index, skipped in ipairs(skippedOrder) do
 		if skipped.key == key then
+			-- The skip took the held step: it is held again, so it goes back to step 1, on its own journey only.
+			local held = skipped.held
+			if held and held.card == (ns.Prefs().journey or ns.Route().journey) then
+				ns.Prefs().heldStep = held
+			end
 			table.remove(skippedOrder, index)
 			break
 		end

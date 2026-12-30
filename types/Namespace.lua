@@ -347,6 +347,7 @@
 ---@class AGFSkipped
 ---@field key string
 ---@field title string
+---@field held? AGFHeld the hold the skip took, which Show again puts back (docs/design.md §4.2)
 
 -- A quest giver drawn as a "!" on the world map.
 ---@class AGFGiver

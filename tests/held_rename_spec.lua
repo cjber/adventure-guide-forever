@@ -847,4 +847,48 @@ do
 	equal(#again.errors, 0, "card reload visit: no errors\n" .. table.concat(again.errors, "\n"))
 end
 
+-- 16. Show again puts a skipped held stop back at step 1, on the journey it was held on.
+for _, optimised in ipairs({ false, true }) do
+	local tag = "show again opt=" .. tostring(optimised)
+	local function Load()
+		local h = LoadCase({ journey = "turnins", optimised = optimised, log = { Zhevra(true), Gann(), Weapons() } })
+		h.MovePlayer(1413, BAEL_X, BAEL_Y)
+		h.fire("ZONE_CHANGED_NEW_AREA")
+		h.flush()
+		return h
+	end
+	local function Skip(h, step)
+		h.ns.Skip(step.key, step.title)
+		h.flush()
+	end
+	local function Head(h)
+		return h.ns.Route().steps[1].key
+	end
+
+	local h = Load()
+	local head = h.ns.Route().steps[1]
+	equal(head.key, "town:1413:380", tag .. ": Crossroads held at Bael Modan")
+	Skip(h, head)
+	equal(Head(h) ~= head.key, true, tag .. ": another stop leads")
+	h.ns.Unskip(head.key)
+	h.flush()
+	equal(Head(h), head.key, tag .. ": the held stop is back at step 1")
+
+	local later = h.ns.Route().steps[2]
+	Skip(h, later)
+	h.ns.Unskip(later.key)
+	h.flush()
+	equal(Head(h), head.key, tag .. ": a later stop's Show again keeps the head")
+
+	Skip(h, head)
+	h.ns.Choose("carry")
+	h.flush()
+	local carried = Head(h)
+	equal(carried ~= head.key, true, tag .. ": carry leads with another stop")
+	h.ns.Unskip(head.key)
+	h.flush()
+	equal(Head(h), carried, tag .. ": another journey's Show again leads nothing")
+	equal(#h.errors, 0, tag .. ": no errors\n" .. table.concat(h.errors, "\n"))
+end
+
 print(("held_rename_spec: %d checks passed"):format(checks))
