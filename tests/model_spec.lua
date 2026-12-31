@@ -1971,9 +1971,9 @@ do
 		end
 	end
 	-- Blackmaw Pouches (97327) starts a complete chain leading to 96246.
-	equal(#heads, 1126, "walk: chain heads in the data")
-	equal(totals, 864, "walk: heads whose total the data proves")
-	equal(textOnly, 262, "walk: heads shown as a chapter only")
+	equal(#heads, 1137, "walk: chain heads in the data")
+	equal(totals, 872, "walk: heads whose total the data proves")
+	equal(textOnly, 265, "walk: heads shown as a chapter only")
 	equal(#heads - totals - textOnly, 0, "walk: heads whose next dangles at once")
 end
 
