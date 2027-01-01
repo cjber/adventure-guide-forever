@@ -1,5 +1,5 @@
 ## Interface: 16001
-## X-Forever-Core: v1.19.0
+## X-Forever-Core: v1.19.1
 ## Title: Adventure Guide Forever
 ## Notes: Suggests the next quests in each zone and, with Shortest Path Forever installed, walks you to every pickup, objective and hand-in.
 ## Author: cjber
