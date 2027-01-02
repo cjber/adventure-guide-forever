@@ -10,6 +10,16 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.14.5] - 2027-01-02
+
+### Changed
+
+- Ships with the same shared code as your other Forever addons, so they keep working together.
+
+### Fixed
+
+- **Zone stories keep their chapter while you work on a quest in your log.** An accepted story quest now shows its chapter on the journey card, the step tooltip, and the tracker while in progress, matching the map tooltip.
+
 ## [1.14.4] - 2026-12-30
 
 ### Changed
