@@ -1308,24 +1308,63 @@ local function WorldReason(data, log, player, journey, chain)
 end
 
 -- A card with a chain tells its chapter in place of its count, and the step that takes the chain up says so on the
--- map (docs/design.md §2.3). Returns the chapter row's reason: the chain begins or continues.
+-- map (docs/design.md §2.3). A step for a quest already in the log keeps its own progress reason and detail.
+-- Returns the chapter row's reason: the chain begins or continues.
 ---@param journey AGFJourney
 ---@param chain AGFStory
 ---@param lead AGFStep
 ---@param continues? boolean
+---@param inLog? boolean
 ---@return string
-local function Chapter(journey, chain, lead, continues)
+local function Chapter(journey, chain, lead, continues, inLog)
 	local L = ns.L
 	local begins = continues and L.CONTINUES_STORY or L.BEGINS_STORY
 	journey.story = chain
 	journey.subline = chain.total and L.CHAPTER_OF:format(chain.chapter, chain.total) or L.CHAPTER:format(chain.chapter)
-	lead.chapter, lead.reason = journey.subline, begins
-	-- A lone quest's detail is its reason, so the row never says the chain continues under a card that begins it.
-	lead.detail = #lead.quests == 1 and begins or lead.detail
+	lead.chapter = journey.subline
+	if not inLog then
+		lead.reason = begins
+		-- A lone quest's detail is its reason, so the row never says the chain continues under a card that begins it.
+		lead.detail = #lead.quests == 1 and begins or lead.detail
+	end
 	return begins
 end
 
--- The zone's story card, or nil when `zone` has no step: of a chain when the zone has one the player can take up.
+-- The chapter of the first step in a zone story's built route that is on a chain: either a quest in the log on a chain
+-- (Model.Story), or the pickup lead. Falls back to the pickup lead when no built step is on one.
+---@param data AGFData
+---@param log table<integer, AGFLogQuest>
+---@param steps AGFStep[]
+---@param chain? AGFStory
+---@param chainID? integer
+---@param lead? AGFStep
+---@param continues? boolean
+---@return AGFStory?, AGFStep?, boolean?, boolean?
+local function StoryStep(data, log, steps, chain, chainID, lead, continues)
+	for _, step in ipairs(steps) do
+		for _, id in ipairs(step.quests or NONE) do
+			if log[id] then
+				local found = Model.Story(data, id)
+				if found then
+					return found, step, true, true
+				end
+			end
+		end
+		if chain and lead and chainID then
+			for _, id in ipairs(Model.Pickups(step)) do
+				if id == chainID then
+					return chain, step, false, continues
+				end
+			end
+		end
+	end
+	if chain and lead then
+		return chain, lead, false, continues
+	end
+end
+
+-- The zone's story card, or nil when `zone` has no step: of a chain when the route works on one in the log or the zone
+-- has one the player can take up.
 ---@param ready table<integer, AGFPlace>
 ---@return AGFJourney?, integer? the card, and how many new pickups its zone offers
 local function StoryJourney(data, player, completed, log, ready, eligible, zone, prefs, mapName)
@@ -1352,12 +1391,13 @@ local function StoryJourney(data, player, completed, log, ready, eligible, zone,
 	story.kind, story.key, story.zone = "story", "zone:" .. zone, zone
 	story.title = L.JOURNEY_STORY:format(ZoneName(data, zone, mapName))
 	---@cast story AGFJourney
-	if chain and lead then
-		local begins = Chapter(story, chain, lead, continues)
-		local giver = data.quests[chainID].start.name
+	local active, step, inLog, activeContinues = StoryStep(data, log, story.steps, chain, chainID, lead, continues)
+	if active and step then
+		local begins = Chapter(story, active, step, activeContinues, inLog)
+		local giver = not inLog and data.quests[chainID].start.name or nil
 		story.reason = WorldReason(data, log, player, story, {
-			continues = continues == true,
-			giver = giver ~= "" and giver or nil,
+			continues = activeContinues == true,
+			giver = giver and giver ~= "" and giver or nil,
 		}) or begins
 	else
 		story.reason = WorldReason(data, log, player, story)

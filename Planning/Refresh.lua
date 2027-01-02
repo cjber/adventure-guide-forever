@@ -130,16 +130,19 @@ local function Retained(data, journey, prune, log, cap)
 		for _, id in ipairs(kept and kept.quests or NONE) do
 			chapterKept = chapterKept or id == chapterID
 		end
-		if step.chapter and not chapterKept then
+		if chapterID and step.chapter and not chapterKept then
 			chapterGone = true
 			if kept then
 				kept.chapter = nil -- a copy: its chapter's quest went
 			end
 		elseif kept and kept ~= step and step.chapter then
-			-- The chapter stays: its town keeps the story's reason, as the full build gives it. A hurry line is not that
-			-- reason, so the kept copy restores what the urgency line replaced.
+			-- The chapter stays: a pickup town keeps the story's reason, as the full build gives it; a log quest's
+			-- step keeps its own progress reason. A hurry line is not that reason, so the kept copy restores what the
+			-- urgency line replaced.
 			local own = step.hurryKept and step.hurryKept.reason or step.reason
-			kept.reason, kept.detail = own, #kept.quests == 1 and own or kept.detail
+			if own == ns.L.BEGINS_STORY or own == ns.L.CONTINUES_STORY then
+				kept.reason, kept.detail = own, #kept.quests == 1 and own or kept.detail
+			end
 		end
 		if kept then
 			local urgent = Urgency(log, kept)
@@ -162,9 +165,36 @@ local function Retained(data, journey, prune, log, cap)
 	end
 	local copy = Copy(journey)
 	copy.steps, copy.map = steps, steps[1].map
-	-- A chapter that went takes the card's chain with it, as the full build does.
+	-- A chapter that went takes the card's chain with it unless a surviving step on a zone story still holds a log
+	-- quest on a chain (such as a return hand-in after its objective finishes in combat).
 	if chapterGone then
-		copy.story, copy.reason, copy.subline = nil, nil, journey.count
+		local chain, target
+		if journey.kind == "story" and journey.zone then
+			for index, step in ipairs(steps) do
+				for _, id in ipairs(step.quests or NONE) do
+					if log[id] then
+						chain = Model.Story(data, id)
+						if chain then
+							target = index
+							break
+						end
+					end
+				end
+				if chain then
+					break
+				end
+			end
+		end
+		if chain and target then
+			local subline = chain.total and ns.L.CHAPTER_OF:format(chain.chapter, chain.total)
+				or ns.L.CHAPTER:format(chain.chapter)
+			local marked = Copy(steps[target]) --[[@as AGFStep]]
+			marked.chapter = subline
+			steps[target] = marked
+			copy.story, copy.subline, copy.reason = chain, subline, ns.L.CONTINUES_STORY
+		else
+			copy.story, copy.reason, copy.subline = nil, nil, journey.count
+		end
 	end
 	Summarise(copy --[[@as AGFJourney]])
 	return copy --[[@as AGFJourney]]

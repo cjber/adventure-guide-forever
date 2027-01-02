@@ -44,7 +44,9 @@ abandons quests.
     Give each card a reason and only known travel estimates.
 - **2.3 Chapters.** Continue lists zones, not stories. A chain is a card only once chosen (from a quest's next chapter
   or the search), or as a stranded character's dungeon preparation, where no zone card is left to follow. A chosen
-  chain is named by its known first quest, with its current chapter. Accepted quests stay on the chosen story; other
+  chain is named by its known first quest, with its current chapter. A zone story card tells the chapter of the first
+  step in its built route that is on a chain, whether in progress in the log or a pickup lead, keeping a log step's own
+  progress reason. Accepted quests stay on the chosen story; other
   destinations keep their zone cards. Show a total only for a proven chain. A quest tooltip may name its proven next chapter with its level.
 - **2.4 Search.** Share eligibility checks with the planner. Explain missing requirements; locked
   quests offer no destination. Every word of the query must appear in the title (case and Latin accents folded); the
