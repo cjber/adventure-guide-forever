@@ -3,9 +3,19 @@
   "producers": [
     {
       "source": "UI/Panel.lua",
-      "sha256": "142ca9e68032888ec8a4f9838f72427d2cfe8a6de32ccfd57b1c05b0bb4e5c34",
-      "review": "Read the full panel builders, refresh paths and callers in Overview, Widgets and GuideOutline. Explicit CreateFontString templates fix Tag, order tag, emptyText, unlistedText, queuedText, subtitle and fold-row fonts, with no later font override. Journey-card Travel inherits GameFontHighlightSmall from Panel.xml. SearchBoxTemplate inherits InputBoxInstructionsTemplate in pinned client Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml; Instructions uses GameFontDisableSmall, and its scripts change visibility/color/text, not fonts. SharedButtonSmallTemplate in Shared/Button/ThreeSliceButtonTemplate.xml supplies all three Stop button font states. Reset and Skipped buttons explicitly set normal and highlight fonts and have no disabling caller. Bound each confirmed button state. Excluded tooltips, menus, chat, search input, dynamic journey/step/provider titles and data/helper output not separately reviewed. Formatted bindings cover the locale format only, not substituted game data.",
+      "sha256": "6ce7a0ef093b6e674f366e7de4c6637e079a2add3cc4f41e458d9a472fdfb8f8",
+      "review": "Read the full panel builders, refresh paths and callers in Overview, Widgets and GuideOutline. Explicit CreateFontString templates fix Tag, order tag, emptyText, unlistedText, queuedText, subtitle and fold-row fonts, with no later font override. CreateJourneyCard fixes Chapter to GameFontHighlightSmall. Journey-card Travel inherits GameFontHighlightSmall from Panel.xml. SearchBoxTemplate inherits InputBoxInstructionsTemplate in pinned client Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml; Instructions uses GameFontDisableSmall, and its scripts change visibility/color/text, not fonts. SharedButtonSmallTemplate in Shared/Button/ThreeSliceButtonTemplate.xml supplies all three Stop button font states. Reset and Skipped buttons explicitly set normal and highlight fonts and have no disabling caller. Bound each confirmed button state. Excluded tooltips, menus, chat, search input, dynamic journey/step/provider titles and data/helper output not separately reviewed. Formatted bindings cover the locale format only, not substituted game data.",
       "bindings": [
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "RefreshCard card.Chapter",
+          "phrase": "CHAPTER"
+        },
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "RefreshCard card.Chapter",
+          "phrase": "CHAPTER_OF"
+        },
         {
           "font": "GameFontDisableSmall",
           "widget": "CreateRow row.Tag",
@@ -183,7 +193,7 @@
     },
     {
       "source": "UI/Overview.lua",
-      "sha256": "2547e590045ed1eba6407f31dd42be9d96d5d6160ccc3931b292a9e700332b87",
+      "sha256": "4fb13b6a206f1e34cc2965ae82e59d7e23092c157edd91697db4309f16711259",
       "review": "Read GROUPS/LABELS, HubLine, DropLine, CleanupLine, Progress, Stops, Levels and VisitWarning, their exports and Panel.lua consumers. LayoutGroup sends group.label to Game15Font_Shadow header.Name. Hub/drop/cleanup/warning formats reach card.Reason (GameFontHighlightSmall in both Panel.xml and CreateOverviewCard). Progress and Stops reach overview card.Foot (GameFontDisableSmall); Levels reaches card.Level (GameFontNormal). No consumer changes these fonts. Checklist text, arbitrary helper arguments, Counts output without a confirmed rendering caller, tooltip/menu-only phrases, dynamic game data and group notes sent to runtime-rebound tracker fonts are excluded.",
       "bindings": [
         {
@@ -300,7 +310,7 @@
     },
     {
       "source": "UI/Tracker.lua",
-      "sha256": "800c3c281d7a482379f3822a80df18d49b98caefc74d17092a5a294af9fd779b",
+      "sha256": "0332fab4affa0386e81662728d0d1eec03281ebaafc3c490c683053a03affa1d",
       "review": "Read module construction, LayoutContentsBase, GuideSection, Preview, TravelLines, StoryBeat and Refresh. The hidden-count notice and its HiddenString widget are removed (#865), so no addon-created font string remains to bind. Reviewed ForeverCore UI/TrackerSection.lua Create and pinned Blizzard_ObjectiveTrackerModule.xml, Block.xml, Shared.xml and AnimTemplates.xml: module header uses ObjectiveTrackerHeaderFont; anim block HeaderText and anim line Text inherit ObjectiveTrackerLineFont. Excluded those template text paths because Blizzard_ObjectiveTrackerManager.lua SetTextSize later calls SetFontObject on both FontObjects, so their final font is outside this review. The quest timer bar (#1078) is pinned Blizzard_ObjectiveTrackerShared.xml ObjectiveTrackerTimerBarTemplate through block:AddTimerBar; its Label inherits GameFontHighlightMedium and shows only SecondsToClock digits, so no addon font string is added. Also excluded tooltips, menus, chat, dynamic data, helper output and companion fonts.",
       "bindings": []
     },

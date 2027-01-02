@@ -215,8 +215,9 @@ do
 			remaining = math.min(2, #t.ns.Route().steps - index)
 		end
 	end
-	eq(#block.order, related + 1 + remaining, "related quests, reason and upcoming actions")
+	eq(#block.order, related + 2 + remaining, "related quests, reason, chapter and upcoming actions")
 	eq(block.lines[related + 1], current.reason, "reason follows quest identities")
+	eq(block.lines[related + 2], t.G.GRAY_FONT_COLOR:WrapTextInColorCode("Chapter 4 of 13: The Zhevra"))
 	clean(t)
 end
 -- A skipped giver removes its pickups from subsequent plans and completes the visit once none remain.

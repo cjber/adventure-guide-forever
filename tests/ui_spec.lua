@@ -1273,7 +1273,7 @@ for _, spf in ipairs({ false, "v1" }) do
 	h.Hover(ring)
 	-- With Shortest Path, step 1 adds its travel line; the stub answers 360 s. Step 1 is the Crossroads, where The
 	-- Zhevra opens its next chapter before the town's pickups. Harpy Raiders is one of five pickups.
-	local expected = { "title: 1. Visit The Crossroads: Pick up 5, turn in 1" }
+	local expected = { "title: 1. Visit The Crossroads: Pick up 5, turn in 1", "normal: Chapter 4 of 13" }
 	expected[#expected + 1] = spf and "highlight: About 6 min away" or nil
 	expected[#expected + 1] = "highlight: Opens the next chapter here"
 	expected[#expected + 1] = "normal: |cff009919Sergra Darkthorn|r"
@@ -1364,7 +1364,7 @@ for _, spf in ipairs({ false, "v1" }) do
 		chapter = pin.step.chapter and pin or chapter
 	end
 	h.Hover(chapter)
-	equal(h.tooltip[2], "normal: Chapter 1 of 8", label .. ": the story's ring tells its chapter")
+	equal(h.tooltip[2], "normal: Chapter 4 of 13", label .. ": the story's ring tells its chapter")
 	ns.Prefs().journey = nil
 	ns.Invalidate()
 	h.flush()
@@ -1752,19 +1752,19 @@ do
 	calls = h.spf.EstimateDetail
 	h.Hover(rows[1])
 	equal(h.spf.EstimateDetail, calls, "travel line: step 1's tooltip asks nothing")
-	-- Step 1 begins the town's work and opens the lead chain's next chapter, so the way comes before the chapter line.
-	same({ unpack(h.tooltip, 1, 3) }, {
+	-- Step 1 hands in the story's log quest, so its chapter line comes before the way.
+	same({ unpack(h.tooltip, 1, 4) }, {
 		"title: 1. " .. rows[1].step.title,
+		"normal: Chapter 4 of 13",
 		"highlight: " .. cases[4][3],
 		"highlight: Opens the next chapter here",
 	}, "travel line: step 1's tooltip")
 	h.spfLegs = cases[1][2]
 	h.Hover(rows[2])
 	equal(h.spf.EstimateDetail, calls + 1, "travel line: another row's tooltip asks once")
-	-- Step 2 is the lead chain's chapter, so its chapter line comes before the way.
-	same({ unpack(h.tooltip, 1, 3) }, {
+	-- Step 2 is not the card's chapter, so the way follows its title.
+	same({ unpack(h.tooltip, 1, 2) }, {
 		"title: 2. " .. rows[2].step.title,
-		"normal: Chapter 1 of 8",
 		"highlight: " .. cases[1][3],
 	}, "travel line: another row's tooltip")
 	clean(h, "travel line")
@@ -2427,6 +2427,7 @@ for _, spf in ipairs({ false, "v1" }) do
 	local h = Load(spf)
 	local steps = h.ns.Route().steps
 	local expected = { "1 to hand in, 5 to pick up", "Opens the next chapter here" }
+	expected[#expected + 1] = h.G.GRAY_FONT_COLOR:WrapTextInColorCode("Chapter 4 of 13: The Zhevra")
 	for _, giver in ipairs(steps[1].checklist) do
 		expected[#expected + 1] = h.ns.StepStyle.Checklist(steps[1], giver)
 	end
@@ -2528,10 +2529,11 @@ do
 	h.Hover(rows[1])
 	local lines, colors = h.tooltip, h.tooltipColors
 	equal(lines[1], "title: 1. Visit The Crossroads: Pick up 8, turn in 1", "hub tooltip: the numbered town")
-	equal(lines[2], "highlight: " .. step.reason, "hub tooltip: the reason")
-	equal(lines[3], "normal: |cff009919Sergra Darkthorn|r", "hub tooltip: the hand-in's NPC first")
-	equal(lines[4], "colored: |A:questturnin:14:14|a [13] The Zhevra", "hub tooltip: a hand-in has the turn-in mark")
-	equal(lines[6], "colored: |A:questnormal:14:14|a [13] Raptor Thieves", "hub tooltip: a pickup has its level")
+	equal(lines[2], "normal: Chapter 4 of 13", "hub tooltip: the chapter")
+	equal(lines[3], "highlight: " .. step.reason, "hub tooltip: the reason")
+	equal(lines[4], "normal: |cff009919Sergra Darkthorn|r", "hub tooltip: the hand-in's NPC first")
+	equal(lines[5], "colored: |A:questturnin:14:14|a [13] The Zhevra", "hub tooltip: a hand-in has the turn-in mark")
+	equal(lines[7], "colored: |A:questnormal:14:14|a [13] Raptor Thieves", "hub tooltip: a pickup has its level")
 	local quests, npcs = 0, 0
 	for index, line in ipairs(lines) do
 		if line:find("^colored: ") then
@@ -2541,7 +2543,7 @@ do
 			local expected = level and h.G.GetQuestDifficultyColor(level) or h.G.NORMAL_FONT_COLOR
 			same(colors[index], { expected.r, expected.g, expected.b }, "hub tooltip: line " .. index .. "'s colour")
 		end
-		npcs = npcs + (line:find("^normal: ") and 1 or 0)
+		npcs = npcs + (index > 2 and line:find("^normal: ") and 1 or 0)
 	end
 	equal(quests, 8, "hub tooltip: 8 quest lines")
 	equal(npcs, 7, "hub tooltip: one line per NPC shown")
@@ -2575,7 +2577,7 @@ do
 	ns.Data.quests[step.quests[1]].elite = true
 	h.Hover(rows[1])
 	equal(
-		h.tooltip[4],
+		h.tooltip[5],
 		"colored: |A:questturnin:14:14|a [13] The Zhevra |A:questlog-questtypeicon-group:12:12|a",
 		"hub tooltip: group"
 	)
@@ -2596,7 +2598,8 @@ do
 	local step = steps[1]
 	equal(step.title, "Visit The Crossroads: Pick up 5, turn in 1", "tracker, town: town and actions")
 	equal(step.detail, "1 to hand in, 5 to pick up", "tracker, town: the hand-in joins the pickups")
-	local expected = { step.detail, "Opens the next chapter here" }
+	local chapter = h.G.GRAY_FONT_COLOR:WrapTextInColorCode("Chapter 4 of 13: The Zhevra")
+	local expected = { step.detail, "Opens the next chapter here", chapter }
 	for _, giver in ipairs(step.checklist) do
 		expected[#expected + 1] = ns.StepStyle.Checklist(step, giver)
 	end
@@ -2606,7 +2609,7 @@ do
 
 	step.reason = step.detail
 	h.tracker:MarkDirty()
-	local detailed = { step.detail }
+	local detailed = { step.detail, chapter }
 	for _, giver in ipairs(step.checklist) do
 		detailed[#detailed + 1] = ns.StepStyle.Checklist(step, giver)
 	end
@@ -2917,13 +2920,23 @@ do
 	equal(ListBottom(guided), 4, "footer: once stopped the list runs to the bottom again")
 
 	-- F4: the chosen story shows its chapter track, one square per proven chapter, and never a later chapter's title.
-	local story = route.journeys[1]
-	h.ns.Prefs().journey = story.key
-	h.ns.Invalidate()
-	h.flush()
+	-- Drop the started Barrens log quest so the fixture leads with the unstarted 8-chapter chain (TRACK_MAX = 8).
+	local track = harness.load({
+		planned = true,
+		panelHeight = 1200,
+		db = { autoStart = false },
+		charDB = { journey = "zone:1413" },
+		completed = {},
+		log = {
+			{ id = AWAY, title = "Hidden Enemies", level = 15, complete = true, map = 1454, x = 0.4947, y = 0.5059 },
+		},
+	})
+	track.ns.OpenPanel()
+	track.flush()
+	local story = track.ns.Route().journeys[1]
 	local chain, squares, texts = story.story, {}, {}
 	equal(chain and chain.total, 8, "story: the fixture's chain is proven at 8")
-	for _, entry in ipairs(h.ns.DumpLayout(h.G.AdventureGuideForeverPanel, h.Describe)) do
+	for _, entry in ipairs(track.ns.DumpLayout(track.G.AdventureGuideForeverPanel, track.Describe)) do
 		if entry.atlas and entry.atlas:match("^ui%-journeys%-delve%-level%-square") then
 			squares[#squares + 1] = entry.atlas
 		end
@@ -2933,17 +2946,18 @@ do
 	equal(squares[1], "ui-journeys-delve-level-square-grey", "story: chapter 1 is still to do")
 	local rendered, later = table.concat(texts, "\n"), 0
 	for index = chain.chapter + 1, #chain.members do
-		later = later + (rendered:find(h.ns.Data.quests[chain.members[index]].title, 1, true) and 1 or 0)
+		later = later + (rendered:find(track.ns.Data.quests[chain.members[index]].title, 1, true) and 1 or 0)
 	end
 	equal(later, 0, "story: no later chapter's title is drawn")
-	h.ns.Prefs().journey = "carry"
-	h.ns.Invalidate()
-	h.flush()
+	track.ns.Prefs().journey = "carry"
+	track.ns.Invalidate()
+	track.flush()
 	local after = 0
-	for _, entry in ipairs(h.ns.DumpLayout(h.G.AdventureGuideForeverPanel, h.Describe)) do
+	for _, entry in ipairs(track.ns.DumpLayout(track.G.AdventureGuideForeverPanel, track.Describe)) do
 		after = after + ((entry.atlas or ""):match("^ui%-journeys%-delve") and 1 or 0)
 	end
 	equal(after, 0, "story: no track under another card")
+	clean(track, "story track")
 
 	-- F5: a search of 3 characters or more puts quests in place of the cards; a locked one says why, and Go waits.
 	local search = h.Find(function(frame)
@@ -3409,6 +3423,9 @@ for _, spf in ipairs({ false, "v1" }) do
 		local journey = card.journey
 		h.Hover(card)
 		local expected = { "title: " .. journey.title, "normal: " .. journey.subline }
+		if journey.chapter then
+			expected[#expected + 1] = "normal: " .. journey.chapter
+		end
 		if journey.reason then
 			expected[#expected + 1] = "highlight: " .. journey.reason
 		end

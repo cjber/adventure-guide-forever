@@ -346,6 +346,7 @@ end
 ---@field IconFrame AGFJourneyCardIcon
 ---@field Title FontString
 ---@field Subline FontString
+---@field Chapter FontString
 ---@field Reason FontString
 ---@field Group Texture
 ---@field Travel FontString
@@ -457,6 +458,11 @@ local function CreateJourneyCard()
 	card:SetScript("OnClick", CardClick)
 	card:HookScript("OnEnter", CardTooltip)
 	card:HookScript("OnLeave", GameTooltip_Hide)
+	card.Chapter = card:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+	card.Chapter:SetPoint("TOPLEFT", card.Reason, "BOTTOMLEFT", 0, -2)
+	card.Chapter:SetSize(CARD_TEXT, 14)
+	card.Chapter:SetJustifyH("LEFT")
+	card.Chapter:SetWordWrap(false)
 	card.Caps = {}
 	for _, cap in ipairs(ROW_CAPS) do
 		local texture = card:CreateTexture(nil, "OVERLAY")
@@ -695,8 +701,10 @@ local function RefreshCard(card, journey, state)
 	if compact then
 		card.Title:SetPoint("LEFT", card.IconFrame, "RIGHT", 6, 0)
 	else
-		card.Title:SetPoint("TOPLEFT", card.IconFrame, "TOPRIGHT", 6, 4)
+		card.Title:SetPoint("TOPLEFT", card.IconFrame, "TOPRIGHT", 6, journey.chapter and 10 or 4)
 	end
+	card.Chapter:SetShown(chosen and journey.chapter ~= nil)
+	card.Chapter:SetText(journey.chapter or "")
 	card.Subline:SetShown(not compact)
 	card.Reason:SetShown(not compact)
 	card.Subline:SetText(journey.subline)
@@ -750,7 +758,7 @@ local function RefreshCard(card, journey, state)
 end
 
 -- The story's squares under its card, from `top` down, when the data proves the chain's length and it is 8 or fewer;
--- otherwise the card's "Chapter N" says all there is. Squares only: the card's subline already names the chapter.
+-- otherwise the card's "Chapter N" says all there is. Squares only: the card already names the chapter.
 ---@param journey AGFJourney
 ---@param top number
 ---@return number top below the track

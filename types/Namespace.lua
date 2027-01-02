@@ -413,6 +413,7 @@
 ---@field level? integer a battleground journey: the level it opens at
 ---@field key string stable identity for prefs.journey: "carry", "zone:<uiMapID>" (a zone's story or next-zone card alike), "dungeon:<Map.ID>", "calling", "chain:<questID>" (a way into an instance, by its chain's first quest) or "battleground:<BattlemasterList ID>"
 ---@field title string e.g. "Quests in your log" or "Westfall story"
+---@field chapter? string additional chapter line for a quest in the log
 ---@field subline string e.g. "3 ready to hand in, 1 in progress"
 ---@field reason? string why this journey, when there is an honest answer
 ---@field map integer where its first step is: choosing the card turns the world map there

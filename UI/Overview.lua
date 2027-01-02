@@ -773,6 +773,9 @@ local function CardTooltip(card)
 	GameTooltip:SetOwner(card, "ANCHOR_RIGHT")
 	GameTooltip_SetTitle(GameTooltip, journey.title)
 	GameTooltip_AddNormalLine(GameTooltip, journey.subline)
+	if journey.chapter then
+		GameTooltip_AddNormalLine(GameTooltip, journey.chapter)
+	end
 	if journey.reason then
 		GameTooltip_AddHighlightLine(GameTooltip, journey.reason)
 	end

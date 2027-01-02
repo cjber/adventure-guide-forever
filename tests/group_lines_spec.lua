@@ -111,7 +111,7 @@ do
 	equal(lines[3], "normal: " .. L.GROUP_NEED_SIZE:format(3), "tooltip: then the size line")
 end
 
--- The tracker's step block, guided or not: the notes follow the reason, before what comes next.
+-- The tracker's step block, guided or not: the notes follow the reason and chapter, before what comes next.
 ns.Guidance.CurrentStep = function()
 	return shared
 end
@@ -127,8 +127,13 @@ for _, guiding in ipairs({ false, true }) do
 		reasonAt = reasonAt or (line == shared.reason and index) or nil
 	end
 	assert(reasonAt, label .. ": the reason is shown\n" .. table.concat(block.lines, "\n"))
-	equal(block.lines[reasonAt + 1], L.GROUP_NEED_ELITE, label .. ": the elite line after the reason")
-	equal(block.lines[reasonAt + 2], L.GROUP_NEED_SIZE:format(3), label .. ": the size line after it")
+	equal(
+		block.lines[reasonAt + 1],
+		h.G.GRAY_FONT_COLOR:WrapTextInColorCode("Chapter 4 of 13: The Zhevra"),
+		label .. ": chapter"
+	)
+	equal(block.lines[reasonAt + 2], L.GROUP_NEED_ELITE, label .. ": the elite line after the chapter")
+	equal(block.lines[reasonAt + 3], L.GROUP_NEED_SIZE:format(3), label .. ": the size line after it")
 end
 
 -- A RestedXP guide step says it too, after its checklist.

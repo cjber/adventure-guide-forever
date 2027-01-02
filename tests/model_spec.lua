@@ -1331,6 +1331,116 @@ card = Model.Plan(sequel, player, { [1] = true }, {}, prefs()).journeys[1]
 equal(card.reason, "A chain begins with Quest giver", "story card: a chapter 1 after another quest begins")
 equal(card.steps[1].detail, "Begins a new story", "story card: and its row says it begins too")
 
+-- #1196: an in-progress story quest sets the chapter on the card and step without overwriting its progress reason, and
+-- the combat refresh preserves both when a sibling quest finishes or when the objective finishes into its return step.
+do
+	local darkshore = {
+		quests = {
+			[1] = quest(0.3, 0.4),
+			[2] = quest(0.3, 0.4),
+			[3] = quest(0.3, 0.4),
+			[9] = quest(0.3, 0.4),
+		},
+		zones = data.zones,
+		maps = { [1] = { name = "Zone", continent = 0, cx = 0, cy = 0, sx = 1000, sy = 1000 } },
+		continents = { [0] = { x = 0, y = 0 } },
+		hubs = { ["1:442"] = { name = "Auberdine" } },
+	}
+	darkshore.quests[1].next, darkshore.quests[2].pre, darkshore.quests[2].next, darkshore.quests[3].pre =
+		2, { 1 }, 3, { 2 }
+	for _, id in ipairs({ 3, 9 }) do
+		darkshore.quests[id].need = { [0] = 1 }
+		darkshore.quests[id].kinds = { [0] = "monster" }
+		darkshore.quests[id].obj = { { 0, 500, 500, 20, 1 } }
+		darkshore.quests[id].finish = { map = 1, x = 0.3, y = 0.4, name = "Tharnariun", hub = "1:442" }
+	end
+	local done = { [1] = true, [2] = true }
+	local activeLog = {
+		[3] = {
+			id = 3,
+			title = "Tharnariun's Hope",
+			level = 18,
+			complete = false,
+			objectives = { { type = "monster", done = false, have = 0, need = 1, text = "Den Mother slain: 0/1" } },
+		},
+		[9] = {
+			id = 9,
+			title = "Side Quest",
+			level = 18,
+			complete = false,
+			objectives = { { type = "monster", done = false, have = 0, need = 1, text = "Wolf slain: 0/1" } },
+		},
+	}
+	local plan = Model.Plan(darkshore, player, done, activeLog, prefs())
+	local storyCard = plan.journeys[1]
+	equal(storyCard.story and storyCard.story.chapter, 3, "in-progress story: card carries chapter 3")
+	equal(storyCard.story and storyCard.story.total, 3, "in-progress story: card carries total 3")
+	equal(storyCard.chapter, "Chapter 3 of 3", "in-progress story: card chapter")
+	equal(storyCard.subline, "2 in progress", "in-progress story: card counts")
+	equal(storyCard.reason, nil, "in-progress story: card reason")
+	equal(storyCard.steps[1].chapter, "Chapter 3 of 3", "in-progress story: step chapter")
+	equal(storyCard.steps[1].reason, "2 quests here", "in-progress story: step keeps shared progress reason")
+	-- In combat, finishing the sibling quest updates the step's own reason without dropping its chapter.
+	local oneLeft = {
+		[3] = activeLog[3],
+		[9] = { id = 9, title = "Side Quest", level = 18, complete = true },
+	}
+	local afterSibling = Model.Refresh(darkshore, player, done, oneLeft, prefs(), plan).journeys[1]
+	equal(afterSibling.story and afterSibling.story.chapter, 3, "in-progress story, combat: chapter stays")
+	equal(afterSibling.steps[1].chapter, "Chapter 3 of 3", "in-progress story, combat: step chapter stays")
+	equal(afterSibling.steps[1].reason, "quests in progress", "in-progress story, combat: step reason updates")
+	equal(afterSibling.steps[1].detail, "quests in progress", "in-progress story, combat: step detail updates")
+	-- In combat, finishing the story objective hands the chapter to its surviving return step.
+	local ready = {
+		[3] = { id = 3, title = "Tharnariun's Hope", level = 18, complete = true },
+		[9] = oneLeft[9],
+	}
+	local afterFinish = Model.Refresh(darkshore, player, done, ready, prefs(), plan).journeys[1]
+	equal(afterFinish.story and afterFinish.story.chapter, 3, "in-progress story, combat finish: card keeps chapter")
+	equal(afterFinish.subline, storyCard.subline, "in-progress story, combat finish: card keeps subline")
+	equal(afterFinish.reason, storyCard.reason, "in-progress story, combat finish: card keeps reason")
+	equal(afterFinish.steps[1].chapter, "Chapter 3 of 3", "in-progress story, combat finish: return step gets chapter")
+	equal(afterFinish.steps[1].reason, "2 to hand in", "in-progress story, combat finish: return step keeps its reason")
+	-- Abandoning the story quest in combat drops the chapter from the card.
+	local dropped = { [9] = oneLeft[9] }
+	local afterDrop = Model.Refresh(darkshore, player, done, dropped, prefs(), plan).journeys[1]
+	equal(afterDrop.story, nil, "in-progress story, combat drop: card clears story")
+	equal(afterDrop.chapter, nil, "in-progress story, combat drop: card clears chapter")
+	equal(afterDrop.reason, storyCard.reason, "in-progress story, combat drop: card keeps reason")
+	equal(afterDrop.subline, storyCard.subline, "in-progress story, combat drop: card keeps count")
+	-- A chosen chain:<head> card marks its drawn in-progress step without overwriting its progress reason, and
+	-- keeps the chapter on the surviving return hand-in when the objective finishes in combat.
+	local chainPrefs = prefs()
+	chainPrefs.journey = "chain:1"
+	local chainLog = { [3] = activeLog[3] }
+	local chainPlan = Model.Plan(darkshore, player, done, chainLog, chainPrefs)
+	local function FindCard(built, key)
+		for _, journey in ipairs(built.journeys) do
+			if journey.key == key then
+				return journey
+			end
+		end
+	end
+	local chainCard = FindCard(chainPlan, "chain:1")
+	equal(chainCard ~= nil and chainCard.story and chainCard.story.chapter, 3, "chosen chain: card carries chapter 3")
+	equal(chainCard and chainCard.chapter, "Chapter 3 of 3", "chosen chain: card chapter")
+	equal(chainCard.reason, nil, "chosen chain: card reason")
+	equal(chainCard and chainCard.steps[1].chapter, "Chapter 3 of 3", "chosen chain: drawn step carries chapter")
+	equal(chainCard and chainCard.steps[1].reason, "quests in progress", "chosen chain: step keeps progress reason")
+	equal(chainCard and chainCard.steps[1].detail, "quests in progress", "chosen chain: step keeps progress detail")
+	local chainDone = { [3] = { id = 3, title = "Tharnariun's Hope", level = 18, complete = true } }
+	local chainAfter = FindCard(Model.Refresh(darkshore, player, done, chainDone, chainPrefs, chainPlan), "chain:1")
+	equal(chainAfter ~= nil and chainAfter.story and chainAfter.story.chapter, 3, "chosen chain, combat: keeps chapter")
+	equal(chainAfter and chainAfter.chapter, "Chapter 3 of 3", "chosen chain, combat: keeps card chapter")
+	equal(chainAfter.reason, nil, "chosen chain, combat: keeps reason")
+	equal(
+		chainAfter and chainAfter.steps[1].chapter,
+		"Chapter 3 of 3",
+		"chosen chain, combat: return step gets chapter"
+	)
+	equal(chainAfter and chainAfter.steps[1].reason, "once it's done", "chosen chain, combat: return keeps reason")
+end
+
 -- Towns: one stop per hub merges its pickups and the hand-ins whose live waypoint agrees with the
 -- data's finish, titled by the town's flight master; a waypoint elsewhere stays a turn-in of its own. The log's quests
 -- here are handed in on the story's zone, so its card holds them: there is no carry card.

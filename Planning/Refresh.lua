@@ -130,16 +130,19 @@ local function Retained(data, journey, prune, log, cap)
 		for _, id in ipairs(kept and kept.quests or NONE) do
 			chapterKept = chapterKept or id == chapterID
 		end
-		if step.chapter and not chapterKept then
+		if chapterID and step.chapter and not chapterKept then
 			chapterGone = true
 			if kept then
 				kept.chapter = nil -- a copy: its chapter's quest went
 			end
 		elseif kept and kept ~= step and step.chapter then
-			-- The chapter stays: its town keeps the story's reason, as the full build gives it. A hurry line is not that
-			-- reason, so the kept copy restores what the urgency line replaced.
+			-- The chapter stays: a pickup town keeps the story's reason, as the full build gives it; a log quest's
+			-- step keeps its own progress reason. A hurry line is not that reason, so the kept copy restores what the
+			-- urgency line replaced.
 			local own = step.hurryKept and step.hurryKept.reason or step.reason
-			kept.reason, kept.detail = own, #kept.quests == 1 and own or kept.detail
+			if own == ns.L.BEGINS_STORY or own == ns.L.CONTINUES_STORY then
+				kept.reason, kept.detail = own, #kept.quests == 1 and own or kept.detail
+			end
 		end
 		if kept then
 			local urgent = Urgency(log, kept)
@@ -162,9 +165,31 @@ local function Retained(data, journey, prune, log, cap)
 	end
 	local copy = Copy(journey)
 	copy.steps, copy.map = steps, steps[1].map
-	-- A chapter that went takes the card's chain with it, as the full build does.
+	-- A chapter that went takes the card's chain with it unless another surviving step still holds its quest
+	-- (such as a return hand-in after its objective finishes in combat).
 	if chapterGone then
-		copy.story, copy.reason, copy.subline = nil, nil, journey.count
+		local target
+		-- An abandoned quest's lap return can outlive it until the full build, so only a quest in the log keeps it.
+		for index, step in ipairs(log[chapterID] and steps or NONE) do
+			for _, id in ipairs(step.quests or NONE) do
+				if id == chapterID then
+					target = index
+					break
+				end
+			end
+			if target then
+				break
+			end
+		end
+		if target then
+			local marked = Copy(steps[target]) --[[@as AGFStep]]
+			marked.chapter = journey.chapter or journey.subline
+			steps[target] = marked
+		elseif journey.chapter then
+			copy.story, copy.chapter = nil, nil
+		else
+			copy.story, copy.reason, copy.subline = nil, nil, journey.count
+		end
 	end
 	Summarise(copy --[[@as AGFJourney]])
 	return copy --[[@as AGFJourney]]
