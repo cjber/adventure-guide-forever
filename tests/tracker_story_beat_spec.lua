@@ -1,6 +1,5 @@
 -- Run from the repository root: luajit tests/tracker_story_beat_spec.lua
--- The tracker names the chosen story's chapter under the section heading (#394, #395): one muted line, before the
--- current step, that follows the chapter as it advances.
+-- The tracker names the chosen story's chapter above the step for pickups and inside it for accepted quests.
 local harness = dofile("tests/harness.lua")
 local checks = 0
 local function check(value, label)
@@ -25,7 +24,7 @@ local function Darkshore(extra)
 	extra.spf = extra.spf or "v1"
 	extra.db = extra.db or { autoStart = false }
 	extra.player = extra.player
-		or { level = 17, faction = "Alliance", race = "NightElf", classID = 4, map = 1439, x = 0.51, y = 0.38 }
+		or { level = 16, faction = "Alliance", race = "NightElf", classID = 4, map = 1439, x = 0.51, y = 0.38 }
 	extra.charDB = extra.charDB or { journey = "zone:1439" }
 	return harness.load(extra)
 end
@@ -88,16 +87,28 @@ do
 	local journey = Shown(ns)
 	local before = journey.story
 	check(before ~= nil and before.chapter == 4 and before.total == 13, "the ready hand-in on step 1 leads the card")
-	check(journey.subline == "Chapter 4 of 13", "the card subline tells the log quest's chapter")
-	check(journey.reason == ns.L.CONTINUES_STORY, "a log quest continues the story")
+	check(journey.chapter == "Chapter 4 of 13", "the card tells the log quest's chapter")
+	check(journey.subline == journey.count, "the hand-in keeps the counts")
 	local step = ns.Route().steps[1]
 	check(step.chapter == "Chapter 4 of 13", "the step carries the same chapter")
 	check(step.reason == ns.L.OPENS_CHAPTER_HERE, "the hand-in step keeps its own reason")
-	check(Beat(h):find(Expected(ns, before), 1, true) ~= nil, "the tracker matches the log quest's chapter")
+	check(Beat(h) == nil, "no separate beat for a hand-in")
+	check(table.concat(h.tracker.liveBlocks[step.key].lines):find(Expected(ns, before), 1, true), "hand-in chapter")
+	ns.OpenPanel()
+	h.flush()
+	local card = h.Find(function(frame)
+		return frame.IconFrame and frame.state == "chosen"
+	end)[1]
+	check(card.Chapter:IsShown() and card.Chapter:GetText() == journey.chapter, "chosen card adds its chapter")
+	check(select(2, card.Chapter:GetPoint()) == card.Reason, "chapter follows the reason")
+	check(select(5, card.Title:GetPoint()) == 10, "title moves up for three lines")
 	local turnedIn = before.members[before.chapter]
 	table.remove(h.log, 1)
 	h.fire("QUEST_TURNED_IN", turnedIn)
 	h.flush()
+	check(card.journey == Shown(ns) and card.state == "chosen", "the same frame shows the pickup")
+	check(not card.Chapter:IsShown() and card.Subline:IsShown() and card.Reason:IsShown(), "back to two lines")
+	check(select(5, card.Title:GetPoint()) == 4, "title returns to its normal position")
 	local after = Shown(ns).story
 	check(after.chapter == before.chapter + 1, "the turn-in advances the chapter")
 	local beat = Beat(h)
@@ -128,20 +139,38 @@ do
 	local journey = Shown(ns)
 	local story = journey and journey.story
 	check(story ~= nil and story.chapter == 3 and story.total == 3, "in-progress step: card carries Chapter 3 of 3")
-	check(journey.subline == "Chapter 3 of 3", "in-progress step: card subline tells Chapter 3 of 3")
-	check(journey.reason == ns.L.CONTINUES_STORY, "in-progress step: card says the story continues")
+	check(journey.chapter == "Chapter 3 of 3", "in-progress step: card chapter")
+	check(journey.subline == "1 in progress, 17 quests near your level", "in-progress step: counts")
 	local step = ns.Route().steps[1]
 	check(step.quests[1] == 2139, "in-progress step: Tharnariun's Hope is step 1")
 	check(step.chapter == "Chapter 3 of 3", "in-progress step: step.chapter agrees with the card")
 	check(step.reason == ns.L.QUESTS_IN_PROGRESS, "in-progress step: step keeps its progress reason")
 	check(step.detail == ns.L.QUESTS_IN_PROGRESS, "in-progress step: step keeps its progress detail")
-	local beat = Beat(h)
-	check(beat ~= nil and beat:find(Expected(ns, story), 1, true) ~= nil, "in-progress step: tracker matches")
-	check(beat:find("Chapter 3 of 3: Tharnariun's Hope", 1, true) ~= nil, "in-progress step: tracker names the quest")
+	local function CheckBlock()
+		check(Beat(h) == nil and h.tracker.layoutOrder[1] == step.key, "current step comes first")
+		local lines = h.tracker.liveBlocks[step.key].lines
+		check(lines[1]:find("Tharnariun's Hope", 1, true), "quest is first")
+		local chapter = h.G.GRAY_FONT_COLOR:WrapTextInColorCode(Expected(ns, story))
+		local text = table.concat(lines, "\n")
+		local at, preview = text:find(chapter, 1, true), text:find("Next:", 1, true)
+		check(at and at > #lines[1] and preview and at < preview, "muted chapter between quest and preview")
+	end
+	CheckBlock()
 	local value, label = ns.Overview.Progress(journey)
 	check(math.abs(value - 2 / 3) < 0.001 and label == "2 of 3 done", "in-progress step: overview progress agrees")
 	ns.OpenPanel()
 	h.flush()
+	local card = h.Find(function(frame)
+		return frame.IconFrame and frame.state == "chosen"
+	end)[1]
+	check(card.Subline:GetText() == journey.subline, "chosen card keeps counts")
+	check(card.Reason:GetText() == "Tharnariun's Hope and 9 more stops", "chosen card keeps hub")
+	h.Hover(card)
+	check(h.tooltip[2] == "normal: " .. journey.subline and h.tooltip[3] == "normal: Chapter 3 of 3", "tooltip")
+	h.tracker:OnBlockHeaderClick(h.tracker.liveBlocks[step.key], "LeftButton")
+	h.flush()
+	check(ns.Integrations.Guiding(), "Shortest Path is guiding")
+	CheckBlock()
 	local squares = {}
 	for _, entry in ipairs(ns.DumpLayout(h.G.AdventureGuideForeverPanel, h.Describe)) do
 		if entry.atlas and entry.atlas:match("^ui%-journeys%-delve%-level%-square") then

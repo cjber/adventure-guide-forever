@@ -2427,6 +2427,7 @@ for _, spf in ipairs({ false, "v1" }) do
 	local h = Load(spf)
 	local steps = h.ns.Route().steps
 	local expected = { "1 to hand in, 5 to pick up", "Opens the next chapter here" }
+	expected[#expected + 1] = h.G.GRAY_FONT_COLOR:WrapTextInColorCode("Chapter 4 of 13: The Zhevra")
 	for _, giver in ipairs(steps[1].checklist) do
 		expected[#expected + 1] = h.ns.StepStyle.Checklist(steps[1], giver)
 	end
@@ -2542,10 +2543,10 @@ do
 			local expected = level and h.G.GetQuestDifficultyColor(level) or h.G.NORMAL_FONT_COLOR
 			same(colors[index], { expected.r, expected.g, expected.b }, "hub tooltip: line " .. index .. "'s colour")
 		end
-		npcs = npcs + (line:find("^normal: ") and 1 or 0)
+		npcs = npcs + (index > 2 and line:find("^normal: ") and 1 or 0)
 	end
 	equal(quests, 8, "hub tooltip: 8 quest lines")
-	equal(npcs, 8, "hub tooltip: one line per NPC shown, after the chapter")
+	equal(npcs, 7, "hub tooltip: one line per NPC shown")
 	equal(lines[#lines - 1], "highlight: And 1 more", "hub tooltip: the rest counted")
 	equal(lines[#lines], "instruction: " .. ns.L.ORDER_DRAG, "hub tooltip: then how to reorder")
 	local over
@@ -2597,7 +2598,8 @@ do
 	local step = steps[1]
 	equal(step.title, "Visit The Crossroads: Pick up 5, turn in 1", "tracker, town: town and actions")
 	equal(step.detail, "1 to hand in, 5 to pick up", "tracker, town: the hand-in joins the pickups")
-	local expected = { step.detail, "Opens the next chapter here" }
+	local chapter = h.G.GRAY_FONT_COLOR:WrapTextInColorCode("Chapter 4 of 13: The Zhevra")
+	local expected = { step.detail, "Opens the next chapter here", chapter }
 	for _, giver in ipairs(step.checklist) do
 		expected[#expected + 1] = ns.StepStyle.Checklist(step, giver)
 	end
@@ -2607,7 +2609,7 @@ do
 
 	step.reason = step.detail
 	h.tracker:MarkDirty()
-	local detailed = { step.detail }
+	local detailed = { step.detail, chapter }
 	for _, giver in ipairs(step.checklist) do
 		detailed[#detailed + 1] = ns.StepStyle.Checklist(step, giver)
 	end
@@ -3421,6 +3423,9 @@ for _, spf in ipairs({ false, "v1" }) do
 		local journey = card.journey
 		h.Hover(card)
 		local expected = { "title: " .. journey.title, "normal: " .. journey.subline }
+		if journey.chapter then
+			expected[#expected + 1] = "normal: " .. journey.chapter
+		end
 		if journey.reason then
 			expected[#expected + 1] = "highlight: " .. journey.reason
 		end

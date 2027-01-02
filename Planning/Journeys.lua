@@ -1307,31 +1307,27 @@ local function WorldReason(data, log, player, journey, chain)
 	end
 end
 
--- A card with a chain tells its chapter in place of its count, and the step that takes the chain up says so on the
--- map (docs/design.md §2.3). Only a step that offers the chapter's quest as a pickup takes the chapter reason; a step
--- for a quest already in the log keeps its own progress reason and detail.
--- Returns the chapter row's reason: the chain begins or continues.
+-- Only a pickup replaces the counts and supplies a reason. A log chapter adds a line to the card and step.
 ---@param journey AGFJourney
 ---@param chain AGFStory
 ---@param lead AGFStep
 ---@param continues? boolean
----@return string
+---@return string?
 local function Chapter(journey, chain, lead, continues)
 	local L = ns.L
-	local begins = continues and L.CONTINUES_STORY or L.BEGINS_STORY
-	journey.story = chain
-	journey.subline = chain.total and L.CHAPTER_OF:format(chain.chapter, chain.total) or L.CHAPTER:format(chain.chapter)
-	lead.chapter = journey.subline
-	local chapterID, pickup = chain.members[chain.chapter], false
+	local chapter = chain.total and L.CHAPTER_OF:format(chain.chapter, chain.total) or L.CHAPTER:format(chain.chapter)
+	journey.story, lead.chapter = chain, chapter
 	for _, id in ipairs(Model.Pickups(lead)) do
-		pickup = pickup or id == chapterID
+		if id == chain.members[chain.chapter] then
+			local begins = continues and L.CONTINUES_STORY or L.BEGINS_STORY
+			journey.subline, lead.reason = chapter, begins
+			-- A lone quest's detail is its reason.
+			lead.detail = #lead.quests == 1 and begins or lead.detail
+			return begins
+		end
 	end
-	if pickup then
-		lead.reason = begins
-		-- A lone quest's detail is its reason, so the row never says the chain continues under a card that begins it.
-		lead.detail = #lead.quests == 1 and begins or lead.detail
-	end
-	return begins
+	journey.chapter = chapter
+	return nil
 end
 
 -- The chapter of the first step in a zone story's built route that is on a chain: either a quest in the log on a chain
@@ -1396,8 +1392,8 @@ local function StoryJourney(data, player, completed, log, ready, eligible, zone,
 	story.title = L.JOURNEY_STORY:format(ZoneName(data, zone, mapName))
 	---@cast story AGFJourney
 	local active, step, activeContinues = StoryStep(data, log, story.steps, chain, chainID, lead, continues)
-	if active and step then
-		local begins = Chapter(story, active, step, activeContinues)
+	local begins = active and step and Chapter(story, active, step, activeContinues)
+	if begins and active then
 		local start = data.quests[active.members[active.chapter]].start
 		local giver = start and start.name
 		story.reason = WorldReason(data, log, player, story, {
@@ -1494,7 +1490,7 @@ local function WayIn(data, into, chain, step, continues, instanceName)
 	end
 	target = target or step
 	if target then
-		into.reason = Chapter(into, chain, target, continues)
+		into.reason = Chapter(into, chain, target, continues) or into.reason
 	end
 	return into
 end

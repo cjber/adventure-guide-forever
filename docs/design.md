@@ -45,9 +45,9 @@ abandons quests.
 - **2.3 Chapters.** Continue lists zones, not stories. A chain is a card only once chosen (from a quest's next chapter
   or the search), or as a stranded character's dungeon preparation, where no zone card is left to follow. A chosen
   chain is named by its known first quest, with its current chapter. A zone story card tells the chapter of the first
-  step in its built route that is on a chain, whether in progress in the log or a pickup lead, keeping a log step's own
-  progress reason. Accepted quests stay on the chosen story; other
-  destinations keep their zone cards. Show a total only for a proven chain. A quest tooltip may name its proven next chapter with its level.
+  step on a chain. A chapter already in the log appears below the chosen card's counts and reason or first stop.
+  Accepted quests stay on the chosen story; other destinations keep their zone cards. Show a total only for a proven
+  chain. A quest tooltip may name its proven next chapter with its level.
 - **2.4 Search.** Share eligibility checks with the planner. Explain missing requirements; locked
   quests offer no destination. Every word of the query must appear in the title (case and Latin accents folded); the
   best match comes first (the whole title, the title's start, the start of its words, anywhere), then a quest open
@@ -58,6 +58,7 @@ abandons quests.
   Show the first card's current action before a journey is chosen unless the player has pressed Stop.
   After Stop, hide the adventure section until the player chooses a journey again.
   Show the current action and up to two upcoming actions with native action icons beside quests.
+  Pickup chapters sit above the step, while log chapters follow its quest lines before the preview.
   Upcoming actions are muted and follow the resolved current stop. Leave the stock quest order alone.
   Quest tracking is opt-in; a step's quest opens on the map only outside combat.
   Shared objective stops use a combined heading and show each quest's live objective progress beneath it.

@@ -1,5 +1,5 @@
 # human19_redridge_full: level 19, side 1, at 1433 0.1580,0.5660
-card | zone:1433 | Redridge Mountains story | Chapter 2 of 2 | Continues a story you started | map 1433
+card | zone:1433 | Redridge Mountains story | 1 ready to hand in, 7 in progress, 1 of them on later laps, 2 quests near your level | - | map 1433
   drop | 116
   step 1 | area:3741:4 | Complete objectives · Hilary's Necklace | 1433 0.2080,0.5410 | quests in progress | 88 yd | 3741/4
   step 2 | area:92:4 | Complete 2 objectives · Redridge Mountains | 1433 0.2390,0.7330 | 2 quests here | 245 yd | 92/4 246/1

@@ -2599,7 +2599,7 @@
           "relativePoint": "TOPRIGHT",
           "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Button[12].IconFrame",
           "x": 6.00,
-          "y": 4.00
+          "y": 10.00
         }
       ],
       "font": "GameFontNormalMed2",
@@ -2639,7 +2639,7 @@
         212.00,
         14.00
       ],
-      "text": "Chapter 4 of 13",
+      "text": "1 ready to hand in, 24 quests near your level",
       "type": "FontString",
       "wordWrap": false
     },
@@ -2683,7 +2683,29 @@
         212.00,
         14.00
       ],
-      "text": "Continues a story you started",
+      "text": "The Crossroads needs hands",
+      "type": "FontString",
+      "wordWrap": false
+    },
+    {
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "relativePoint": "BOTTOMLEFT",
+          "relativeTo": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Button[12].Reason",
+          "x": 0.00,
+          "y": -2.00
+        }
+      ],
+      "font": "GameFontHighlightSmall",
+      "justifyH": "LEFT",
+      "layer": "ARTWORK",
+      "path": "AdventureGuideForeverPanel.Frame[1].Frame[2].ScrollFrame[1].scrollChild.Frame[1].Frame[2].Button[12].Chapter",
+      "size": [
+        212.00,
+        14.00
+      ],
+      "text": "Chapter 4 of 13",
       "type": "FontString",
       "wordWrap": false
     },

@@ -463,9 +463,9 @@ end
 
 -- The chosen story's chapter, "Chapter 3 of 7: <the chapter's quest>" (#394, #395): the chain's place and the title
 -- of the quest it is on. Only a story has one, and a chapter whose quest the data cannot name says nothing.
+---@param journey AGFJourney?
 ---@return string?
-local function StoryBeat()
-	local journey = ns.CurrentJourney()
+local function StoryBeat(journey)
 	local story = journey and journey.story
 	if not story then
 		return nil
@@ -557,8 +557,10 @@ function ModuleMixin:LayoutContentsBase()
 		end
 		return
 	end
-	local beat = StoryBeat()
-	if beat then
+	local journey = ns.CurrentJourney()
+	local beat = StoryBeat(journey)
+	local inline = journey and journey.chapter
+	if beat and not inline then
 		local storyBlock = self:GetBlock(STORY_BEAT)
 		storyBlock:SetHeader(GRAY_FONT_COLOR:WrapTextInColorCode(beat))
 		if not self:LayoutBlock(storyBlock) then
@@ -615,10 +617,8 @@ function ModuleMixin:LayoutContentsBase()
 			block:AddTimerBar(soonest.timeAllowed, soonest.deadline - soonest.timeAllowed)
 		end
 	end
-	-- A dungeon card's current step says which chain it belongs to, and how far that chain has come. The story's
-	-- chapter already has its own line above, so this is only for a dungeon's chains.
-	local journey = ns.CurrentJourney()
-	local chain = journey and journey.kind == "dungeon" and step.chapter or nil
+	-- Keep a log chapter inside the current block so it cannot push the action out of view.
+	local chain = inline and beat or (journey and journey.kind == "dungeon" and step.chapter) or nil
 	if listed then
 		for _, questID in ipairs(step.quests) do
 			line = line + 1

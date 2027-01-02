@@ -1,5 +1,5 @@
 # orc18_barrens: level 18, side 2, at 1413 0.5200,0.3000
-card | zone:1413 | The Barrens story | Chapter 4 of 13 | Continues a story you started | map 1413
+card | zone:1413 | The Barrens story | 1 ready to hand in, 24 quests near your level | The Crossroads needs hands | map 1413
   step 1 | town:1413:380 | Visit The Crossroads: Pick up 7, turn in 1 | 1413 0.5193,0.3032 | Opens the next chapter here
   step 2 | town:1413:386 | Visit The Forgotten Pools: Pick up 2 | 1413 0.4534,0.2841 | 2 to pick up
   step 3 | area:848:4 | Complete objectives · Fungal Spores | 1413 0.4540,0.2300 | after you pick it up | 97 yd | 848/4

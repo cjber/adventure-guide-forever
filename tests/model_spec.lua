@@ -1375,8 +1375,9 @@ do
 	local storyCard = plan.journeys[1]
 	equal(storyCard.story and storyCard.story.chapter, 3, "in-progress story: card carries chapter 3")
 	equal(storyCard.story and storyCard.story.total, 3, "in-progress story: card carries total 3")
-	equal(storyCard.subline, "Chapter 3 of 3", "in-progress story: card subline")
-	equal(storyCard.reason, "Continues a story you started", "in-progress story: card reason")
+	equal(storyCard.chapter, "Chapter 3 of 3", "in-progress story: card chapter")
+	equal(storyCard.subline, "2 in progress", "in-progress story: card counts")
+	equal(storyCard.reason, nil, "in-progress story: card reason")
 	equal(storyCard.steps[1].chapter, "Chapter 3 of 3", "in-progress story: step chapter")
 	equal(storyCard.steps[1].reason, "2 quests here", "in-progress story: step keeps shared progress reason")
 	-- In combat, finishing the sibling quest updates the step's own reason without dropping its chapter.
@@ -1396,16 +1397,17 @@ do
 	}
 	local afterFinish = Model.Refresh(darkshore, player, done, ready, prefs(), plan).journeys[1]
 	equal(afterFinish.story and afterFinish.story.chapter, 3, "in-progress story, combat finish: card keeps chapter")
-	equal(afterFinish.subline, "Chapter 3 of 3", "in-progress story, combat finish: card keeps subline")
-	equal(afterFinish.reason, "Continues a story you started", "in-progress story, combat finish: card keeps reason")
+	equal(afterFinish.subline, storyCard.subline, "in-progress story, combat finish: card keeps subline")
+	equal(afterFinish.reason, storyCard.reason, "in-progress story, combat finish: card keeps reason")
 	equal(afterFinish.steps[1].chapter, "Chapter 3 of 3", "in-progress story, combat finish: return step gets chapter")
 	equal(afterFinish.steps[1].reason, "2 to hand in", "in-progress story, combat finish: return step keeps its reason")
 	-- Abandoning the story quest in combat drops the chapter from the card.
 	local dropped = { [9] = oneLeft[9] }
 	local afterDrop = Model.Refresh(darkshore, player, done, dropped, prefs(), plan).journeys[1]
 	equal(afterDrop.story, nil, "in-progress story, combat drop: card clears story")
-	equal(afterDrop.reason, nil, "in-progress story, combat drop: card clears reason")
-	equal(afterDrop.subline, storyCard.count, "in-progress story, combat drop: card restores count")
+	equal(afterDrop.chapter, nil, "in-progress story, combat drop: card clears chapter")
+	equal(afterDrop.reason, storyCard.reason, "in-progress story, combat drop: card keeps reason")
+	equal(afterDrop.subline, storyCard.subline, "in-progress story, combat drop: card keeps count")
 	-- A chosen chain:<head> card marks its drawn in-progress step without overwriting its progress reason, and
 	-- keeps the chapter on the surviving return hand-in when the objective finishes in combat.
 	local chainPrefs = prefs()
@@ -1421,16 +1423,16 @@ do
 	end
 	local chainCard = FindCard(chainPlan, "chain:1")
 	equal(chainCard ~= nil and chainCard.story and chainCard.story.chapter, 3, "chosen chain: card carries chapter 3")
-	equal(chainCard and chainCard.subline, "Chapter 3 of 3", "chosen chain: card subline")
-	equal(chainCard and chainCard.reason, "Continues a story you started", "chosen chain: card reason")
+	equal(chainCard and chainCard.chapter, "Chapter 3 of 3", "chosen chain: card chapter")
+	equal(chainCard.reason, nil, "chosen chain: card reason")
 	equal(chainCard and chainCard.steps[1].chapter, "Chapter 3 of 3", "chosen chain: drawn step carries chapter")
 	equal(chainCard and chainCard.steps[1].reason, "quests in progress", "chosen chain: step keeps progress reason")
 	equal(chainCard and chainCard.steps[1].detail, "quests in progress", "chosen chain: step keeps progress detail")
 	local chainDone = { [3] = { id = 3, title = "Tharnariun's Hope", level = 18, complete = true } }
 	local chainAfter = FindCard(Model.Refresh(darkshore, player, done, chainDone, chainPrefs, chainPlan), "chain:1")
 	equal(chainAfter ~= nil and chainAfter.story and chainAfter.story.chapter, 3, "chosen chain, combat: keeps chapter")
-	equal(chainAfter and chainAfter.subline, "Chapter 3 of 3", "chosen chain, combat: keeps subline")
-	equal(chainAfter and chainAfter.reason, "Continues a story you started", "chosen chain, combat: keeps reason")
+	equal(chainAfter and chainAfter.chapter, "Chapter 3 of 3", "chosen chain, combat: keeps card chapter")
+	equal(chainAfter.reason, nil, "chosen chain, combat: keeps reason")
 	equal(
 		chainAfter and chainAfter.steps[1].chapter,
 		"Chapter 3 of 3",

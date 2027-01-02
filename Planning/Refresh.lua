@@ -183,8 +183,10 @@ local function Retained(data, journey, prune, log, cap)
 		end
 		if target then
 			local marked = Copy(steps[target]) --[[@as AGFStep]]
-			marked.chapter = journey.subline
+			marked.chapter = journey.chapter or journey.subline
 			steps[target] = marked
+		elseif journey.chapter then
+			copy.story, copy.chapter = nil, nil
 		else
 			copy.story, copy.reason, copy.subline = nil, nil, journey.count
 		end
