@@ -480,7 +480,7 @@ L["UNAVAILABLE_IN_COMBAT"] = "Im Kampf nicht verfügbar"
 L["UNLISTED"] =
 	"Dieses Land hat Geschichten, die der Führer noch nicht kennt; achtet auf das „!“ über Questgebern."
 L["UPDATED_TO"] = "aktualisiert auf %s. %s"
-L["WHATS_NEW"] = "Der Schritt, den Ihr gerade ansteuert, bleibt vorn, wenn der Führer ihn aktualisiert." -- mt
+L["WHATS_NEW"] = "Gebietsgeschichten behalten ihr Kapitel, während Ihr an einer Quest aus Eurem Log arbeitet." -- mt
 L["WHY_ALLIANCE"] = "Nur Allianz"
 L["WHY_BREADCRUMB"] = "Nur bis Ihr %s annehmt"
 L["WHY_UNTIL_COMPLETED"] = "Nur bis Ihr %s abschließt"
