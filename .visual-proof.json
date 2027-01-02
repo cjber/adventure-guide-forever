@@ -1,10 +1,10 @@
 {
-  "input_digest": "540455d65ac108cfde5882fb8da28f8cf69de93e2f0b960718c7356a6fd6a3e8",
-  "runtime_sha256": "540455d65ac108cfde5882fb8da28f8cf69de93e2f0b960718c7356a6fd6a3e8",
-  "candidate": "3540bcae29c790c8ff26802208824e6a5876c7948fe8ee7fab257f53cefe5f80",
+  "input_digest": "b07bb764c48dd47a5f44247d7e9adc2b43fcb70de31815f057488833cc3014b0",
+  "runtime_sha256": "b07bb764c48dd47a5f44247d7e9adc2b43fcb70de31815f057488833cc3014b0",
+  "candidate": "4e2cf11f02cb511365f41ac59c92a037683c556af5bda7af3f67c5fb4c93db68",
   "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "d5ef45e87cdf469d6d8392bfda830846059344a9",
+  "source_commit": "3279fad43c2bb80656f67126ca97edc7164d0851",
   "flows": [
     {
       "name": "window",
@@ -12,12 +12,23 @@
         "/agf"
       ],
       "result": "pass"
+    },
+    {
+      "name": "story-chapter",
+      "steps": [
+        "sha256:83fd2d60b0c31772e064f15edcf0a8616e17eb9ebf6c3ca4f2aa30729bc781b5 story-chapter.lua"
+      ],
+      "result": "pass"
     }
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/0410cf95e98ce39cbc89ffd86bda299d/raw/37a810f447d13e61362e718a0fc4fe54711d1ddc/1-window.png",
-      "sha256": "5878bf287d647ed59d3b2c24e6a805994f438d79d1301b8de56e754eda017ad1"
+      "url": "https://gist.githubusercontent.com/cjber/fee0087e8a671054fd30498d06b55228/raw/1d1f687d86239f160d0c5801a956e75c3e3ede7c/1-window.png",
+      "sha256": "812b8facc96ad5791a7ca2ff9640e66c9730f6bf810c9d2924f529c528ae7586"
+    },
+    {
+      "url": "https://gist.githubusercontent.com/cjber/fee0087e8a671054fd30498d06b55228/raw/1d1f687d86239f160d0c5801a956e75c3e3ede7c/2-story-chapter.png",
+      "sha256": "0b6a306e7834b729e35bd2c8f128f41f57d28683a073be341a8c7d526bf1ecff"
     }
   ]
 }
