@@ -1406,6 +1406,37 @@ do
 	equal(afterDrop.story, nil, "in-progress story, combat drop: card clears story")
 	equal(afterDrop.reason, nil, "in-progress story, combat drop: card clears reason")
 	equal(afterDrop.subline, storyCard.count, "in-progress story, combat drop: card restores count")
+	-- A chosen chain:<head> card marks its drawn in-progress step without overwriting its progress reason, and
+	-- keeps the chapter on the surviving return hand-in when the objective finishes in combat.
+	local chainPrefs = prefs()
+	chainPrefs.journey = "chain:1"
+	local chainLog = { [3] = activeLog[3] }
+	local chainPlan = Model.Plan(darkshore, player, done, chainLog, chainPrefs)
+	local function FindCard(built, key)
+		for _, journey in ipairs(built.journeys) do
+			if journey.key == key then
+				return journey
+			end
+		end
+	end
+	local chainCard = FindCard(chainPlan, "chain:1")
+	equal(chainCard ~= nil and chainCard.story and chainCard.story.chapter, 3, "chosen chain: card carries chapter 3")
+	equal(chainCard and chainCard.subline, "Chapter 3 of 3", "chosen chain: card subline")
+	equal(chainCard and chainCard.reason, "Continues a story you started", "chosen chain: card reason")
+	equal(chainCard and chainCard.steps[1].chapter, "Chapter 3 of 3", "chosen chain: drawn step carries chapter")
+	equal(chainCard and chainCard.steps[1].reason, "quests in progress", "chosen chain: step keeps progress reason")
+	equal(chainCard and chainCard.steps[1].detail, "quests in progress", "chosen chain: step keeps progress detail")
+	local chainDone = { [3] = { id = 3, title = "Tharnariun's Hope", level = 18, complete = true } }
+	local chainAfter = FindCard(Model.Refresh(darkshore, player, done, chainDone, chainPrefs, chainPlan), "chain:1")
+	equal(chainAfter ~= nil and chainAfter.story and chainAfter.story.chapter, 3, "chosen chain, combat: keeps chapter")
+	equal(chainAfter and chainAfter.subline, "Chapter 3 of 3", "chosen chain, combat: keeps subline")
+	equal(chainAfter and chainAfter.reason, "Continues a story you started", "chosen chain, combat: keeps reason")
+	equal(
+		chainAfter and chainAfter.steps[1].chapter,
+		"Chapter 3 of 3",
+		"chosen chain, combat: return step gets chapter"
+	)
+	equal(chainAfter and chainAfter.steps[1].reason, "once it's done", "chosen chain, combat: return keeps reason")
 end
 
 -- Towns: one stop per hub merges its pickups and the hand-ins whose live waypoint agrees with the

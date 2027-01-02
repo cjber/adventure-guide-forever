@@ -165,33 +165,26 @@ local function Retained(data, journey, prune, log, cap)
 	end
 	local copy = Copy(journey)
 	copy.steps, copy.map = steps, steps[1].map
-	-- A chapter that went takes the card's chain with it unless a surviving step on a zone story still holds a log
-	-- quest on a chain (such as a return hand-in after its objective finishes in combat).
+	-- A chapter that went takes the card's chain with it unless another surviving step still holds its quest
+	-- (such as a return hand-in after its objective finishes in combat).
 	if chapterGone then
-		local chain, target
-		if journey.kind == "story" and journey.zone then
-			for index, step in ipairs(steps) do
-				for _, id in ipairs(step.quests or NONE) do
-					if log[id] then
-						chain = Model.Story(data, id)
-						if chain then
-							target = index
-							break
-						end
-					end
-				end
-				if chain then
+		local target
+		-- An abandoned quest's lap return can outlive it until the full build, so only a quest in the log keeps it.
+		for index, step in ipairs(log[chapterID] and steps or NONE) do
+			for _, id in ipairs(step.quests or NONE) do
+				if id == chapterID then
+					target = index
 					break
 				end
 			end
+			if target then
+				break
+			end
 		end
-		if chain and target then
-			local subline = chain.total and ns.L.CHAPTER_OF:format(chain.chapter, chain.total)
-				or ns.L.CHAPTER:format(chain.chapter)
+		if target then
 			local marked = Copy(steps[target]) --[[@as AGFStep]]
-			marked.chapter = subline
+			marked.chapter = journey.subline
 			steps[target] = marked
-			copy.story, copy.subline, copy.reason = chain, subline, ns.L.CONTINUES_STORY
 		else
 			copy.story, copy.reason, copy.subline = nil, nil, journey.count
 		end

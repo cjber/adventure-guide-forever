@@ -1308,21 +1308,25 @@ local function WorldReason(data, log, player, journey, chain)
 end
 
 -- A card with a chain tells its chapter in place of its count, and the step that takes the chain up says so on the
--- map (docs/design.md §2.3). A step for a quest already in the log keeps its own progress reason and detail.
+-- map (docs/design.md §2.3). Only a step that offers the chapter's quest as a pickup takes the chapter reason; a step
+-- for a quest already in the log keeps its own progress reason and detail.
 -- Returns the chapter row's reason: the chain begins or continues.
 ---@param journey AGFJourney
 ---@param chain AGFStory
 ---@param lead AGFStep
 ---@param continues? boolean
----@param inLog? boolean
 ---@return string
-local function Chapter(journey, chain, lead, continues, inLog)
+local function Chapter(journey, chain, lead, continues)
 	local L = ns.L
 	local begins = continues and L.CONTINUES_STORY or L.BEGINS_STORY
 	journey.story = chain
 	journey.subline = chain.total and L.CHAPTER_OF:format(chain.chapter, chain.total) or L.CHAPTER:format(chain.chapter)
 	lead.chapter = journey.subline
-	if not inLog then
+	local chapterID, pickup = chain.members[chain.chapter], false
+	for _, id in ipairs(Model.Pickups(lead)) do
+		pickup = pickup or id == chapterID
+	end
+	if pickup then
 		lead.reason = begins
 		-- A lone quest's detail is its reason, so the row never says the chain continues under a card that begins it.
 		lead.detail = #lead.quests == 1 and begins or lead.detail
@@ -1339,27 +1343,27 @@ end
 ---@param chainID? integer
 ---@param lead? AGFStep
 ---@param continues? boolean
----@return AGFStory?, AGFStep?, boolean?, boolean?
+---@return AGFStory?, AGFStep?, boolean?
 local function StoryStep(data, log, steps, chain, chainID, lead, continues)
 	for _, step in ipairs(steps) do
 		for _, id in ipairs(step.quests or NONE) do
 			if log[id] then
 				local found = Model.Story(data, id)
 				if found then
-					return found, step, true, true
+					return found, step, true
 				end
 			end
 		end
 		if chain and lead and chainID then
 			for _, id in ipairs(Model.Pickups(step)) do
 				if id == chainID then
-					return chain, step, false, continues
+					return chain, step, continues
 				end
 			end
 		end
 	end
 	if chain and lead then
-		return chain, lead, false, continues
+		return chain, lead, continues
 	end
 end
 
@@ -1391,10 +1395,11 @@ local function StoryJourney(data, player, completed, log, ready, eligible, zone,
 	story.kind, story.key, story.zone = "story", "zone:" .. zone, zone
 	story.title = L.JOURNEY_STORY:format(ZoneName(data, zone, mapName))
 	---@cast story AGFJourney
-	local active, step, inLog, activeContinues = StoryStep(data, log, story.steps, chain, chainID, lead, continues)
+	local active, step, activeContinues = StoryStep(data, log, story.steps, chain, chainID, lead, continues)
 	if active and step then
-		local begins = Chapter(story, active, step, activeContinues, inLog)
-		local giver = not inLog and data.quests[chainID].start.name or nil
+		local begins = Chapter(story, active, step, activeContinues)
+		local start = data.quests[active.members[active.chapter]].start
+		local giver = start and start.name
 		story.reason = WorldReason(data, log, player, story, {
 			continues = activeContinues == true,
 			giver = giver and giver ~= "" and giver or nil,
@@ -1475,8 +1480,21 @@ local function WayIn(data, into, chain, step, continues, instanceName)
 			and ns.L.JOURNEY_INTO:format(instanceName and instanceName(instance) or data.instances[instance].name)
 		or data.quests[chain.members[1]].title
 	---@cast into AGFJourney
-	if step then
-		into.reason = Chapter(into, chain, step, continues)
+	local chapterID, target = chain.members[chain.chapter], nil
+	for _, drawn in ipairs(into.steps) do
+		for _, id in ipairs(drawn.quests or NONE) do
+			if id == chapterID then
+				target = drawn
+				break
+			end
+		end
+		if target then
+			break
+		end
+	end
+	target = target or step
+	if target then
+		into.reason = Chapter(into, chain, target, continues)
 	end
 	return into
 end
